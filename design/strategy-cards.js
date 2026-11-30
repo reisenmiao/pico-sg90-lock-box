@@ -12,13 +12,13 @@
    factory[key] = key === 'description' ? Array.from(node.children,p => p.textContent).join('\n\n') : node.textContent;
  }
  const artwork = {
-   drawing:['Hand-drawn phone boxes', 'assets/strategy-focus.svg', template.querySelector('img').alt],
-   timeline:['Locked → Free timeline', 'assets/strategy-timeline.svg', 'A hatched locked period leads to an unshaded free period.'],
-   overnight:['Night and day', 'assets/strategy-overnight.svg', 'A closed lock under a crescent moon and an open lock beneath the morning sun. Curved arrows show the daily cycle.'],
-   alternating15:['15 minutes locked / 15 minutes free', 'assets/strategy-alternating.svg', 'Two equal intervals repeat: locked for 15 minutes, then free for 15 minutes.'],
-   newBreath:['A New Breath — daily cycle', 'assets/strategy-new-breath.png', 'Three arrows label the timeline. First shaded interval: I lock my phone for 15 minutes. Clear interval: I can check messages for the next 15 minutes. Next shaded interval: I repeat this cycle throughout the day.'],
-   manualBreak:['One-time weekend break', 'assets/strategy-manual-break.svg', 'Choose to lock the phone for a weekend break and open it whenever you choose.'],
-   rest:['Rest — From nerves to peace', 'assets/strategy-rest.png', 'From nerves to peace. A jagged line settles into gentle waves as a closed padlock marks the start of a rest and an open padlock marks its end. I lock my phone when I need a rest.']
+   drawing:['Hand-drawn phone boxes', 'assets/strategy-focus.svg?v=8498a3fb638b', template.querySelector('img').alt],
+   timeline:['Locked → Free timeline', 'assets/strategy-timeline.svg?v=8498a3fb638b', 'A hatched locked period leads to an unshaded free period.'],
+   overnight:['Night and day', 'assets/strategy-overnight.svg?v=8498a3fb638b', 'A closed lock under a crescent moon and an open lock beneath the morning sun. Curved arrows show the daily cycle.'],
+   alternating15:['15 minutes locked / 15 minutes free', 'assets/strategy-alternating.svg?v=8498a3fb638b', 'Two equal intervals repeat: locked for 15 minutes, then free for 15 minutes.'],
+   newBreath:['A New Breath — daily cycle', 'assets/strategy-new-breath.png?v=8498a3fb638b', 'Three arrows label the timeline. First shaded interval: I lock my phone for 15 minutes. Clear interval: I can check messages for the next 15 minutes. Next shaded interval: I repeat this cycle throughout the day.'],
+   manualBreak:['One-time weekend break', 'assets/strategy-manual-break.svg?v=8498a3fb638b', 'Choose to lock the phone for a weekend break and open it whenever you choose.'],
+   rest:['Rest — From nerves to peace', 'assets/strategy-rest.png?v=8498a3fb638b', 'From nerves to peace. A jagged line settles into gentle waves as a closed padlock marks the start of a rest and an open padlock marks its end. I lock my phone when I need a rest.']
  };
  const storageKey = 'smart-phone-lock.strategyCards.v1';
  const goodNightDescription = 'One last check of my phone before bed usually turns into 1–3 hours.\n\nBut if I lock my phone away, there’s no more “last check.”';
@@ -28,21 +28,27 @@
      id:'5c8917cc-17a9-4455-a3da-11f27838619a', name:'Good Night', type:'Period', diagram:'overnight',
      locked:'9:00 PM – 6:00 AM', free:'6:00 AM – 9:00 PM',
      description:goodNightDescription, goodNightCopyUpdated:true,
-     x:400.53125, y:39
+     x:-546.46875, y:160
    },
    {
      id:'3c21b13d-8d5f-4ff2-a3bd-b20af674cffd', name:'A New Breath', type:'Period', diagram:'newBreath',
      locked:'First 15 minutes', free:'Next 15 minutes',
      description:'A new rhythm for life in a digital world.\n\nSpend less time on smartphone without losing much access to it.',
-     newBreathPictureUpdated:true, x:-857, y:184
+     newBreathPictureUpdated:true, x:-393, y:166
    },
    {
      id:defaultSelection, name:'Rest', type:'Act', diagram:'rest',
      locked:'On the weekend', free:'When you want',
      description:'I will lock my smartphone when I’m tired of notifications popping up or feel nervous waiting for a reply.\n\nA long break from my phone helps me ease the tension.',
-     restPictureUpdated:true, x:29.53125, y:-267
+     restPictureUpdated:true, x:-200.46875, y:167
    }
  ];
+ // Update cards that still use the previous published positions, preserving custom layouts.
+ const previousPositions = new Map([
+   [defaultCards[0].id, [400.53125, 39]],
+   [defaultCards[1].id, [-857, 184]],
+   [defaultCards[2].id, [29.53125, -267]]
+ ]);
  const defaultFont = 'sketch';
  const selectionKey = storageKey + '.selection';
  const fontKey = 'smart-phone-lock.strategyFont';
@@ -75,6 +81,11 @@
      Object.keys(factory).every(field => typeof item[field] === 'string'))) throw Error('Invalid deck');
    // Earlier decks identify these cards by their titles; card IDs are specific to each browser.
    return deck.map(item => {
+     const previous = previousPositions.get(item.id);
+     if (previous && item.x === previous[0] && item.y === previous[1]) {
+       const updated = defaultCards.find(card => card.id === item.id);
+       item = {...item, x:updated.x, y:updated.y};
+     }
      if (cardTitle(item) === 'good night' && !item.goodNightCopyUpdated) {
        return {...item, description:goodNightDescription, goodNightCopyUpdated:true};
      }
@@ -193,9 +204,17 @@
  }
 
  function layout() {
+   // On smaller screens the flex layout has already positioned the cards for the available width.
+   // Applying desktop offsets there can collapse multiple cards onto the same edge.
+   const canFitPublishedOffsets = [...grid.children].every(node => {
+     const published = defaultCards.find(card => card.id === node.dataset.id);
+     return !published || node.offsetLeft + published.x >= -1;
+   });
    for (const node of grid.children) {
      const item = cards.find(item => item.id === node.dataset.id);
-     if (node !== drag?.node) position(node, Number.isFinite(item?.x) ? item.x : 0, Number.isFinite(item?.y) ? item.y : 0);
+     const published = defaultCards.find(card => card.id === node.dataset.id);
+     const useFlow = !canFitPublishedOffsets && published && item?.x === published.x && item?.y === published.y;
+     if (node !== drag?.node) position(node, !useFlow && Number.isFinite(item?.x) ? item.x : 0, !useFlow && Number.isFinite(item?.y) ? item.y : 0);
      const desc = node.querySelector('.focus-card-description');
      if (desc) desc.classList.toggle('scrollable',desc.scrollHeight > desc.clientHeight + 1);
    }

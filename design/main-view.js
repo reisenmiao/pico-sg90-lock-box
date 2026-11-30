@@ -592,7 +592,7 @@
     append(null, tree);
     tree.append(rootDrop);
     refreshForm();
-    $('count').textContent = nodes.size + (lockbox ? ' objects' : ' 个对象');
+    $('count').textContent = nodes.size + (lockbox ? ' objects' : ' objects');
   }
   function moveInTree(node, parent, anchor = null, after = false) {
     if (anchor === node || branch(node).some((n) => n.id === parent)) return;
@@ -1044,7 +1044,7 @@
       el.title = node.name;
       el.setAttribute('aria-label', node.name);
       if (!node.partIds.length) el.classList.add('scene-anchor');
-      el.append(make('span', node.shortLabel || (node.partIds.length ? node.name : '＋')));
+      el.append(make('span', node.shortLabel || (node.partIds.length ? node.name : '+')));
       // Stacked parts stay individually reachable from the picker and from the drawing.
       el.style.zIndex = node.id === 'breadboard' ? 0 : node.partIds.length ? 2 : 3;
       plane.append(el);

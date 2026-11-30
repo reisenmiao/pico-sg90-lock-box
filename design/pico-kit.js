@@ -31,16 +31,16 @@ function kitGeometry(parts){
 }
 function kitServo({part,plate,box},kit){
   const ivory='#f1e8ce';
-  const servo=part('sg90','SG90 微型舵机',kit);
+  const servo=part('sg90','SG90 micro servo',kit);
   plate(servo,'y',44,146,21,23,-21,-9,'#3978ac',2);
   box(servo,42,-19,148,25,8,3,'#4e8ec1');
   plate(servo,'y',49,146,10,10,-25,-21,'#e6dccc',4);
-  const horn=part('horn','SG90 舵臂锁舌',kit);
+  const horn=part('horn','SG90 servo horn latch',kit);
   plate(horn,'y',39,148,17,5,-29,-25,ivory,2);
 }
 function kitBoards({part,plate,box},kit){
   const amber='#d69c53';
-  const bread=part('breadboard','830 孔面包板',kit);
+  const bread=part('breadboard','830 tie-point breadboard',kit);
   // Estimate the 165 x 53 mm outline from the kit photo using 2.54 mm pitch.
   const pitch=2.54, cx=-3, cz=121.5;
   plate(bread,'y',cx-26.5,cz-82.5,53,165,34,40,'#f2f1ed',1);

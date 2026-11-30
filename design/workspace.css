@@ -129,8 +129,8 @@ button,input,select,textarea{font-family:inherit}button:focus-visible,select:foc
 
 
 .viewport canvas[data-poster] {background-color:#e6ebe2;background-size:contain;background-position:center;background-repeat:no-repeat}
-.viewport canvas[data-poster="window"] {background-image:url('assets/slider15-window.png?v=rect-window-29')}
-.viewport canvas[data-poster="board"] {background-image:url('assets/slider15-board.png?v=rect-window-29')}
+.viewport canvas[data-poster="window"] {background-image:url('assets/slider15-window.png?v=8498a3fb638b')}
+.viewport canvas[data-poster="board"] {background-image:url('assets/slider15-board.png?v=8498a3fb638b')}
 
 .wire-plan figure {display:flex;align-items:center;gap:1.5rem;margin:1rem 0;flex-wrap:wrap}
 .wire-plan figure img {width:min(100%,400px);height:auto}
@@ -258,7 +258,7 @@ body:has(#strategy-card:not([hidden])) .project-nav a[aria-current="page"] {
 }
 .focus-card::before {
   content:"";position:absolute;inset:3px;pointer-events:none;
-  background:url("assets/strategy-frame.svg") center / 100% 100% no-repeat;
+  background:url("assets/strategy-frame.svg?v=8498a3fb638b") center / 100% 100% no-repeat;
 }
 .focus-card-heading {touch-action:none}
 .focus-card-scene,.focus-card-description {touch-action:pan-y}

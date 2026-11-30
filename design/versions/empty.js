@@ -210,6 +210,6 @@ window.PRODUCT_DATA = (()=>{
     part.bounds=[...low.map(shift),...high.map(shift)];
     part.id=part.name;part.title=names[part.name]||part.title;
   }
-  return {config:{version:'empty',title:'空白项目',description:'Main Object Hierarch',viewerOnly:true},
+  return {config:{version:'empty',title:'Blank project',description:'Main Object Hierarch',viewerOnly:true},
     scene:{name:'Main Object Hierarch',objects},parts,missing:[]};
 })();

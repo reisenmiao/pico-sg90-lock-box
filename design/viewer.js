@@ -205,7 +205,7 @@ function componentBounds(part,name){
  }
  return cache.get(name);
 }
-const electronicsNames={ElectronicsCarrier:'Electronics carrier',ElectronicsPicoPCB:'Pico Controller board',ElectronicsMotorDriver:'DRV8838 Motor driver board',ElectronicsChargerPCB:'USB-C Charger board',DisplayOLED14657:'Waveshare 0.91″ OLED',BatteryLiPo:'AKY0638 LiPo battery',MotorBody:'Pololu 992 Gearmotor',ElectronicsInlineFuse:'F1 Fuse（Envelope）',ElectronicsBlockingDiode:'D1 Blocking diode',PositionSensor1:'Position sensor 1（clearance）',PositionSensor2:'Position sensor 2（clearance）',BatteryNTC:'Battery temperature probe'};
+const electronicsNames={ElectronicsCarrier:'Electronics carrier',ElectronicsPicoPCB:'Pico Controller board',ElectronicsMotorDriver:'DRV8838 Motor driver board',ElectronicsChargerPCB:'USB-C Charger board',DisplayOLED14657:'Waveshare 0.91″ OLED',BatteryLiPo:'AKY0638 LiPo battery',MotorBody:'Pololu 992 Gearmotor',ElectronicsInlineFuse:'F1 Fuse (Envelope)',ElectronicsBlockingDiode:'D1 Blocking diode',PositionSensor1:'Position sensor 1 (clearance)',PositionSensor2:'Position sensor 2 (clearance)',BatteryNTC:'Battery temperature probe'};
 class ElectronicsLabels{
  constructor(view){this.view=view;this.host=document.createElement('div');this.host.className='electronics-labels';this.host.hidden=true;this.svg=document.createElementNS('http://www.w3.org/2000/svg','svg');this.select=document.createElement('select');this.select.setAttribute('aria-label','Show electronics labels');this.host.append(this.svg,this.select);view.canvas.parentElement.append(this.host);this.select.onchange=()=>{this.signature=null;view.draw();};}
  update(){const v=this.view;this.host.hidden=v.kind!=='electronics';if(this.host.hidden)return;const parts=v.visible(),w=v.canvas.clientWidth,h=v.canvas.clientHeight;if(!w||!h)return;
@@ -315,7 +315,7 @@ function state(){
  $('hinge').disabled=bolt<.999;$('bolt').disabled=angle>.001;$('engage').disabled=angle>.001;
  $('openFlat').disabled=$('alignment').disabled=bolt<.999;
  const lock=bolt<.001?'Locked':bolt<.999?'Unlocking':'Unlocked';
- $('status').textContent=CFG.title+' · '+lock+' · Lid angle '+Math.round(angle)+'° · '+(SLIDER?'Bolt retraction '+(sliderRetraction(bolt)).toFixed(2)+' mm':'Latch disc '+Math.round(180*bolt)+'° · Motor '+(13.5*bolt).toFixed(2)+'turns · 27:1');
+ $('status').textContent=CFG.title+' · '+lock+' · Lid angle '+Math.round(angle)+'° · '+(SLIDER?'Bolt retraction '+(sliderRetraction(bolt)).toFixed(2)+' mm':'Latch disc '+Math.round(180*bolt)+'° · Motor '+(13.5*bolt).toFixed(2)+' turns · 27:1');
  if(angle>=179.99)$('status').textContent+=' · '+CFG.alignment;
  $('play').textContent=playing?'Pause':'Play / Resume';draw();
 }
@@ -381,7 +381,7 @@ async function showFitStudy(mode){
  if(!fitLoad){
   fitLoad=new Promise((resolve,reject)=>{
    const tag=document.createElement('script');
-   tag.src='versions/slider15-fit0302.js?v=fit0302-1';
+   tag.src='versions/slider15-fit0302.js?v=8498a3fb638b';
    tag.onload=resolve;
    tag.onerror=()=>{tag.remove();reject(new Error('Fit-study data failed to load. Try again. '));};
    document.body.appendChild(tag);
