@@ -22,20 +22,42 @@
  };
  const storageKey = 'smart-phone-lock.strategyCards.v1';
  const goodNightDescription = 'One last check of my phone before bed usually turns into 1–3 hours.\n\nBut if I lock my phone away, there’s no more “last check.”';
+ const defaultSelection = '96b91b85-af54-4925-bf56-6d6cf0f39f66';
+ const defaultCards = [
+   {
+     id:'5c8917cc-17a9-4455-a3da-11f27838619a', name:'Good Night', type:'Period', diagram:'overnight',
+     locked:'9:00 PM – 6:00 AM', free:'6:00 AM – 9:00 PM',
+     description:goodNightDescription, goodNightCopyUpdated:true,
+     x:400.53125, y:39
+   },
+   {
+     id:'3c21b13d-8d5f-4ff2-a3bd-b20af674cffd', name:'A New Breath', type:'Period', diagram:'newBreath',
+     locked:'First 15 minutes', free:'Next 15 minutes',
+     description:'A new rhythm for life in a digital world.\n\nSpend less time on smartphone without losing much access to it.',
+     newBreathPictureUpdated:true, x:-857, y:184
+   },
+   {
+     id:defaultSelection, name:'Rest', type:'Act', diagram:'rest',
+     locked:'On the weekend', free:'When you want',
+     description:'I will lock my smartphone when I’m tired of notifications popping up or feel nervous waiting for a reply.\n\nA long break from my phone helps me ease the tension.',
+     restPictureUpdated:true, x:29.53125, y:-267
+   }
+ ];
+ const defaultFont = 'sketch';
  const selectionKey = storageKey + '.selection';
  const fontKey = 'smart-phone-lock.strategyFont';
  const fontPicker = byId('deck-font');
  function applyFont(value) {
-   fontPicker.value = Array.from(fontPicker.options).some(option => option.value === value) ? value : 'sans';
+   fontPicker.value = Array.from(fontPicker.options).some(option => option.value === value) ? value : defaultFont;
    document.body.dataset.deckFont = fontPicker.value;
  }
- try { applyFont(localStorage.getItem(fontKey)); } catch { applyFont('sans'); }
+ try { applyFont(localStorage.getItem(fontKey)); } catch { applyFont(defaultFont); }
  fontPicker.addEventListener('change', () => {
    applyFont(fontPicker.value);
    try { localStorage.setItem(fontKey, fontPicker.value); } catch { /* Use the font for this visit. */ }
  });
- let cards = [factory];
- let selectedId = factory.id;
+ let cards = defaultCards;
+ let selectedId = defaultSelection;
  let editing = null;
  let drag = null;
  let removalId;
@@ -47,7 +69,7 @@
 
  function readDeck() {
    const data = localStorage.getItem(storageKey);
-   if (data === null) return [factory];
+   if (data === null) return defaultCards;
    const deck = JSON.parse(data);
    if (!Array.isArray(deck) || !deck.every(item => item && typeof item.id === 'string' &&
      Object.keys(factory).every(field => typeof item[field] === 'string'))) throw Error('Invalid deck');

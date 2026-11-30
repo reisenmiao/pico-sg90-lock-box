@@ -1,27 +1,26 @@
 // Paint settings for the Pico viewer. CAD geometry and electronics layout have independent storage.
 function createPicoSurfaceDesign(parts, spec, make, productVersion) {
   const key = 'phone-lock.'+productVersion+'.surface.v1';
-  const whiteEdition = productVersion==='pico-lockbox-white';
   const sourceInk = {darkButtons:'#282828', accent:'#3394ff', light:'#f5f8ff'};
   const defaults = PICO_SURFACE_DEFAULTS[productVersion];
   const lockStyles = {
     'Warm amber': {
-      lock:whiteEdition?'#bc571e':'#ff903e', inkField:'warmInk', backgroundField:'warmBackground'
+      lock:'#ff903e', inkField:'warmInk', backgroundField:'warmBackground'
     },
     'Simple yellow': {
-      lock:whiteEdition?'#9c8300':'#ffe000', inkField:'yellowInk', backgroundField:'yellowBackground'
+      lock:'#ffe000', inkField:'yellowInk', backgroundField:'yellowBackground'
     },
     'Orange': {
-      lock:whiteEdition?'#c44700':'#ff6500', inkField:'orangeInk', backgroundField:'orangeBackground'
+      lock:'#ff6500', inkField:'orangeInk', backgroundField:'orangeBackground'
     },
     'Warm light': {
-      lock:whiteEdition?'#93703d':'#ffda9f', badge:'#896737',
+      lock:'#ffda9f', badge:'#896737',
       inkField:'warmLightInk', backgroundField:'warmLightBackground'
     }
   };
   const controls = [
     {section:'Colors', id:'shell', label:'Shell', type:'color'},
-    {section:'Colors', id:'darkButtons', label:whiteEdition?'Button bodies and open dial':'Dark button bodies', type:'color'},
+    {section:'Colors', id:'darkButtons', label:'Dark button bodies', type:'color'},
     {section:'Colors', id:'accent', label:'Accent ink', type:'color'},
     {section:'Colors', id:'light', label:'Light ink', type:'color'},
     {section:'Lock indicator', id:'lockStyle', label:'Lock color style', type:'select', options:['Surface palette',...Object.keys(lockStyles)]},
@@ -92,7 +91,7 @@ function createPicoSurfaceDesign(parts, spec, make, productVersion) {
       values.darkButtons=saved.shell;
     }
     // Revert the short-lived white factory shell on the original product once.
-    if (!whiteEdition && !saved?.productVersion && saved?.darkButtons && saved.shell==='#ffffff') values.shell=defaults.shell;
+    if (!saved?.productVersion && saved?.darkButtons && saved.shell==='#ffffff') values.shell=defaults.shell;
     fitDialMarkings();
     if(saved?.whiteArcStyle==='Dashed' && saved.arcDash===undefined && saved.arcGap===undefined && values.whiteArc>0) {
       // Start older designs near the angular spacing they had before the two sliders.
@@ -168,7 +167,7 @@ function createPicoSurfaceDesign(parts, spec, make, productVersion) {
   }
   function dialColor(state) {
     if(state==='lock') return lockStyles[values.lockStyle]?.lock ?? values.accent;
-    return values[whiteEdition?'darkButtons':'light'];
+    return values.light;
   }
   function badgePaletteRole(b,role) {
     const lightInk=originals.get(b.id)?.lightInk ?? true;
@@ -474,7 +473,6 @@ function createPicoSurfaceDesign(parts, spec, make, productVersion) {
       function sync() {
         const styled=values.lockStyle!=='Surface palette';
         let label=c.label;
-        if(whiteEdition) label=label.replace('White','Open').replace('white','open');
         if(styled) label=label.replace('Blue','Lock').replace('blue','lock');
         caption.textContent=label;
         if(c.id==='arcDash' || c.id==='arcGap') {

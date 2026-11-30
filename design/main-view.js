@@ -800,7 +800,6 @@
   const foot = make('div');
   foot.className = 'scene-plan-footer';
   const status = make('small', 'Drag a part or enter its offset in millimetres.');
-  if (PRODUCT_DATA.config.version === 'pico-lockbox-white' && !read(storageKey)) save();
   const done = make('button', 'Done editing');
   done.className = 'primary';
   foot.append(status, done);

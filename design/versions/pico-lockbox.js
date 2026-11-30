@@ -66,15 +66,14 @@ window.PRODUCT_DATA = (() => {
   const controlMounts = {lcd1602: 'LiftOffLid', LcdTape1: 'LiftOffLid', LcdTape2: 'LiftOffLid',
     'button-1': 'breadboard', 'button-2': 'breadboard', 'button-3': 'breadboard', 'button-4': 'breadboard',
     Cap1: 'button-1', Cap2: 'button-2', Cap3: 'button-3', Cap4: 'button-4'};
-  const whiteEdition = version === 'pico-lockbox-white';
   return {config: {version, title: versions[version], viewerOnly: true,
     cadDirectory, nativePath: cadDirectory + 'Pico-Lockbox-Mechanics.FCStd',
     description: 'Lift-off lid · USB-powered Pico · SG90 arm latch'},
     scene: {name: 'Object hierarchy', objects, liftTravel: 65,
       hornPivot: lockboxHornPivot, servoAngles: lockboxServoAngles,
       lidGroup: 'lid-group', layoutRevision: 'left-controls-row25',
-      layoutStorageVersion: whiteEdition ? version : 'pico-lockbox-16x9',
-      layoutTemplateVersion: whiteEdition ? 'pico-lockbox-16x9' : 'pico-lockbox',
+      layoutStorageVersion: 'pico-lockbox-16x9',
+      layoutTemplateVersion: 'pico-lockbox',
       relocatedMounts: {PhoneGauge: 'ReceiverBase', sg90: 'LiftOffLid', ...controlMounts},
       previousMountXY: {sg90: [60, -64], BoardCarrier: [-8, -6], breadboard: [-8, -6], pico: [-8, -66.96]},
       previousLayouts: [{

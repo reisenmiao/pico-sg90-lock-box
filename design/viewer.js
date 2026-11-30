@@ -24,61 +24,61 @@ function download(name,text,type='text/plain'){const u=URL.createObjectURL(new B
 const treeOpen=new Map();
 function partCategory(p){
  const n=p.name;
- if(n==='ElectronicsCarrier')return '外壳与支撑';
- if(/PhoneReference/.test(n))return '手机参考模型';
- if(/Ear|PinA|Hinge/.test(n))return '铰链与转轴';
- if(/^Display(Header|HATHeader)/.test(n)&&CFG.wiringRevision)return '电路与供电';
- if(/^(Display|Button)/.test(n))return '电路与供电';
- if(/^(Electronics|Controller|MainPCB|Battery|MotorWire|MotorConnector|SensorConnector|MainDisplay)/.test(n))return '电路与供电';
- if(/^(LockMotor|Motor)/.test(n))return '电机与安装座';
- if(CFG.version==='slider15'&&/^MountScrew[34]$/.test(n))return '锁止与传动';
- if(/^(Lock|DriveCam|CamSetScrew|Eccentric|Slider|CamMagnet|PositionSensor)/.test(n))return '锁止与传动';
- if(/Screw|Mount/.test(n))return '紧固件';
- return '外壳与支撑';
+ if(n==='ElectronicsCarrier')return 'Shell and supports';
+ if(/PhoneReference/.test(n))return 'Phone reference';
+ if(/Ear|PinA|Hinge/.test(n))return 'Hinges and pins';
+ if(/^Display(Header|HATHeader)/.test(n)&&CFG.wiringRevision)return 'Electronics and power';
+ if(/^(Display|Button)/.test(n))return 'Electronics and power';
+ if(/^(Electronics|Controller|MainPCB|Battery|MotorWire|MotorConnector|SensorConnector|MainDisplay)/.test(n))return 'Electronics and power';
+ if(/^(LockMotor|Motor)/.test(n))return 'Motor and mount';
+ if(CFG.version==='slider15'&&/^MountScrew[34]$/.test(n))return 'Latch and drive';
+ if(/^(Lock|DriveCam|CamSetScrew|Eccentric|Slider|CamMagnet|PositionSensor)/.test(n))return 'Latch and drive';
+ if(/Screw|Mount/.test(n))return 'Fasteners';
+ return 'Shell and supports';
 }
-const partLabels={LockHead:'锁头滑块',LockGuideTrack:'封闭导槽',LockTrackScrew1:'导槽螺丝 1',LockTrackScrew2:'导槽螺丝 2',LockGuideInsert1:'支架铜螺母 1',LockGuideInsert2:'支架铜螺母 2',SliderGuide1:'加强导座 1',SliderGuide2:'加强导座 2',LockKeeperScrew1:'锁扣内侧螺丝 1',LockKeeperScrew2:'锁扣内侧螺丝 2',HingePinGuard:'防退件',HingeGuardInsert1:'防退螺母 1',HingeGuardInsert2:'防退螺母 2',HingeGuardScrew1:'防退螺丝 1',HingeGuardScrew2:'防退螺丝 2',LowerHingeBracket:'下铰链座',UpperHingeBracket:'上铰链座',LowerHingeInsert1:'下铰链铜螺母 1',LowerHingeInsert2:'下铰链铜螺母 2',UpperHingeInsert1:'上铰链铜螺母 1',UpperHingeInsert2:'上铰链铜螺母 2',LowerHingeScrew1:'下铰链沉头螺丝 1',LowerHingeScrew2:'下铰链沉头螺丝 2',UpperHingeScrew1:'上铰链沉头螺丝 1',UpperHingeScrew2:'上铰链沉头螺丝 2',RearShellFit:'下壳',LidShellFit:'上壳',InnerCoverPanel:'内盖板',ClearWindow:'透明观察窗',LockKeeper:'锁扣座',LockBolt:'固定锁销',LockRotaryLatch:'旋转锁盘',LockSlider:'滑动锁舌',DriveCam:'偏心轮',EccentricPin:'偏心销',MainPCB:'主电路板',DisplayPCB:'屏幕电路板',DisplayReference:'数字显示屏',DisplayBezel:'屏幕面框',MotorBody:'电机',MotorGearbox:'减速箱',MotorOutputShaft:'电机输出轴',MotorCradle:'电机支架',PhoneReference_iPhone17Pro:'iPhone 17 Pro 参考模型'};
+const partLabels={LockHead:'Latch head slider',LockGuideTrack:'Enclosed guide track',LockTrackScrew1:'Track screw 1',LockTrackScrew2:'Track screw 2',LockGuideInsert1:'Bracket threaded insert 1',LockGuideInsert2:'Bracket threaded insert 2',SliderGuide1:'Reinforced guide 1',SliderGuide2:'Reinforced guide 2',LockKeeperScrew1:'Receiver screw 1',LockKeeperScrew2:'Receiver screw 2',HingePinGuard:'Pin retainer',HingeGuardInsert1:'Retainer insert 1',HingeGuardInsert2:'Retainer insert 2',HingeGuardScrew1:'Retainer screw 1',HingeGuardScrew2:'Retainer screw 2',LowerHingeBracket:'Lower hinge bracket',UpperHingeBracket:'Upper hinge bracket',LowerHingeInsert1:'Lower hinge insert 1',LowerHingeInsert2:'Lower hinge insert 2',UpperHingeInsert1:'Upper hinge insert 1',UpperHingeInsert2:'Upper hinge insert 2',LowerHingeScrew1:'Lower countersunk hinge screw 1',LowerHingeScrew2:'Lower countersunk hinge screw 2',UpperHingeScrew1:'Upper countersunk hinge screw 1',UpperHingeScrew2:'Upper countersunk hinge screw 2',RearShellFit:'Lower shell',LidShellFit:'Upper shell',InnerCoverPanel:'Inner cover panel',ClearWindow:'Clear window',LockKeeper:'Latch receiver',LockBolt:'Fixed locking pin',LockRotaryLatch:'Rotary latch disc',LockSlider:'Sliding bolt',DriveCam:'Eccentric cam',EccentricPin:'Eccentric pin',MainPCB:'Main circuit board',DisplayPCB:'Display PCB',DisplayReference:'Digital display',DisplayBezel:'Display bezel',MotorBody:'Motor',MotorGearbox:'Gearbox',MotorOutputShaft:'Motor output shaft',MotorCradle:'Motor bracket',PhoneReference_iPhone17Pro:'iPhone 17 Pro reference model'};
 function partLabel(p){
  if(CFG.layoutRevision==='InvertedPerf29'&&(p.purchasedModule||p.name==='ClearWindow'))return p.title;
  if(p.componentVertexRanges||p.name==='LidShellFit'&&p.title.includes('integral')||p.name==='DriveCam'&&p.title.includes('integral'))return p.title;
  if(['Waveshare13890','Waveshare14657'].includes(CFG.displayModule)&&/^(Display|Button)/.test(p.name))return p.title;return partLabels[p.name]||p.title;}
 function assemblyName(p){
- if(p.group==='HingeBridge'||/Ear|PinA|Hinge/.test(p.name))return '铰链';
- return p.group==='FrontCover'?'上壳':'下壳';
+ if(p.group==='HingeBridge'||/Ear|PinA|Hinge/.test(p.name))return 'Hinge';
+ return p.group==='FrontCover'?'Upper shell':'Lower shell';
 }
 function electronicsPath(p){
  const n=p.name;
  if(CFG.layoutRevision==='InvertedPerf29'){
-  if(n.startsWith('Display'))return '2.9″ 三色墨水屏／纵装';
-  if(n.startsWith('Battery'))return 'EEMB 电池与固定';
-  if(n==='ElectronicsPerfboard')return '洞洞板与固定';
+  if(n.startsWith('Display'))return '2.9″ three-color e-paper display/portrait';
+  if(n.startsWith('Battery'))return 'EEMB Battery and mounting';
+  if(n==='ElectronicsPerfboard')return 'Perfboard and mounting';
  }
- if(/^ElectronicsOLED|^Display(Header|HATHeader)/.test(n))return 'OLED 接线/'+(p.wiringGroup||(CFG.displayModule==='Waveshare14657'?'四芯插头':'40针接口'));
- if(/^(Display|Button)/.test(n))return CFG.displayModule==='Waveshare14657'?'屏幕':'屏幕与按键';
- if(p.portLocations)return 'Pico 主控';
- if(/^ElectronicsPico/.test(n))return 'Pico 主控/'+(/Pad/.test(n)?'焊盘':'模块');
- if(/^ElectronicsUSBService/.test(n))return 'Pico 主控/外部调试接口';
- if(/^ElectronicsRTC/.test(n))return 'RTC 时钟';
- if(/^ElectronicsCharger/.test(n))return 'USB-C 充电';
- if(p.purchasedModule==='AkygaAKY0638')return '锂电池与保护/Akyga AKY0638 整套电池';
- if(/^BatteryAdapter/.test(n))return '锂电池与保护/SYP 转 PH2 接线';
- if(/^Battery/.test(n))return '锂电池与保护/固定与测温';
- if(/^Electronics(MotorDriver|Driver)/.test(n))return '电机驱动';
- if(/^ElectronicsWire/.test(n))return (CFG.carrierRevision?'正面接线/':'顶板布线/')+(p.wiringGroup||'电源');
- if(/^Electronics(InlineFuse|BlockingDiode|DiodeBand|ProtectionLeads)/.test(n))return '电源保护';
- if(/^ElectronicsOutputPlug/.test(n))return 'USB-C 充电/OUT 接线';
- if(/^ElectronicsMotorTerminal/.test(n))return '电机接线';
- if(/^Electronics(Carrier|Retainer)/.test(n))return '托盘与固定';
- if(/Reserve/.test(n))return '配电焊接区';
- return '其它线束';
+ if(/^ElectronicsOLED|^Display(Header|HATHeader)/.test(n))return 'OLED Wiring/'+(p.wiringGroup||(CFG.displayModule==='Waveshare14657'?'Four-pin plug':'40 -pin connector'));
+ if(/^(Display|Button)/.test(n))return CFG.displayModule==='Waveshare14657'?'Display':'Display and buttons';
+ if(p.portLocations)return 'Pico controller';
+ if(/^ElectronicsPico/.test(n))return 'Pico controller/'+(/Pad/.test(n)?'Solder pads':'Module');
+ if(/^ElectronicsUSBService/.test(n))return 'Pico controller/External debug port';
+ if(/^ElectronicsRTC/.test(n))return 'RTC Clock';
+ if(/^ElectronicsCharger/.test(n))return 'USB-C charging';
+ if(p.purchasedModule==='AkygaAKY0638')return 'Battery and protection/Akyga AKY0638 battery pack';
+ if(/^BatteryAdapter/.test(n))return 'Battery and protection/SYP to PH2 Wiring';
+ if(/^Battery/.test(n))return 'Battery and protection/Secure and fit temperature sensor';
+ if(/^Electronics(MotorDriver|Driver)/.test(n))return 'Motor driver';
+ if(/^ElectronicsWire/.test(n))return (CFG.carrierRevision?'Component-side wiring/':'Lid wiring/')+(p.wiringGroup||'Power');
+ if(/^Electronics(InlineFuse|BlockingDiode|DiodeBand|ProtectionLeads)/.test(n))return 'Power protection';
+ if(/^ElectronicsOutputPlug/.test(n))return 'USB-C charging/OUT Wiring';
+ if(/^ElectronicsMotorTerminal/.test(n))return 'Motor wiring';
+ if(/^Electronics(Carrier|Retainer)/.test(n))return 'Carrier and retainers';
+ if(/Reserve/.test(n))return 'Power distribution pads';
+ return 'Other harnesses';
 }
 function selectStructure(key,title){
  const [assembly,category,...sub]=key.split('/');
  const parts=key==='product'?PARTS:PARTS.filter(p=>assemblyName(p)===assembly&&(!category||partCategory(p)===category)&&(!sub.length||(electronicsPath(p)+'/').startsWith(sub.join('/')+'/')));
- const item={name:'assembly:'+key,title:key==='product'?'手机壳':[assembly,category,...sub].filter(Boolean).join(' / '),id:'总成',parts,
- status:'结构组合 · '+parts.length+' 个部件',role:'按原装配位置组合显示全部下属部件。',
- dimensions:'包含 '+parts.length+' 个部件',interfaces:'保留各部件之间的相对位置，可旋转和缩放查看。',
- design:parts.map(partLabel).join('、'),checks:'用于结构检查；不代表实体布尔合并或加工认证。',
- prompt:'版本：'+CFG.title+'\n结构：'+key+'\n包含部件：'+parts.map(p=>p.name).join('、')+'\n希望修改：\n约束与尺寸：'};
+ const item={name:'assembly:'+key,title:key==='product'?'Lockbox':[assembly,category,...sub].filter(Boolean).join(' / '),id:'Assembly',parts,
+ status:'Assembly group · '+parts.length+' parts',role:'Shows all components in their assembled positions. ',
+ dimensions:'Contains '+parts.length+' parts',interfaces:'Rotate or zoom to inspect how the parts fit together. ',
+ design:parts.map(partLabel).join(', '),checks:'For visual inspection only. Manufacturing and strength require separate validation. ',
+ prompt:'Version: '+CFG.title+'\n Assembly: '+key+'\n Included parts: '+parts.map(p=>p.name).join(', ')+'\n Requested changes: \n Constraints and dimensions: '};
  select(item);
 }
 
@@ -92,23 +92,23 @@ function list(){
  const group=document.createElement('div'),row=document.createElement('div'),toggle=document.createElement('button'),label=document.createElement('button'),body=document.createElement('div');
  const stateKey=q?'search:'+q+':'+key:key,open=treeOpen.has(stateKey)?treeOpen.get(stateKey):(q?true:depth<=1),active=selected.name==='assembly:'+key;
  group.className='part-group';row.className='tree-row'+(active?' active':'');body.className='tree-children';body.hidden=!open;
- toggle.className='tree-toggle';toggle.textContent=open?'▾':'▸';toggle.setAttribute('aria-label',(open?'收起 ':'展开 ')+title);toggle.setAttribute('aria-expanded',String(open));toggle.onclick=()=>{treeOpen.set(stateKey,!open);list();};
- label.className='tree-label';label.setAttribute('aria-pressed',String(active));label.innerHTML=esc(title)+`<span>${total} 个部件</span>`;label.title='选择并显示整个结构';label.onclick=()=>selectStructure(key,title);
+ toggle.className='tree-toggle';toggle.textContent=open?'▾':'▸';toggle.setAttribute('aria-label',(open?'Collapse ':'Open flat ')+title);toggle.setAttribute('aria-expanded',String(open));toggle.onclick=()=>{treeOpen.set(stateKey,!open);list();};
+ label.className='tree-label';label.setAttribute('aria-pressed',String(active));label.innerHTML=esc(title)+`<span>${total} parts</span>`;label.title='Show complete assembly';label.onclick=()=>selectStructure(key,title);
  row.replaceChildren(toggle,label);body.replaceChildren(...children);group.replaceChildren(row,body);return group;
  }
 
  const roots=[];
- for(const assembly of ['上壳','铰链','下壳']){if(!groups.has(assembly))continue;const categories=groups.get(assembly),branches=[];let total=0;
+ for(const assembly of ['Upper shell','Hinge','Lower shell']){if(!groups.has(assembly))continue;const categories=groups.get(assembly),branches=[];let total=0;
  function leaf(p){const row=document.createElement('div'),spacer=document.createElement('span'),b=document.createElement('button');row.className='tree-row'+(p===selected?' active':'');spacer.className='tree-spacer';b.className='tree-label';b.setAttribute('aria-pressed',String(p===selected));b.title=p.name;b.innerHTML=esc(partLabel(p))+`<span>${esc(p.id+' · '+p.name)}</span>`;b.onclick=()=>select(p);row.replaceChildren(spacer,b);return row;}
  function detailTree(parts,prefix,level){const children=[],buckets=new Map();for(const p of parts){const name=electronicsPath(p).split('/')[level];if(!name){children.push(leaf(p));continue;}if(!buckets.has(name))buckets.set(name,[]);buckets.get(name).push(p);}for(const [name,members] of buckets)children.push(branch(name,prefix+'/'+name,detailTree(members,prefix+'/'+name,level+1),members.length,level+3));return children;}
- for(const [category,parts] of categories){total+=parts.length;const key=assembly+'/'+category;const buttons=category==='电路与供电'?detailTree(parts,key,0):parts.map(leaf);branches.push(branch(category,key,buttons,parts.length,2));}
+ for(const [category,parts] of categories){total+=parts.length;const key=assembly+'/'+category;const buttons=category==='Electronics and power'?detailTree(parts,key,0):parts.map(leaf);branches.push(branch(category,key,buttons,parts.length,2));}
 
  roots.push(branch(assembly,assembly,branches,total,1));}
- const position=$('parts').scrollTop;$('parts').replaceChildren(...(roots.length?[branch('手机壳','product',roots,count,0)]:[]));$('parts').scrollTop=position;
- $('count').textContent=`${count} / ${PARTS.length} 个部件`;
+ const position=$('parts').scrollTop;$('parts').replaceChildren(...(roots.length?[branch('Lockbox','product',roots,count,0)]:[]));$('parts').scrollTop=position;
+ $('count').textContent=`${count} / ${PARTS.length} parts`;
 }
 
-function select(p){selected=p;list();$('doc').innerHTML=`<span class="pill">${esc(p.status)}</span><h2>${esc(p.title)}</h2><p>${esc(p.id+' / '+p.name)}</p>`+[['功能','role'],['名义尺寸','dimensions'],['连接与间隙','interfaces'],[p.parts?'包含部件':'待完善设计','design'],['待验证项目','checks']].map(([title,key])=>`<h3>${title}</h3><p>${esc(p[key])}</p>`).join('');$('promptPart').textContent=p.id+' / '+p.title;$('prompt').value=typeof drafts[p.name]==='string'?drafts[p.name]:p.prompt;$('saveStatus').textContent=storageOK?(p.name in drafts?'已恢复本地备注':'编辑后自动保存在本浏览器'):'Browser storage unavailable — download your drafts';view('isolated');draw();window.updateCraft?.(p);}
+function select(p){selected=p;list();$('doc').innerHTML=`<span class="pill">${esc(p.status)}</span><h2>${esc(p.title)}</h2><p>${esc(p.id+' / '+p.name)}</p>`+[['Function','role'],['Nominal dimensions','dimensions'],['Interfaces and clearances','interfaces'],[p.parts?'Included parts':'Design work remaining','design'],['Checks still required','checks']].map(([title,key])=>`<h3>${title}</h3><p>${esc(p[key])}</p>`).join('');$('promptPart').textContent=p.id+' / '+p.title;$('prompt').value=typeof drafts[p.name]==='string'?drafts[p.name]:p.prompt;$('saveStatus').textContent=storageOK?(p.name in drafts?'Local notes restored':'Edits save automatically in this browser'):'Browser storage unavailable — download your drafts';view('isolated');draw();window.updateCraft?.(p);}
 $('search').oninput=list;$('prompt').oninput=save;
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('prompt').value);$('saveStatus').textContent='Prompt copied — paste it into the chat';}catch(e){$('prompt').focus();$('prompt').select();$('saveStatus').textContent='Press Ctrl+C to copy the selected prompt';}};
 $('download').onclick=()=>download(selected.name.replace(/[\\/:*?"<>|]/g,'-')+'-prompt.txt',$('prompt').value);
@@ -205,16 +205,16 @@ function componentBounds(part,name){
  }
  return cache.get(name);
 }
-const electronicsNames={ElectronicsCarrier:'电路底板',ElectronicsPicoPCB:'Pico 主控板',ElectronicsMotorDriver:'DRV8838 电机驱动板',ElectronicsChargerPCB:'USB-C 充电板',DisplayOLED14657:'Waveshare 0.91″ OLED',BatteryLiPo:'AKY0638 锂电池',MotorBody:'Pololu 992 减速电机',ElectronicsInlineFuse:'F1 保险丝（包络）',ElectronicsBlockingDiode:'D1 防倒灌二极管',PositionSensor1:'位置传感器 1（预留）',PositionSensor2:'位置传感器 2（预留）',BatteryNTC:'电池温度探头'};
+const electronicsNames={ElectronicsCarrier:'Electronics carrier',ElectronicsPicoPCB:'Pico Controller board',ElectronicsMotorDriver:'DRV8838 Motor driver board',ElectronicsChargerPCB:'USB-C Charger board',DisplayOLED14657:'Waveshare 0.91″ OLED',BatteryLiPo:'AKY0638 LiPo battery',MotorBody:'Pololu 992 Gearmotor',ElectronicsInlineFuse:'F1 Fuse（Envelope）',ElectronicsBlockingDiode:'D1 Blocking diode',PositionSensor1:'Position sensor 1（clearance）',PositionSensor2:'Position sensor 2（clearance）',BatteryNTC:'Battery temperature probe'};
 class ElectronicsLabels{
- constructor(view){this.view=view;this.host=document.createElement('div');this.host.className='electronics-labels';this.host.hidden=true;this.svg=document.createElementNS('http://www.w3.org/2000/svg','svg');this.select=document.createElement('select');this.select.setAttribute('aria-label','查看电路部件名称');this.host.append(this.svg,this.select);view.canvas.parentElement.append(this.host);this.select.onchange=()=>{this.signature=null;view.draw();};}
+ constructor(view){this.view=view;this.host=document.createElement('div');this.host.className='electronics-labels';this.host.hidden=true;this.svg=document.createElementNS('http://www.w3.org/2000/svg','svg');this.select=document.createElement('select');this.select.setAttribute('aria-label','Show electronics labels');this.host.append(this.svg,this.select);view.canvas.parentElement.append(this.host);this.select.onchange=()=>{this.signature=null;view.draw();};}
  update(){const v=this.view;this.host.hidden=v.kind!=='electronics';if(this.host.hidden)return;const parts=v.visible(),w=v.canvas.clientWidth,h=v.canvas.clientHeight;if(!w||!h)return;
- if(this.parts!==parts.map(p=>p.name).join('|')){this.parts=parts.map(p=>p.name).join('|');this.select.replaceChildren();const all=document.createElement('option');all.value='';all.textContent='部件名称 · 总览';this.select.append(all);for(const p of parts){const o=document.createElement('option');o.value=p.name;o.textContent=CFG.layoutRevision==='InvertedPerf29'?partLabel(p):electronicsNames[p.name]||partLabel(p);this.select.append(o);}}
+ if(this.parts!==parts.map(p=>p.name).join('|')){this.parts=parts.map(p=>p.name).join('|');this.select.replaceChildren();const all=document.createElement('option');all.value='';all.textContent='Part name · Overview';this.select.append(all);for(const p of parts){const o=document.createElement('option');o.value=p.name;o.textContent=CFG.layoutRevision==='InvertedPerf29'?partLabel(p):electronicsNames[p.name]||partLabel(p);this.select.append(o);}}
  const sig=[v.yaw,v.tilt,v.zoom,...v.center,v.baseScale,w,h,this.select.value].join(':');if(sig===this.signature)return;this.signature=sig;
  const targets=this.select.value?parts.filter(p=>p.name===this.select.value):parts.filter(p=>electronicsNames[p.name]);
  const make=(tag,attrs)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,val]of Object.entries(attrs))e.setAttribute(k,val);return e;};
  this.svg.setAttribute('viewBox','0 0 '+w+' '+h);this.svg.replaceChildren();
- const shortNames={ElectronicsCarrier:'电路底板',ElectronicsPicoPCB:'Pico',ElectronicsMotorDriver:'DRV8838',ElectronicsChargerPCB:'USB-C 充电板',DisplayOLED14657:'OLED 0.91″',BatteryLiPo:'AKY0638',MotorBody:'Pololu 992',ElectronicsInlineFuse:'F1 保险丝',ElectronicsBlockingDiode:'D1 二极管',PositionSensor1:'传感器 1',PositionSensor2:'传感器 2',BatteryNTC:'温度探头'};
+ const shortNames={ElectronicsCarrier:'Electronics carrier',ElectronicsPicoPCB:'Pico',ElectronicsMotorDriver:'DRV8838',ElectronicsChargerPCB:'USB-C Charger board',DisplayOLED14657:'OLED 0.91″',BatteryLiPo:'AKY0638',MotorBody:'Pololu 992',ElectronicsInlineFuse:'F1 Fuse',ElectronicsBlockingDiode:'D1 Diode',PositionSensor1:'Sensor 1',PositionSensor2:'Sensor 2',BatteryNTC:'Temperature probe'};
  for(const p of targets){const b=componentBounds(p,p.name),flip=CFG.orientationRevision==='InwardFaces-v1',z=p.name==='ElectronicsCarrier'?23.55:flip?b[2]-.04:b[5]+.04,x=p.name==='ElectronicsCarrier'?19:(b[0]+b[3])/2,y=p.name==='ElectronicsCarrier'?-65:(b[1]+b[4])/2,scale=v.baseScale*v.zoom;
  const project=q=>{const r=v.project(v.point(q,p));return [(r[0]-v.center[0])*scale+w/2,h/2-(r[1]-v.center[1])*scale,r[2]];};
  const o=project([x,y,z]),a=project([x+(flip?-1:1),y,z]),d=project([x,y-1,z]),normal=project([x,y,z+(flip?-1:1)]);if(normal[2]-o[2]<.08)continue;
@@ -246,13 +246,13 @@ class ModelView{
  project(v){let[x,y,z]=v,a=x*Math.cos(this.yaw)-y*Math.sin(this.yaw),b=x*Math.sin(this.yaw)+y*Math.cos(this.yaw);return[a,b*Math.sin(this.tilt)+z*Math.cos(this.tilt),-b*Math.cos(this.tilt)+z*Math.sin(this.tilt)];}
  fit(resetZoom=true){if(resetZoom)this.zoom=1;const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];const poses=this.kind==='full'&&!this.closedFraming?[0,45,90,135,180]:[0];for(const a of poses)for(const s of [0,STROKE])for(const p of this.visible())for(const v of fitVertices(p)){const q=this.project(this.point(v,p,a,s));for(let i=0;i<3;i++){min[i]=Math.min(min[i],q[i]);max[i]=Math.max(max[i],q[i]);}}this.center=min.map((v,i)=>(v+max[i])/2);this.baseScale=.78*Math.min(this.canvas.clientWidth/Math.max(1,max[0]-min[0]),this.canvas.clientHeight/Math.max(1,max[1]-min[1]));this.draw();}
  reset(){if(portraitLayout&&['window','board','full'].includes(this.kind)){this.yaw=-.10;this.tilt=1.34;this.fit();return;}this.yaw=['lock','gears'].includes(this.kind)?-.35:-.45;this.tilt=['lock','gears'].includes(this.kind)?1.05:.85;this.fit();}
- draw(){this.navigation?.update();this.labels?.update();this.tag.textContent=!this.gl?'静态预览 · WebGL 不可用':this.kind==='window'?'上盖外侧 · 透明窗':this.kind==='board'?'洞洞板 · 元件面':this.studyParts?(this.studyTitle||'Slider15 · FIT0302 / e-Paper'):this.kind==='full'?(shellTransparent?'FULL PRODUCT · TRANSPARENT SHELL':'整机 · 轮廓高亮为当前选择'):this.kind==='gears'?(SLIDER?'ECCENTRIC CAM · '+LOCK_TRAVEL+' mm SLIDER':'27:1 · THREE-STAGE GEAR DRIVE'):this.kind==='lock'?'LOCK · OPEN SURFACE VIEW':this.kind==='electronics'?'PCB · MOTOR · WIRING ALLOCATIONS':(selected.parts?selected.title+' · '+selected.parts.length+' 个部件':selected.id+' · '+selected.name);if(!this.gl){
+ draw(){this.navigation?.update();this.labels?.update();this.tag.textContent=!this.gl?'Static preview · WebGL unavailable':this.kind==='window'?'Lid exterior · Clear window':this.kind==='board'?'Perfboard · Component side':this.studyParts?(this.studyTitle||'Slider15 · FIT0302 / e-Paper'):this.kind==='full'?(shellTransparent?'FULL PRODUCT · TRANSPARENT SHELL':'Complete case · Outline indicates the selected part'):this.kind==='gears'?(SLIDER?'ECCENTRIC CAM · '+LOCK_TRAVEL+' mm SLIDER':'27:1 · THREE-STAGE GEAR DRIVE'):this.kind==='lock'?'LOCK · OPEN SURFACE VIEW':this.kind==='electronics'?'PCB · MOTOR · WIRING ALLOCATIONS':(selected.parts?selected.title+' · '+selected.parts.length+' parts':selected.id+' · '+selected.name);if(!this.gl){
   const poster=portraitLayout&&(this.kind==='board'?'board':['window','full'].includes(this.kind)?'window':'');
   if(this.canvas.dataset){
    if(poster)this.canvas.dataset.poster=poster;
    else delete this.canvas.dataset.poster;
   }
-  this.tag.textContent=poster?'静态预览 · '+(poster==='board'?'洞洞板元件面':'上盖透明窗'):'3D 视图需要 WebGL';
+  this.tag.textContent=poster?'Static preview · '+(poster==='board'?'Perfboard component side':'Lid window'):'3D view requires WebGL';
   return;
  }
  if(this.canvas.dataset?.poster)delete this.canvas.dataset.poster;
@@ -294,13 +294,13 @@ function view(m){window.closePlacementEditor?.();clearFitStudy();
   if(board||windowView){
    partView.kind=m;
    for(const id of ['isolate','lockview','gearsView','electronicsView'])$(id).classList.toggle('active',board&&id==='electronicsView');
-   $('detailTitle').textContent=board?'矩形洞洞板布局':'上盖透明窗';
-   $('detailHint').textContent=board?'元件朝窗，焊面朝手机 · 四角螺丝固定':'有效显示区四边各留 0.50 mm · 窗片从内侧安装';
+   $('detailTitle').textContent=board?'Perfboard layout':'Lid window';
+   $('detailHint').textContent=board?'Components face the window and solder joints face the phone · Secured at all four corners':'Clearance on each side of the active area: 0.50 mm · Window installs from inside the lid';
    partView.reset();
    return;
   }
  }
- partView.kind=['lock','electronics','gears'].includes(m)?m:'isolated';for(const [id,k] of [['lockview','lock'],['electronicsView','electronics'],['gearsView','gears'],['isolate','isolated']])$(id).classList.toggle('active',partView.kind===k);$('detailTitle').textContent=m==='gears'?(SLIDER?'偏心轮与滑动锁舌 · '+LOCK_TRAVEL+' mm行程':'27:1 齿轮传动 · 剖开外罩'):m==='lock'?'锁机构':m==='electronics'?'电路板与接线':(selected.parts?selected.title+' · '+selected.parts.length+' 个部件':'所选部件');$('detailHint').textContent=m==='gears'?(SLIDER?(KEYHOLE?'合盖 → 横向导入封闭大孔 → 沿侧壁向摄像头锁定':'电机 → 偏心轮180° → 锁舌移动3 mm'):'电机 → 12:36 → 12:36 → 12:36 → 圆盘180° · 外罩与上支板隐藏'):m==='lock'?(SLIDER?'固定锁扣与滑动锁舌；断电保持待验证':'电机13.5圈 → 圆盘180° · 下锁柱固定'):m==='electronics'?'PCB → H-bridge → motor · paired wiring':(selected.parts?'完整结构组合 · 保留装配位置 · 拖动旋转，滚轮缩放':'静态检查 · 拖动旋转，滚轮缩放');partView.reset();if(m==='electronics')$('detailTitle').textContent='电路板与接线 · 元件面';}
+ partView.kind=['lock','electronics','gears'].includes(m)?m:'isolated';for(const [id,k] of [['lockview','lock'],['electronicsView','electronics'],['gearsView','gears'],['isolate','isolated']])$(id).classList.toggle('active',partView.kind===k);$('detailTitle').textContent=m==='gears'?(SLIDER?'Eccentric cam and sliding bolt · '+LOCK_TRAVEL+' mm travel':'27:1 Gear train · Cutaway housing'):m==='lock'?'Lock mechanism':m==='electronics'?'Circuit board and wiring':(selected.parts?selected.title+' · '+selected.parts.length+' parts':'Selected part');$('detailHint').textContent=m==='gears'?(SLIDER?(KEYHOLE?'Close lid → Insert head into the wide opening → Slide along the sidewall toward the camera to lock':'Motor → Eccentric cam 180° → Bolt travel 3 mm'):'Motor → 12:36 → 12:36 → 12:36 → Latch disc 180° · Housing and upper plate hidden'):m==='lock'?(SLIDER?'Fixed receiver and sliding bolt. Power-off holding needs testing':'Motor 13.5 turns → Latch disc 180° · Lower pin fixed'):m==='electronics'?'PCB → H-bridge → motor · paired wiring':(selected.parts?'Complete assembly · Assembled positions · Drag to rotate and scroll to zoom':'Static inspection · Drag to rotate and scroll to zoom');partView.reset();if(m==='electronics')$('detailTitle').textContent='Circuit board and wiring · Component side';}
 $('gearsView').onclick=()=>view('gears');
 
 function state(){
@@ -314,17 +314,17 @@ function state(){
  $('boltLabel').textContent=SLIDER?(sliderRetraction(bolt)).toFixed(2)+' / '+LOCK_TRAVEL+' mm':Math.round(180*bolt)+' / 180°';
  $('hinge').disabled=bolt<.999;$('bolt').disabled=angle>.001;$('engage').disabled=angle>.001;
  $('openFlat').disabled=$('alignment').disabled=bolt<.999;
- const lock=bolt<.001?'已锁定':bolt<.999?'解锁机构运动中':'已解锁';
- $('status').textContent=CFG.title+' · '+lock+' · 开盖 '+Math.round(angle)+'° · '+(SLIDER?'锁舌退回 '+(sliderRetraction(bolt)).toFixed(2)+' mm':'圆盘 '+Math.round(180*bolt)+'° · 电机 '+(13.5*bolt).toFixed(2)+'圈 · 27:1');
+ const lock=bolt<.001?'Locked':bolt<.999?'Unlocking':'Unlocked';
+ $('status').textContent=CFG.title+' · '+lock+' · Lid angle '+Math.round(angle)+'° · '+(SLIDER?'Bolt retraction '+(sliderRetraction(bolt)).toFixed(2)+' mm':'Latch disc '+Math.round(180*bolt)+'° · Motor '+(13.5*bolt).toFixed(2)+'turns · 27:1');
  if(angle>=179.99)$('status').textContent+=' · '+CFG.alignment;
- $('play').textContent=playing?'暂停':'播放 / 继续';draw();
+ $('play').textContent=playing?'Pause':'Play / Resume';draw();
 }
 function bindShellControls(assembly, detail){
  const toggle=$('transparentShell'),slider=$('shellOpacity'),label=$('shellOpacityLabel');
  function sync(){
   toggle.classList.toggle('active',shellTransparent);
   toggle.setAttribute('aria-pressed',String(shellTransparent));
-  toggle.textContent='外壳透明：'+(shellTransparent?'开':'关');
+  toggle.textContent='Transparent shell: '+(shellTransparent?'On':'Off');
   slider.disabled=!shellTransparent;
   $('opacityControl').hidden=!shellTransparent;
   slider.value=Math.round(shellOpacity*100);
@@ -344,16 +344,16 @@ function stop(){playing=false;state();}
 $('electronicsView').onclick=()=>view(portraitLayout?'board':'electronics');$('lockview').onclick=()=>view('lock');$('isolate').onclick=()=>view('isolated');$('fit').onclick=()=>productView.fit();$('reset').onclick=()=>productView.reset();$('partFit').onclick=()=>partView.fit();$('partReset').onclick=()=>partView.reset();
 // Read the user's new value before rendering; stop() would restore the old value.
 $('hinge').oninput=()=>{const value=+$('hinge').value;playing=false;time=0;if(bolt>=STROKE-.001)angle=value;state();};$('bolt').oninput=()=>{const value=+$('bolt').value;playing=false;time=0;if(angle<.001)bolt=value;state();};
-for(const id of ['hinge','bolt'])$(id).onpointerdown=()=>{playing=false;$('play').textContent='播放';};
+for(const id of ['hinge','bolt'])$(id).onpointerdown=()=>{playing=false;$('play').textContent='Play';};
 $('openFlat').onclick=()=>{if(bolt<.999)return;playing=false;time=0;angle=CFG.openingMax;state();};$('alignment').onclick=()=>{if(bolt<.999)return;playing=false;time=0;bolt=STROKE;angle=CFG.openingMax;productView.yaw=0;productView.tilt=0;productView.fit();state();};
 $('closed').onclick=()=>{stop();time=0;angle=0;state();};$('unlock').onclick=()=>{stop();time=0;bolt=STROKE;state();};$('engage').onclick=()=>{stop();time=0;if(angle===0)bolt=0;state();};
 $('animation').onchange=()=>{stop();time=0;};$('play').onclick=()=>{if(playing){stop();return;}if($('animation').value==='lock'){angle=0;if(!partView.studyParts)view('gears');}playing=true;last=performance.now();state();};
 function frame(now){if(playing&&(!window.activeWorkspaceTab||window.activeWorkspaceTab==='model')&&now-last>=50){time+=Math.min((now-last)/1000,.1)*Number($('speed').value||1);let t=time%16,s=u=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,u))),m=$('animation').value;if(m==='lock'){angle=0;bolt=STROKE/2-STROKE/2*Math.cos((time%8)*Math.PI/4);}else if(t<2){angle=0;bolt=m==='cycle'?STROKE*s(t/2):STROKE;}else if(t<7){angle=CFG.openingMax*s((t-2)/5);bolt=STROKE;}else if(t<8){angle=CFG.openingMax;bolt=STROKE;}else if(t<13){angle=CFG.openingMax*(1-s((t-8)/5));bolt=STROKE;}else{angle=0;bolt=m==='cycle'?STROKE*(1-s((t-13)/2)):STROKE;}state();last=now;}if(!playing)last=now;requestAnimationFrame(frame);}
 if(!CFG.viewerOnly){
-bindShellControls(productView,partView);selectStructure('product','手机壳');
+bindShellControls(productView,partView);selectStructure('product','Lockbox');
 if(portraitLayout){
  $('screenView').hidden=false;$('screenView').onclick=()=>view('window');
- $('electronicsView').textContent='洞洞板布局';
+ $('electronicsView').textContent='Perfboard layout';
  productView.closedFraming=true;
  productView.reset();view('board');
 }else productView.fit();
@@ -362,7 +362,7 @@ state();requestAnimationFrame(frame);
 
 
 // Slider lock and drive shortcuts share the same geometry; expose one entry.
-if(SLIDER){$('gearsView').hidden=true;$('lockview').textContent='锁止与传动';}
+if(SLIDER){$('gearsView').hidden=true;$('lockview').textContent='Latch and drive';}
 
 function clearFitStudy(){
  fitRequest++;
@@ -372,7 +372,7 @@ function clearFitStudy(){
  for(const button of fitButtons.values())button.classList.toggle('active',false);
  $('versionSummary').textContent=CFG.description;
  $('nativeModel').href=CFG.nativePath;
- $('nativeModel').textContent='下载当前版本 FreeCAD';
+ $('nativeModel').textContent='Download current FreeCAD';
  productView.fit(false);
 }
 
@@ -383,7 +383,7 @@ async function showFitStudy(mode){
    const tag=document.createElement('script');
    tag.src='versions/slider15-fit0302.js?v=fit0302-1';
    tag.onload=resolve;
-   tag.onerror=()=>{tag.remove();reject(new Error('试装数据加载失败，请再点一次。'));};
+   tag.onerror=()=>{tag.remove();reject(new Error('Fit-study data failed to load. Try again. '));};
    document.body.appendChild(tag);
   }).catch(error=>{fitLoad=null;throw error;});
  }
@@ -401,20 +401,20 @@ async function showFitStudy(mode){
   ?fitAssembly.filter(p=>mechanismNames.has(p.name)||p.name==='MotorShim').concat(meshes.MotorRoofSection)
   :Object.values(meshes).filter(p=>p.name.startsWith('Display'));
  partView.kind='trial';
- partView.studyTitle=motor?'FIT0302 · 支架与偏心轮':'1.54″ 墨水屏 · 内装透明窗';
+ partView.studyTitle=motor?'FIT0302 · Motor bracket and cam':'1.54″ E-paper display · Internal clear window';
  $('detailTitle').textContent=partView.studyTitle;
- $('detailHint').textContent=motor?'拖动锁舌滑块查看 8 mm 行程。顶板剖片显示电机上方 0.30 mm 净空。':'拖动旋转查看驱动板、压片和接头预留。玻璃至透明窗名义间隙 0.40 mm。';
+ $('detailHint').textContent=motor?'Move the bolt slider to inspect 8 mm travel. The lid section shows clearance above the motor of 0.30 mm clearance. ':'Rotate to inspect the driver board, clamps and connector envelope. Nominal glass-to-window clearance 0.40 mm. ';
  for(const id of ['isolate','lockview','electronicsView','gearsView'])$(id).classList.toggle('active',false);
  for(const [key,button] of fitButtons)button.classList.toggle('active',mode===key);
  $('versionSummary').textContent='FIT0302 + Waveshare 12955 (1.54″ SPI) · Slider15 · 15 mm';
  $('nativeModel').href=fitDownload;
- $('nativeModel').textContent='下载试装总成 FreeCAD';
+ $('nativeModel').textContent='Download fit-study FreeCAD';
  partView.yaw=motor?-.6:-.25;
  partView.tilt=motor ? .48 : 1.15;
  partView.fit();productView.fit(false);
 }
 if(SLIDER && CFG.layoutRevision!=='InvertedPerf29' && $('lockview').parentElement){
- for(const [mode,label] of [['motor','FIT0302 试装'],['display','墨水屏试装']]){
+ for(const [mode,label] of [['motor','FIT0302 fit study'],['display','E-paper fit study']]){
   const button=document.createElement('button');button.textContent=label;
   button.onclick=()=>showFitStudy(mode);fitButtons.set(mode,button);
   $('lockview').parentElement.append(button);
