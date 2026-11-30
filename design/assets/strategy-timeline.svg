@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 194">
+  <title>Locked period followed by free access</title>
+  <defs>
+    <pattern id="hatch" width="7" height="9" patternUnits="userSpaceOnUse">
+      <path d="m-2 4 6-8m-4 16 10-14" fill="none" stroke="#777" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <g fill="none" stroke="#333" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m35 120 184-1 1 22-185 1z" fill="url(#hatch)"/>
+    <path d="m220 119 183 1-1 20-182 1z" fill="#fff"/>
+    <path d="m219 108 1 45m-182-7-1 6m364-7v6"/>
+    <path d="M94 73V62c0-23 31-23 31 0v11m-35 0 39-1 1 32-41-1z" fill="#fff"/>
+    <path d="m109 85 1 8m203-19 1-15c1-21 30-21 31 0m-36 15 40-1 1 31-41-1zm19 12v8"/>
+    <path d="M180 79q35-6 76-1m-11-7 12 7-12 7"/>
+  </g>
+</svg>

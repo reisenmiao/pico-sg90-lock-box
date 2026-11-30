@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 194">
+  <title>One weekend break, ending when you choose</title>
+  <defs>
+    <pattern id="ink" width="7" height="8" patternUnits="userSpaceOnUse">
+      <path d="m-2 5 7-9m-3 16 9-12" stroke="#77746d" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <g fill="none" stroke="#34332f" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6">
+    <!-- Saturday and Sunday mark the occasion, rather than a countdown. -->
+    <path d="m51 37 94-1 1 63-96 1Z" fill="white"/>
+    <path d="m51 54 94-1m-72-23 1 14m48-14 .5 14m-24 10v44"/>
+    <path d="M326 62V46c0-23 31-25 34-6m-42 22 44-1 1 35-46 1Z" fill="white"/>
+    <path d="m339 74 .5 11"/>
+    <path d="m52 123 150-1-5 8 7 2-6 11-146 1Zm166-1 63 0 1 21-68 0 6-10-7-2Z" fill="url(#ink)"/>
+    <path d="m281 122 99-1 1 21-99 1Z" fill="white"/>
+    <circle cx="52" cy="133" r="4.5" fill="#34332f"/>
+    <path d="M282 114v36m14-40q15-11 24-12" stroke-width="1.8"/>
+  </g>
+  <g fill="#34332f" font-family="Segoe UI, sans-serif" font-weight="600" text-anchor="middle" font-size="15">
+    <text x="74" y="83">SAT</text><text x="122" y="83">SUN</text>
+  </g>
+</svg>

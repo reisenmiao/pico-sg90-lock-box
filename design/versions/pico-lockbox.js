@@ -24,20 +24,29 @@ window.PRODUCT_DATA = (() => {
     parts.push(mesh);
     return bounds;
   }
-  for (const {id, title, parent, color, vertices, faces} of lockboxMechanics) {
-    const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255);
+  const rgbFromHex = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  for (const {id, title, parent, color, vertices, faces, faceColors, outerFaces} of lockboxMechanics) {
+    const rgb = rgbFromHex(color);
     const colors = faces.map(() => rgb);
-    if (/^Cap[1-4]$/.test(id)) {
-      const top = Math.max(...vertices.map(vertex => vertex[2]));
-      faces.forEach((face, i) => {
-        if (face.every(index => vertices[index][2] === top)) colors[i] = [.12, .22, .19];
-      });
+    for (const [hex, indices] of Object.entries(faceColors || {})) {
+      const accent = rgbFromHex(hex);
+      for (const i of indices) colors[i] = accent;
     }
-    const bounds = addMesh({id, name: id, title, group: parent, vertices, faces, colors});
+    const mesh = {id, name: id, title, group: parent, vertices, faces, colors, baseColor: rgb};
+    if (outerFaces) {
+      const indices = [...new Set(outerFaces.flatMap(i => faces[i]))];
+      const local = new Map(indices.map((index, i) => [index, i]));
+      mesh.outerSkin = {name: id, vertices: indices.map(i => vertices[i]),
+                        faces: outerFaces.map(i => faces[i].map(j => local.get(j)))};
+    }
+    const bounds = addMesh(mesh);
     const center = id === 'BoardCarrier' ? lockboxCarrierOrigin :
       [0, 1, 2].map(i => (bounds[i] + bounds[i + 3]) / 2);
-    // Keep the original rotation pivots for saved layouts after widening the left side.
-    if (id === 'ReceiverBase' || id === 'LiftOffLid') center[0] = 26.15;
+    // Saved shell transforms use the pivots from before the enclosure was resized.
+    if (id === 'ReceiverBase' || id === 'LiftOffLid') {
+      center[0] = 26.15;
+      center[1] = 0;
+    }
     objects.push({id, name: title, parent, position: center, partIds: [id]});
   }
 
@@ -53,14 +62,30 @@ window.PRODUCT_DATA = (() => {
       addMesh(mesh);
     }
   }
-  return {config: {version: 'pico-lockbox', title: 'Pico · SG90 Lock Box', viewerOnly: true,
-    nativePath: '../output/cad/pico-lockbox/Pico-Lockbox-Mechanics.FCStd',
+  const cadDirectory = '../output/cad/pico-lockbox/';
+  const controlMounts = {lcd1602: 'LiftOffLid', LcdTape1: 'LiftOffLid', LcdTape2: 'LiftOffLid',
+    'button-1': 'breadboard', 'button-2': 'breadboard', 'button-3': 'breadboard', 'button-4': 'breadboard',
+    Cap1: 'button-1', Cap2: 'button-2', Cap3: 'button-3', Cap4: 'button-4'};
+  const whiteEdition = version === 'pico-lockbox-white';
+  return {config: {version, title: versions[version], viewerOnly: true,
+    cadDirectory, nativePath: cadDirectory + 'Pico-Lockbox-Mechanics.FCStd',
     description: 'Lift-off lid · USB-powered Pico · SG90 arm latch'},
     scene: {name: 'Object hierarchy', objects, liftTravel: 65,
       hornPivot: lockboxHornPivot, servoAngles: lockboxServoAngles,
-      lidGroup: 'lid-group', layoutRevision: 'balanced-carrier',
-      previousMountY: {BoardCarrier: -6, breadboard: -6, pico: -66.96},
+      lidGroup: 'lid-group', layoutRevision: 'left-controls-row25',
+      layoutStorageVersion: whiteEdition ? version : 'pico-lockbox-16x9',
+      layoutTemplateVersion: whiteEdition ? 'pico-lockbox-16x9' : 'pico-lockbox',
+      relocatedMounts: {PhoneGauge: 'ReceiverBase', sg90: 'LiftOffLid', ...controlMounts},
+      previousMountXY: {sg90: [60, -64], BoardCarrier: [-8, -6], breadboard: [-8, -6], pico: [-8, -66.96]},
       previousLayouts: [{
+        revision: 'left-controls', mountXY: {}, mountZ: {}, relocatedMounts: controlMounts
+      }, {
+        revision: 'compact-controls', mountXY: {}, mountZ: {}, relocatedMounts: controlMounts
+      }, {
+        revision: 'inboard-latch', mountXY: {}, mountZ: {}
+      }, {
+        revision: 'balanced-carrier', mountXY: {sg90: [60, -64]}, mountZ: {}
+      }, {
         revision: 'arm-latch', mountZ: {}
       }, {
         revision: 'cable-clearance', mountZ: {LiftOffLid: 16.6375}

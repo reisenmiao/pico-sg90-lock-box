@@ -8,33 +8,124 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
 #parts .part-group{margin:0}#parts .tree-children{margin-left:12px;padding-left:0;border-left:1px solid #d1dbd0}#parts .tree-children[hidden]{display:none}#parts .tree-row{display:flex;align-items:stretch;margin:4px 0;min-height:42px;border:1px solid #c3cdc4;border-radius:6px;background:#fff;overflow:hidden}#parts .tree-toggle,#parts .tree-spacer{flex:0 0 23px;width:23px}#parts .tree-toggle{padding:0;border:0;border-radius:0;background:transparent;color:inherit;font-size:15px}#parts .tree-label{flex:1;min-width:0;text-align:left;padding:7px 5px;border:0;border-radius:0;background:transparent;color:inherit;font-size:12px;overflow-wrap:anywhere}#parts .tree-label span{display:block;font-size:9px;opacity:.65;margin-top:2px}#parts .tree-row:hover{background:#e9f0e8}#parts .tree-row.active{background:#315e49;color:white;border-color:#315e49;box-shadow:inset 3px 0 #daa65f}#parts .tree-toggle:hover{background:#c7d7c955}#parts button:focus-visible{outline:2px solid #d78d3c;outline-offset:-2px}
 #craftPanel{margin-top:20px}#craftPanel h2{font-size:18px;margin:6px 0}#craftPart{max-width:100%;width:340px}#craftCanvas{width:100%;height:auto;aspect-ratio:900/420;cursor:default;background:#e6ebe2;border-radius:8px;margin:12px 0}#craftMachine,#craftCaption{font-size:13px}.craft-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.craft-steps button{padding:8px 4px;font-size:11px}#craftSeek{margin:12px 0}@media(max-width:650px){.craft-steps{grid-template-columns:1fr 1fr}}
 #craftPlay.primary{background:#315e49;color:#fff}#craftPlay.primary:hover{background:#244c3a}#rearPrintPanel[hidden]{display:none}#rearPrintPanel{margin-top:20px}#rearPrintPanel h2{font-size:18px}.rear-stage{position:relative}#rearPrintCanvas{width:100%;height:490px;touch-action:none;border-radius:9px}#rearPrintHUD{position:absolute;top:12px;left:12px;background:#fffD;padding:7px;border-radius:5px;font-size:12px;pointer-events:none}#rearPrintPlay{background:#315e49;color:white}#rearPrintSeek{margin:12px 0}@media(max-width:650px){#rearPrintCanvas{height:390px}}
-</style><link rel="stylesheet" href="workspace.css?v=workbench-layout"></head><body>
+</style><link rel="stylesheet" href="workspace.css?v=workbench-layout">
+<link rel="stylesheet" href="product-poster.css">
+<script defer src="product-poster.js"></script>
+<script defer src="strategy-blocks.js"></script>
+<script defer src="strategy-cards.js"></script>
+</head><body>
 <header class="project-header">
 <div class="project-heading">
 <h1>Pico SG90 Lock Box</h1>
 <nav class="project-nav" aria-label="Project navigation" lang="en">
   <a href="#model" aria-current="page">Model</a>
   <a href="#strategy-card">Strategy Card</a>
+  <a href="#poster">Product Poster</a>
   <a href="#contact-donate">Contact &amp; Donate</a>
 </nav>
 </div>
 </header>
-<section class="project-section" id="strategy-card" hidden aria-labelledby="strategy-title" lang="en">
-  <div class="project-card">
-    <h1 id="strategy-title">Strategy Card</h1>
-    <h2>Plan a phone-free session</h2>
-    <ol>
-      <li>Pick one task and a finish time before putting your phone away.</li>
-      <li>Set out what you’ll need for the task, including a way to tell the time.</li>
-      <li>At the end, note what you finished and choose your next session length.</li>
-    </ol>
+<section class="project-section" id="strategy-card" hidden aria-label="Strategy cards" lang="en">
+  <div id="deck-table">
+    <p id="deck-empty" hidden>Your deck is empty. Add a card to get started.</p>
+    <div id="deck-grid"></div>
   </div>
+  <div class="deck-float" role="group" aria-label="Card actions">
+    <div id="block-tools" role="group" aria-label="Block tools" hidden>
+      <select id="block-pick" aria-label="Select block"></select>
+      <select id="block-add" aria-label="Add block"></select>
+      <button type="button" id="block-undo" hidden>Undo stroke</button>
+      <button type="button" id="block-remove">Delete block</button>
+    </div>
+    <button type="button" id="deck-add">Add card</button>
+    <button type="button" id="deck-edit">Edit card</button>
+    <button type="button" id="deck-cancel" hidden>Cancel</button>
+    <button type="button" id="deck-delete">Delete</button>
+    <select id="deck-font" aria-label="Font" title="Card font">
+      <option value="sans">Segoe UI</option>
+      <option value="serif">Georgia</option>
+      <optgroup label="Hand-drawn">
+        <option value="sketch">Ink Free</option>
+        <option value="print">Segoe Print</option>
+        <option value="script">Segoe Script</option>
+      </optgroup>
+    </select>
+  </div>
+  <template id="deck-template">
+  <article class="focus-card" tabindex="0" aria-label="Strategy card" title="Drag to move, or use the arrow keys. Press Home to reset.">
+    <div class="focus-card-heading">
+      <span class="focus-card-type" data-field="type">Timed focus</span>
+      <svg class="focus-card-emblem" viewBox="0 0 38 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m7 5 24 1M8 39l23-1M10 7c0 9 2 11 8 15-6 4-8 7-7 15m17-30c1 8-3 12-8 15 7 4 8 8 8 14"/>
+        <path d="m13 13 12 .5-6 6zm0 22 6-6 7 6z" fill="currentColor" stroke-width="1"/>
+      </svg>
+      <h1 data-field="name">One task at a time</h1>
+    </div>
+    <figure class="focus-card-scene">
+      <img src="assets/strategy-focus.svg" draggable="false" width="440" height="194" alt="A closed phone box on the left. An arrow leads to the open box with the phone lifted out on the right.">
+      <figcaption>
+        <div><strong>Locked</strong><span data-field="locked">While the timer runs</span></div>
+        <div><strong>Free</strong><span data-field="free">When the timer ends</span></div>
+      </figcaption>
+    </figure>
+    <div class="focus-card-description" data-field="description">
+      <p>Pick one task and a finish time. Set out what you need, including a clock, then lock your phone away.</p>
+      <p>When time is up, note what you finished and choose the length of your next session.</p>
+    </div>
+  </article>
+  </template>
+  <dialog id="deck-removal" aria-labelledby="deck-removal-title" aria-describedby="deck-removal-card">
+    <form method="dialog">
+      <h2 id="deck-removal-title">Delete card?</h2>
+      <p id="deck-removal-card"></p>
+      <div class="deck-actions"><button value="cancel" autofocus>Cancel</button><button value="delete">Delete card</button></div>
+    </form>
+  </dialog>
+  <div id="deck-status" role="status"></div>
 </section>
-<section class="project-section" id="contact-donate" hidden aria-labelledby="contact-title" lang="en">
-  <div class="project-card">
-    <h1 id="contact-title">Contact &amp; Donate</h1>
-    <h2>Contact</h2><p>A public contact address hasn’t been added yet.</p>
-    <h2>Donate</h2><p>Help fund the next Smart Phone Lock prototype.</p><a href="https://ko-fi.com/clocklock">Support Clock Lock on Ko-fi</a>
+<section class="project-section pico-poster" id="poster" hidden aria-label="Product poster" lang="en">
+  <div class="poster-tools">
+    <span>A4 portrait · Product collection</span>
+    <label for="poster-style">Poster style</label>
+    <select id="poster-style">
+      <option value="sketch">Hand-drawn · 手绘</option>
+      <option value="monochrome">Black &amp; white</option>
+      <option value="orange">Orange accent</option>
+    </select>
+    <a id="poster-download" download href="assets/smart-phone-lock-poster-sketch.pdf">Download PDF</a>
+    <button type="button" id="print-poster">Print poster</button>
+  </div>
+  <div class="poster-paper"><div class="poster-content">
+    <div class="poster-introduction">
+      <h1 class="poster-title">Smart Phone Lock</h1>
+      <p>Lock boxes and strategy cards for taking a break from your phone.</p>
+    </div>
+    <div class="poster-scene">
+      <img id="poster-art" src="assets/poster-collection-scene.svg#sketch" width="720" height="640" alt="On one worktable, the black and white Pico Lock Boxes sit with Slider15, Top-Display and Pico Mailbox. Three strategy cards lie in front of them: Good Night, A New Breath and Rest.">
+      <svg class="poster-scene-links" viewBox="0 0 720 640" aria-label="Explore the collection">
+        <a href="?version=pico-lockbox-white#model" aria-label="View the white Pico Lock Box"><polygon points="61.87,123.7 222.43,152.26 224.3,154.13 224.3,195.79 195.04,237.45 190.13,239.55 29.57,211 27.7,209.13 27.7,167.47 56.96,125.81"/></a>
+        <a href="?version=timer-mailbox#model" aria-label="View Pico Mailbox"><polygon points="547.32,35.85 645.15,50.51 644.03,219.11 618.09,238.28 608.22,238.28 519.97,223.9 518.85,56.71"/></a>
+        <a href="?version=slider15#model" aria-label="View Slider15"><polygon points="308.92,109.75 484.25,145.66 484,176.34 450.08,231.46 274.75,195.54 275,164.87"/></a>
+        <a href="?version=pico-lockbox#model" aria-label="View the black Pico Lock Box"><polygon points="125.72,181.02 359.26,222.55 361.98,225.28 361.98,285.87 319.43,346.47 312.28,349.53 78.74,308 76.02,305.28 76.02,244.68 118.57,184.09"/></a>
+        <a href="?version=top-display#model" aria-label="View Top-Display"><polygon points="445.03,252.18 653.12,294.85 653.12,323.11 613.97,387.57 405.88,344.89 405.88,316.63"/></a>
+        <a href="#strategy-card" aria-label="View the strategy card collection">
+          <polygon points="86,376 228,354 235,522 89,547"/>
+          <polygon points="229,369 374,364 360,541 218,545"/>
+          <polygon points="385,359 527,377 485,555 343,536"/>
+        </a>
+      </svg>
+    </div>
+    <div class="poster-bottom">
+      <p>More boxes and strategy cards are in development.</p>
+      <a href="#contact-donate">Contact &amp; Donate</a>
+    </div>
+  </div></div>
+</section>
+<section id="contact-donate" class="project-section poster-contact" hidden aria-labelledby="poster-support-title" lang="en">
+  <div class="poster-support">
+    <div><p class="poster-kicker">Community funding</p><h2 id="poster-support-title">Support the build.</h2></div>
+    <div class="poster-funding"><h3>GitHub Discussions</h3><p>Ask a question about the lockbox or share feedback on a prototype.</p><strong>Discussion link coming soon</strong></div>
+    <div class="poster-funding"><h3>One-time support</h3><p>Help fund the next Smart Phone Lock prototype.</p><a href="https://ko-fi.com/clocklock">Support Clock Lock on Ko-fi</a></div>
   </div>
 </section>
 <main id="model" class="empty-workspace lockbox-workspace">
@@ -42,7 +133,7 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
   <div class="model-tools">
     <p id="versionSummary" role="status">Loading the Pico lock box…</p>
     <label for="productVersion">Product</label>
-    <select id="productVersion"><option value="pico-lockbox">Pico · SG90 Lock Box</option></select>
+    <select id="productVersion"><option value="pico-lockbox">Pico · SG90 Lock Box · Black · 16:9</option><option value="pico-lockbox-white">Pico · SG90 Lock Box · White · 16:9</option></select>
   </div>
   <a id="nativeModel" href="../output/cad/pico-lockbox/Pico-Lockbox-Mechanics.FCStd" download>Download FreeCAD model</a>
 </div>

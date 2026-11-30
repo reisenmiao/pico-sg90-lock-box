@@ -1,18 +1,22 @@
 'use strict';
 const versions=Object.fromEntries(Array.from(document.getElementById('productVersion').options,o=>[o.value,o.text]));
 const query=new URLSearchParams(location.search);
-if(query.get('version')==='pico-box'){
+const aliases = new Map([['pico-box','empty'], ['pico-lockbox-16x9','pico-lockbox']]);
+if(aliases.has(query.get('version'))){
  const url=new URL(location.href);
- url.searchParams.set('version','empty');query.set('version','empty');
+ const canonical=aliases.get(query.get('version'));
+ url.searchParams.set('version',canonical);query.set('version',canonical);
  history.replaceState(null,'',url);
 }
 const version=Object.hasOwn(versions,query.get('version'))?query.get('version'):document.getElementById('productVersion').options[0].value;
 const picker=document.getElementById('productVersion');
 picker.value=version;
 if(version==='timer-mailbox')document.getElementById('model').classList.add('mailbox-workspace');
-const hierarchyView = ['empty','pico-lockbox'].includes(version);
+const picoBox = version === 'pico-lockbox' || version === 'pico-lockbox-white';
+const modelScript = picoBox ? 'pico-lockbox' : version;
+const hierarchyView = version === 'empty' || picoBox;
 if(hierarchyView)document.getElementById('model').classList.add('empty-workspace');
-if(version==='pico-lockbox') document.getElementById('model').classList.add('lockbox-workspace');
+if(picoBox) document.getElementById('model').classList.add('lockbox-workspace');
 if(version==='slider15'){
  document.getElementById('viewer').dataset.poster='window';
  document.getElementById('partViewer').dataset.poster='board';
@@ -24,7 +28,7 @@ picker.onchange=()=>{
 };
 const englishPage = document.documentElement.lang === 'en';
 document.getElementById('versionSummary').textContent=(englishPage ? 'Loading ' : '正在加载 ')+versions[version]+'…';
-const script=document.createElement('script');script.src='versions/'+version+'.js?v=rect-window-29';
+const script=document.createElement('script');script.src='versions/'+modelScript+'.js?v=rect-window-29';
 script.onerror=()=>{document.getElementById('versionSummary').textContent=englishPage ? 'Could not load the model. Reload to try again.' : '模型加载失败，请检查 versions 文件夹是否完整。';};
 let rearPrintLoading;
 window.ensureRearPrint=()=>{
@@ -62,8 +66,8 @@ script.onload=()=>{
  document.body.appendChild(viewer);
 };
 async function loadModel() {
- if (version === 'pico-lockbox') {
-  for (const file of ['empty', 'pico-lockbox-mechanics', 'button-window']) {
+ if (picoBox) {
+  for (const file of ['empty', modelScript+'-mechanics', 'button-window', 'surface-defaults', 'surface-design']) {
    await new Promise((resolve,reject) => {
     const dependency = document.createElement('script');
     dependency.src = 'versions/' + file + '.js';

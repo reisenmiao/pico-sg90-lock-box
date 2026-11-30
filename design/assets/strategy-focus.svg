@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="194" viewBox="0 0 440 194">
+  <title>Phone access during a timed focus session</title>
+  <defs>
+    <pattern id="hatch" width="7" height="8" patternUnits="userSpaceOnUse">
+      <rect width="7" height="8" fill="#f6f6f5"/>
+      <path d="m-2 5 6-8m-4 14 9-12m-2 13 4-6" stroke="#929292" stroke-width=".85"/>
+    </pattern>
+    <g id="box" stroke-linejoin="round" stroke-linecap="round" stroke="#262626">
+      <path d="M5 25 35 5q2-2 5-1l97 14 1 24q0 3-3 5l-31 19q-2 1-5 1L7 51q-3 0-3-4z" fill="url(#hatch)" stroke-width="2.1"/>
+      <path d="m5 24 30-20q2-2 6-1l93 14q6 1 2 4l-31 20q-2 2-6 1L7 28q-5-1-2-4Z" fill="#fff" stroke-width="2"/>
+      <path d="m102 44-1 19" fill="none" stroke-width="1.3"/>
+    </g>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- Loose ground strokes tie the two states to the same desk. -->
+    <g fill="none" stroke="#b5b5b5" stroke-width="1.2">
+      <path d="m30 150 104 17 32-15m-120 3 82 15 17-6m-85-7 51 10m153-19 96 18 35-18m-117 7 76 15 21-9m-80-4 43 9"/>
+    </g>
+    <g transform="translate(31 91)">
+      <use href="#box"/>
+      <g stroke="#303030" stroke-width="1.6">
+        <path fill="#444" d="m33 14 12-7 43 7-13 7Z"/>
+        <path stroke="#fff" stroke-width="1" d="m46 12 15 2m3 1 7 1"/>
+        <g fill="#eee">
+          <ellipse cx="35" cy="22" rx="3.5" ry="2"/><ellipse cx="47" cy="24" rx="3.4" ry="2"/>
+          <ellipse cx="59" cy="26" rx="3.4" ry="2"/><ellipse cx="72" cy="28" rx="3.4" ry="2"/>
+        </g>
+        <path fill="none" d="M103 23q-1-7 7-6 8 2 2 7m-6-3 4-2"/>
+      </g>
+      <g stroke="#292929" stroke-width="2" transform="rotate(8 66 41)">
+        <path d="M61 41v-4c0-7 10-7 10 0v4" fill="none"/>
+        <path d="m58 40 16 .3-.5 12-15-.4z" fill="#333"/>
+        <path d="M66 44v4" stroke="white"/>
+      </g>
+    </g>
+    <!-- A clock and an arrow mark the transition at the end of the timer. -->
+    <g fill="none" stroke="#474747">
+      <path d="M177 116q33-26 77-9m-8-8 10 9-13 3" stroke-width="2"/>
+      <path d="M184 116q11-8 22-10" stroke="#aaa"/>
+      <path d="M231 79c0 9-6 16-16 15-9 0-15-8-14-16 1-9 8-15 17-14 8 0 13 7 13 15Z" fill="white" stroke-width="2"/>
+      <path d="m216 70-.5 10 7 3m-11-24 9 .5m-4 1v3" stroke-width="2"/>
+    </g>
+    <g transform="translate(268 91)">
+      <use href="#box"/>
+      <path d="m15 24 23-15 87 12-24 15Z" fill="#4c4c4c" stroke="#282828" stroke-width="1.8"/>
+      <path d="m27 25 13-9 77 10" fill="none" stroke="#aaa"/>
+    </g>
+    <!-- The phone clears the open box, screen facing the reader. -->
+    <g transform="rotate(12 342 72)" stroke="#2d2d2d" stroke-linecap="round">
+      <path d="m324 31 30-1q5 0 5 5l1 63q0 5-5 5l-31 1q-4 0-4-5l-1-62q0-6 5-6Z" fill="url(#hatch)" stroke-width="2"/>
+      <path d="m321 29 30-1q5 0 5 5l1 63q0 5-5 5l-30 1q-5 0-5-5l-1-62q0-6 5-6Z" fill="white" stroke-width="2"/>
+      <path d="m321 34 30-1 1 57-30 1Z" fill="#eee" stroke-width="1.1"/>
+      <path d="m327 64 5 5 12-14" fill="none" stroke-width="2.4"/>
+      <path d="m334 96 6-.3" stroke-width="1.5"/>
+    </g>
+    <g fill="none" stroke="#555" stroke-width="1.5">
+      <path d="m311 87-1 10m6-7v8m52-39 9-4m-11-3 5-7m-56-8-6-4"/>
+      <path d="m63 90 11-6m-6-1 8-4" stroke="#aaa"/>
+    </g>
+  </g>
+</svg>

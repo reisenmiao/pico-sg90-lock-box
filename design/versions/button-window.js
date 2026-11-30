@@ -4,12 +4,13 @@ function lidWithButtonHoles(frame, spec, centers) {
   const [x0, y0, x1, y1] = spec.box;
   const [left, front, right, back] = [x0+1, y0+1, x1-1, y1-1];
   const [bottom, top] = spec.z;
-  const holes = centers.map(([x,y]) => ({x,y,r:4.75}));
+  const radius = spec.holeRadius;
+  const holes = centers.map(([x,y]) => ({x,y,r:radius}));
   for (const [i,[x,y]] of centers.entries()) {
-    if (Math.min(x-x0, x1-x, y-y0, y1-y) < 6.5)
+    if (Math.min(x-x0, x1-x, y-y0, y1-y) < radius + 1.75)
       throw Error('B' + (i+1) + ' is outside the editable roof area.');
-    if (centers.slice(0,i).some(([a,b]) => Math.hypot(x-a,y-b) < 12))
-      throw Error('Space the button centres at least 12 mm apart.');
+    if (centers.slice(0,i).some(([a,b]) => Math.hypot(x-a,y-b) <= 2*radius))
+      throw Error('Button openings touch or overlap. Space their centres more than ' + (2*radius) + ' mm apart.');
   }
   const round = v => Math.round(v*1e6)/1e6;
   const levels = new Set([front,back]);

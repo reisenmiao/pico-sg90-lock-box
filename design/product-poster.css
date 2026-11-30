@@ -1,0 +1,82 @@
+.pico-poster,.poster-contact {
+  --ink:#29323d; --line:#d4d8dc; --accent:#a65905;
+  --mono:"IBM Plex Mono",Consolas,monospace;
+  --heading:"Source Sans 3","Segoe UI",sans-serif;
+  background:#f2f3f4; color:var(--ink); padding:clamp(12px,2vw,30px);
+  font:1rem/1.45 "Segoe UI",sans-serif;
+}
+.pico-poster {--ink:#242424;--line:#d3d3d3;--accent:#353535;background:#f3f3f3}
+.pico-poster[data-style="orange"] {--ink:#29323d;--line:#d4d8dc;--accent:#a65905;background:#f2f3f4}
+.poster-tools,.poster-paper {max-width:210mm;margin-inline:auto}
+.poster-tools {display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px;font-size:.9rem}
+.poster-tools span {margin-right:auto}
+.poster-tools a,.poster-funding a {color:var(--accent);text-underline-offset:.19em}
+.poster-tools button {color:var(--ink);background:white;border:1px solid var(--line)}
+.poster-paper {container-type:inline-size;background:white;box-shadow:0 2px 12px #00000012}
+.poster-content {
+  min-height:141.43cqw;
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+  align-items:center;
+  gap:2.4cqw;
+  padding:8cqw 0 6cqw;
+  background:var(--paper,#fff);
+}
+.poster-introduction,.poster-bottom {margin-inline:6.8cqw}
+.poster-introduction h1 {
+  margin:0;
+  color:var(--ink);
+  font:600 9.2cqw/1.03 var(--heading);
+  letter-spacing:-.055em;
+}
+.poster-introduction p {
+  margin:1.6cqw 0 0;
+  max-width:39ch;
+  font-size:2.6cqw;
+  line-height:1.42;
+}
+.poster-scene {position:relative;margin-inline:1.5cqw}
+.poster-scene img {display:block;width:100%;height:auto}
+.poster-scene-links {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.poster-scene-links a[href] {pointer-events:all}
+.poster-scene-links polygon {fill:transparent;stroke:none;stroke-linejoin:round}
+.poster-scene-links a[href]:hover polygon,.poster-scene-links a:focus-visible polygon {
+  fill:var(--accent);
+  fill-opacity:.07;
+  stroke:var(--accent);
+  stroke-width:1.5;
+  stroke-dasharray:4 4;
+}
+.poster-bottom {border-top:1px solid var(--line);padding-top:2cqw}
+.poster-bottom p {margin:0 0 .6cqw;font:600 3.1cqw/1.22 var(--heading);letter-spacing:-.018em}
+.poster-bottom a {color:var(--accent);font-size:1.95cqw;text-decoration:underline;text-underline-offset:.2em}
+.poster-kicker {color:var(--accent);font:500 .85rem/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.poster-support h2 {font-family:var(--heading);font-weight:600;letter-spacing:-.035em;line-height:1.08}
+.poster-support {max-width:1180px;margin:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.poster-support>:first-child,.poster-funding {background:white;border:1px solid var(--line);border-radius:6px;padding:clamp(20px,3vw,42px)}
+.poster-support>:first-child {grid-column:1/-1}.poster-support .poster-kicker {font-size:.85rem}
+.poster-support h2 {margin:0;font-size:clamp(2.5rem,5vw,5rem)}
+.poster-funding h3 {margin:0;font-size:1.4rem}.poster-funding strong {color:var(--accent)}
+.pico-poster[data-style="sketch"] {
+  --heading:"Ink Free","Bradley Hand","Segoe Print",cursive;
+  --ink:#252525;--accent:#353535;--line:#b6b2a9;--paper:#fffefb;
+}
+.pico-poster[data-style="sketch"] .poster-introduction h1 {letter-spacing:-.025em}
+.pico-poster[data-style="orange"] .poster-introduction h1 {color:var(--accent)}
+@media screen and (max-width:680px) {
+  .project-heading {flex-wrap:wrap}.project-nav {margin-inline-start:0;flex-wrap:wrap}
+  .pico-poster {padding-inline:6px}
+  .poster-tools {padding-inline:6px}
+  .poster-support {grid-template-columns:1fr}
+  .poster-introduction p {font-size:max(13px,2.6cqw)}
+  .poster-bottom p {font-size:max(16px,3.1cqw)}
+  .poster-bottom a {font-size:max(12px,1.95cqw)}
+}
+@page poster {size:A4 portrait;margin:0}
+@media print {
+  html:has(#poster:not([hidden])),body:has(#poster:not([hidden])) {height:auto;min-height:0;overflow:visible;display:block;margin:0;padding:0}
+  body:has(#poster:not([hidden])) .project-header,.poster-tools,.poster-scene-links {display:none}
+  #poster:not([hidden]) {page:poster;padding:0;margin:0;background:#fff;overflow:visible;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .poster-paper {width:210mm;max-width:none;margin:0;box-shadow:none}
+  .poster-content {min-height:296.8mm}
+}

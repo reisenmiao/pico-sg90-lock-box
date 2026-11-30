@@ -86,27 +86,75 @@ function makeProjectServo({part,plate,box},kit){
 
 function makeTimerControls({part, plate, box}, kit) {
   const lcd = part('lcd1602', 'I²C LCD1602 · 16×2', kit);
-  // Face-up module, with its four-pin I²C backpack and contrast trimmer underneath.
-  plate(lcd, 'z', -40, -18, 80, 36, 6, 7.6, '#24714e', 1.2);
-  plate(lcd, 'z', -36, -13.5, 72, 26, 7.6, 14, '#252e30', 1);
-  plate(lcd, 'z', -32.5, -8.5, 65, 16, 14, 14.2, '#b6c869', .55);
-  for (let row = 0; row < 2; row++) {
-    for (let col = 0; col < 16; col++) {
-      box(lcd, -30.4 + col * 3.84, -7 + row * 7, 14.2, 3.35, 6, .03, '#a9bb61');
-    }
+  plate(lcd, 'z', -40, -18, 80, 36, 6, 7.6, '#19824c', 1.2);
+  plate(lcd, 'z', -36, -13.5, 72, 26, 7.6, 14, '#171a1e', 1);
+  plate(lcd, 'z', -32.5, -8.5, 65, 16, 14, 14.15, '#103681', .55);
+  plate(lcd, 'z', -32.15, -8.15, 64.3, 15.3, 14.15, 14.2, '#1858c5', .48);
+
+  // Project 15's locked preview. The four control icons occupy columns 9, 11, 13 and 15.
+  const glyphs = {
+    L: [16,16,16,16,16,16,31], o: [0,0,14,17,17,17,14],
+    c: [0,0,14,17,16,17,14], k: [16,16,18,20,24,20,18],
+    e: [0,0,14,17,31,16,14], d: [1,1,13,19,17,17,15],
+    '≡': [0,31,0,31,0,31,0], '+': [0,4,4,31,4,4,0],
+    '-': [0,0,0,31,0,0,0], '🔒': [0,17,10,4,10,17,0],
+    0: [14,17,19,21,25,17,14], 9: [14,17,17,15,1,2,12],
+    5: [31,16,30,1,1,17,14], ':': [0,4,4,0,4,4,0]
+  };
+  // Scale the photographed cell spacing to the glass, centred at (0, -0.5) mm.
+  const lines = ['Locked   ≡ + - 🔒', '  0d 00:09:59'];
+  const columns = 16, columnPitch = 3.68, linePitch = 6.44;
+  const cellWidth = 3.26, cellHeight = 5.26;
+  const dotPitchX = .60, dotPitchY = .63, dotWidth = .54, dotHeight = .57;
+  const cellBlue = [.075,.255,.635], white = [1,1,1];
+  function displayQuad(x, y, width, height, z, color) {
+    const at = lcd.vertices.length;
+    lcd.vertices.push([x,y,z], [x+width,y,z], [x+width,y+height,z], [x,y+height,z]);
+    lcd.faces.push([at,at+1,at+2], [at,at+2,at+3]);
+    lcd.colors.push(color, color);
   }
+  const firstCellFace = lcd.faces.length;
+  lines.forEach((text, line) => {
+    const chars = [...text]; // The padlock takes one LCD cell.
+    const cy = -.5 + (.5 - line) * linePitch;
+    for (let col = 0; col < columns; col++) {
+      const cx = (col - (columns - 1) / 2) * columnPitch;
+      displayQuad(cx-cellWidth/2, cy-cellHeight/2, cellWidth, cellHeight, 14.215, cellBlue);
+      const glyph = glyphs[chars[col]];
+      if (!glyph) continue;
+      // Centre a 5×8 matrix in each cell; row eight is the blank cursor row.
+      glyph.forEach((bits, row) => {
+        for (let dot = 0; dot < 5; dot++) {
+          if (bits & (16 >> dot)) {
+            displayQuad(cx+(dot-2)*dotPitchX-dotWidth/2, cy+(3.5-row)*dotPitchY-dotHeight/2,
+              dotWidth, dotHeight, 14.23, white);
+          }
+        }
+      });
+    }
+  });
+  lcd.emissiveFaceRange = [firstCellFace, lcd.faces.length];
   for (const x of [-37.5, 37.5]) for (const y of [-15.5, 15.5]) {
     plate(lcd, 'z', x - 1.5, y - 1.5, 3, 3, 7.6, 7.68, '#d2b777', 1.5);
     plate(lcd, 'z', x - .95, y - .95, 1.9, 1.9, 7.68, 7.71, '#333b37', .95);
   }
-  box(lcd, -38, -.5, 4.1, 41, 17.5, 1.6, '#292d32');
+  // The older module has a separate black adapter soldered to the 16-pin row.
+  box(lcd, -38, -.5, 4.1, 43.5, 17.5, 1.6, '#222529');
   box(lcd, -21, 4, 2.3, 10, 6, 1.8, '#1e2125');
+  for (let i = 0; i < 8; i++) {
+    const x = -20.56 + 1.27 * i;
+    for (const y of [2.8, 9.85]) box(lcd, x, y, 3.4, .48, 1.35, .7, '#b5bac0');
+  }
   box(lcd, -33, 3, 0, 7, 7, 4.1, '#376fb9');
-  box(lcd, -31, 6, -.03, 3, .7, .04, '#c8cbd3');
+  plate(lcd, 'z', -31.25, 4.75, 3.5, 3.5, -.02, 0, '#b6bdc1', 1.75);
+  box(lcd, -30.8, 6.15, -.03, 2.6, .55, .01, '#40464b');
   box(lcd, -39, 1, 1.5, 4, 10.2, 2.6, '#24292a');
   for (let i = 0; i < 4; i++) box(lcd, -44, 1.9 + 2.54*i, 2.45, 5, .65, .65, '#c9c7b7');
   for (let i = 0; i < 16; i++) {
-    plate(lcd, 'z', -34 + 2.54*i, 14.5, 1.3, 1.3, 7.6, 7.9, '#cac9ab', .65);
+    const x = -34 + 2.54*i;
+    plate(lcd, 'z', x, 14.5, 1.3, 1.3, 7.6, 7.9, '#cac9ab', .65);
+    box(lcd, x + .32, 14.82, 5.7, .65, .65, .3, '#b9baba');
+    plate(lcd, 'z', x, 14.5, 1.3, 1.3, 3.82, 4.1, '#babdc0', .65);
   }
 
   const objects = [{id: lcd.name, name: lcd.title, position: [40, 39, 0], partIds: [lcd.name]}];

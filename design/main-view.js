@@ -1,7 +1,7 @@
 (() => {
   const scene = PRODUCT_DATA.scene;
   const lockbox = !!scene.lidGroup;
-  const hierarchyKey = 'phone-lock.' + PRODUCT_DATA.config.version + '.hierarchy.v2';
+  const hierarchyKey = 'phone-lock.' + (scene.layoutStorageVersion || PRODUCT_DATA.config.version) + '.hierarchy.v2';
   const storageKey = scene.layoutRevision ? hierarchyKey + '.' + scene.layoutRevision : hierarchyKey;
   function read(key) {
     try {
@@ -10,11 +10,12 @@
       return null;
     }
   }
-  const revisionDraft = read(storageKey);
+  const templateKey = scene.layoutTemplateVersion && 'phone-lock.' + scene.layoutTemplateVersion + '.hierarchy.v2';
+  const revisionDraft = read(storageKey) ?? (templateKey && read(templateKey + '.' + scene.layoutRevision));
   let previous, previousDraft;
   if (!revisionDraft) {
     for (const layout of scene.previousLayouts || []) {
-      const draft = read(hierarchyKey + '.' + layout.revision);
+      const draft = read(hierarchyKey + '.' + layout.revision) ?? (templateKey && read(templateKey + '.' + layout.revision));
       if (Array.isArray(draft)) {
         previous = layout;
         previousDraft = draft;
@@ -22,7 +23,7 @@
       }
     }
   }
-  const saved = revisionDraft ?? previousDraft ?? (scene.layoutRevision ? read(hierarchyKey) : null),
+  const saved = revisionDraft ?? previousDraft ?? (scene.layoutRevision ? read(hierarchyKey) ?? (templateKey && read(templateKey)) : null),
     legacy = lockbox ? {} : read('phone-lock.empty.object-positions.v1') || {};
   const nodes = new Map();
   const isPosition = (value) =>
@@ -74,9 +75,10 @@
       if (node.id !== 'empty-object' || row.name !== 'Empty Object') node.name = row.name;
       if ((revisionDraft || previousDraft) && isPosition(row.position)) {
         node.position = [...row.position];
-        if (previousDraft && Object.hasOwn(scene.previousMountY || {}, node.id)) {
-          const dy = node.base[1] - scene.previousMountY[node.id];
-          const shift = orient([0, dy, 0], validOrientation(row.orientation) ? row.orientation : identity);
+        const oldXY = (previous?.mountXY ?? scene.previousMountXY)?.[node.id];
+        if (previousDraft && oldXY) {
+          const delta = [node.base[0]-oldXY[0], node.base[1]-oldXY[1], 0];
+          const shift = orient(delta, validOrientation(row.orientation) ? row.orientation : identity);
           node.position = node.position.map((v, i) => round(v + shift[i]));
         }
         if (previousDraft && Object.hasOwn(previous.mountZ, node.id)) {
@@ -111,9 +113,94 @@
       node.orientation = anchor.orientation;
     }
   }
+  // Relocate the parts whose physical mounting points changed on this revision.
+  // Keep the user's hierarchy and carry the pose of each real mounting surface.
+  if (!revisionDraft && Array.isArray(saved)) {
+    for (const [id, mount] of Object.entries(previous?.relocatedMounts ?? scene.relocatedMounts ?? {})) {
+      const node = nodes.get(id), anchor = nodes.get(mount);
+      node.position = worldPoint(anchor, node.base).map(round);
+      node.orientation = anchor.orientation;
+    }
+  }
   const layoutRoot = nodes.get('empty-object');
   let lidParts = new Set(), lidLift = 0, servoAngle = 0;
   let armCos = 1, armSin = 0, seeThrough = false;
+  function inkColor(key) { return surface.rgb(surface.dialColor(key)); }
+  let dialParts = [], dialBands = [], badgePaint = [], capPaint = [], refreshSurface;
+  let drawSurfaceHandles;
+  function dashedWhiteArc(start,sweep,dash,gap) {
+    const end=start+sweep, period=dash+gap;
+    // Reserve a closing gap on a full ring so its last dash cannot merge with the first.
+    const lastInk=sweep===360?end-gap:end;
+    const spans=[];
+    for(let a=start;a<lastInk;a+=period) {
+      const b=Math.min(a+dash,lastInk);
+      spans.push([a,b,'open']);
+      const next=a+period<lastInk?a+period:end;
+      if(next>b) spans.push([b,next,'gap']);
+    }
+    return spans;
+  }
+  function dialArc(x, y, radii, start, end, name, color, height=.06) {
+    const vertices = [], faces = [];
+    const z = lockboxWindow.z[1]+height;
+    // Sample all rings and the needle cap on the same angular grid. At shared
+    // bearings their polygon edges are parallel even when the marker rotates.
+    const bearings=[start];
+    for(let degree=(Math.floor(start/3)+1)*3;degree<end;degree+=3) bearings.push(degree);
+    bearings.push(end);
+    for (const degree of bearings) {
+      const a = degree*Math.PI/180;
+      for (const r of radii) vertices.push([x+r*Math.sin(a), y+r*Math.cos(a), z]);
+      if (vertices.length>2) {
+        const j = vertices.length-4;
+        faces.push([j,j+2,j+1], [j+1,j+2,j+3]);
+      }
+    }
+    const outer = radii[1];
+    return {id:'LiftOffLid', name, vertices, faces, colors:Array(faces.length).fill(color),
+      emissiveFaceRange:[0,faces.length], bounds:[x-outer,y-outer,z,x+outer,y+outer,z]};
+  }
+  function lidStroke(name, start, end, width, color, height = .025) {
+    const dx = end[0]-start[0], dy = end[1]-start[1];
+    const scale = width/(2*Math.hypot(dx,dy));
+    const z = lockboxWindow.z[1]+height;
+    const vertices = [[start,-1],[end,-1],[end,1],[start,1]].map(([p,side]) =>
+      [p[0]-dy*scale*side, p[1]+dx*scale*side, z]);
+    return {id:'LiftOffLid', name, vertices, faces:[[0,1,2],[0,2,3]], colors:[color,color],
+      bounds:[Math.min(start[0],end[0])-width,Math.min(start[1],end[1])-width,z,
+              Math.max(start[0],end[0])+width,Math.max(start[1],end[1])+width,z]};
+  }
+  function dialStroke(name, degrees, inner, outer, width, color, height, headLength = 0) {
+    const angle = degrees*Math.PI/180;
+    const [x,y] = scene.hornPivot;
+    const at = r => [x+r*Math.sin(angle), y+r*Math.cos(angle)];
+    const end = at(outer-headLength);
+    const stroke = lidStroke(name, at(inner), end, width, color, height);
+    if (headLength) {
+      const z = stroke.vertices[0][2], tip = at(outer);
+      const dx = width*1.4*Math.cos(angle), dy = -width*1.4*Math.sin(angle);
+      stroke.vertices.push([end[0]-dx,end[1]-dy,z], [...tip,z], [end[0]+dx,end[1]+dy,z]);
+      stroke.faces.push([4,6,5]);
+      stroke.colors.push(color);
+      const xs = stroke.vertices.map(v => v[0]), ys = stroke.vertices.map(v => v[1]);
+      stroke.bounds = [Math.min(...xs),Math.min(...ys),z,Math.max(...xs),Math.max(...ys),z];
+    }
+    stroke.emissiveFaceRange = [0,stroke.faces.length];
+    return stroke;
+  }
+  function dialCenter(x, y, radius) {
+    const z = lockboxWindow.z[1]+.08;
+    const vertices = [[x,y,z]], faces = [];
+    const sides = 24;
+    for (let i = 0; i < sides; i++) {
+      const a = i*2*Math.PI/sides;
+      vertices.push([x+radius*Math.cos(a), y+radius*Math.sin(a), z]);
+      faces.push([0,i+1,(i+1)%sides+1]);
+    }
+    return {id:'LiftOffLid', name:'Dial center', vertices, faces, colors:Array(sides).fill(inkColor('lock')),
+      emissiveFaceRange:[0,sides], bounds:[x-radius,y-radius,z,x+radius,y+radius,z]};
+  }
   function save() {
     try {
       localStorage.setItem(
@@ -150,6 +237,7 @@
     if (tag === 'button') el.type = 'button';
     return el;
   };
+  const surface = lockbox ? createPicoSurfaceDesign(PARTS, lockboxWindow, make, PRODUCT_DATA.config.version) : null;
   const panel = $('workspace-model'),
     card = $('viewer').closest('.viewerPanel'),
     shortcut = $('isolate');
@@ -165,22 +253,36 @@
   $('detailTitle').after(detailTools);
   detailTools.append($('partReset'));
   $('partViewer').setAttribute('aria-label', 'Selected object · drag to rotate and scroll to zoom');
-  let current = layoutRoot,
+  let current = lockbox ? nodes.get('lockbox') : layoutRoot,
     selection = [],
-    editing = false;
+    editing = false, designing = false;
   class SceneView extends KitModelView {
     constructor(id, kind, tag) {
       super(id, kind, tag);
+      // The full WebGL view already draws CAD selection edges for every selected part.
+      if (lockbox && (kind !== 'full' || !this.gl)) {
+        const ns = 'http://www.w3.org/2000/svg';
+        this.outline = document.createElementNS(ns, 'svg');
+        this.outline.setAttribute('class', 'pico-shell-outline');
+        this.outline.setAttribute('aria-hidden', 'true');
+        this.outlineBack = document.createElementNS(ns, 'path');
+        this.outlineFront = document.createElementNS(ns, 'path');
+        this.outline.append(this.outlineBack, this.outlineFront);
+        this.canvas.after(this.outline);
+      }
       this.marker = make('span');
       this.marker.className = 'empty-origin';
       this.marker.hidden = true;
       this.canvas.parentElement.append(this.marker);
     }
     visible() {
-      return this.kind === 'full' ? PARTS : selection;
+      let parts = this.kind === 'full' ? PARTS : selection;
+      if (capPaint.length && parts.some(p=>p.id==='Cap4')) parts=parts.concat(capPaint);
+      if (!lockbox || !parts.some(p => p.id === 'LiftOffLid')) return parts;
+      return parts.concat(dialParts, badgePaint);
     }
     partOpacity(part) {
-      if (this.kind === 'full' && seeThrough && ['LiftOffLid', 'ReceiverBase'].includes(part.id)) return .15;
+      if (seeThrough && (this.kind === 'full' || current.id === 'lockbox') && part.outerSkin) return .15;
       return part.opacity ?? 1;
     }
     fit(resetZoom = true) {
@@ -207,12 +309,40 @@
     }
     draw() {
       super.draw();
+      if (this.kind==='full' && drawSurfaceHandles) drawSurfaceHandles();
+      if (this.outline) this.drawShellOutline();
       if (!this.marker || this.marker.hidden) return;
       const scale = this.zoom * this.baseScale,
         [x, y] = this.project(current.position);
       this.marker.textContent = current.name + ' (' + current.position.join(', ') + ')';
       this.marker.style.left = this.canvas.clientWidth / 2 + (x - this.center[0]) * scale + 'px';
       this.marker.style.top = this.canvas.clientHeight / 2 - (y - this.center[1]) * scale + 'px';
+    }
+    drawShellOutline() {
+      const show = seeThrough && current.id === 'lockbox';
+      this.outline.style.display = show ? 'block' : 'none';
+      if (!show) return;
+      const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+      const scale = this.zoom * this.baseScale;
+      const front = [], back = [];
+      for (const part of this.visible()) {
+        const skin = part.outerSkin;
+        if (!skin) continue;
+        const points = skin.vertices.map(v => this.project(this.point(v, part)));
+        const facing = skin.faces.map(([i,j,k]) => {
+          const [a,b,c] = [points[i],points[j],points[k]];
+          return (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]);
+        });
+        const xy = points.map(([x,y]) =>
+          ((x-this.center[0])*scale+w/2).toFixed(2) + ' ' + (h/2-(y-this.center[1])*scale).toFixed(2));
+        for (const edge of highlightGeometry(skin).edges) {
+          const near = edge.faces.some(i => facing[i] > 1e-8);
+          const silhouette = near && edge.faces.some(i => facing[i] <= 1e-8);
+          if (edge.sharp || silhouette) (near ? front : back).push('M'+xy[edge.a]+'L'+xy[edge.b]);
+        }
+      }
+      this.outlineBack.setAttribute('d', back.join(''));
+      this.outlineFront.setAttribute('d', front.join(''));
     }
   }
   const view = new SceneView('viewer', 'full', 'viewtag'),
@@ -225,7 +355,9 @@
       seeThrough = !seeThrough;
       reveal.setAttribute('aria-pressed', String(seeThrough));
       reveal.classList.toggle('active', seeThrough);
+      updateSelectionHighlight();
       view.draw();
+      if (!editing) detail.draw();
     };
     card.querySelector('.toolbar').append(reveal);
     const simulator = make('section');
@@ -236,7 +368,8 @@
     const servoControl = labelControl(simulator, 'Servo angle (°)', make('input'));
     servoControl.type = 'range';
     servoControl.min = 0;
-    servoControl.max = scene.servoAngles.maximum;
+    servoControl.max = scene.servoAngles.scale;
+    servoControl.step = 1;
     const lid = labelControl(simulator, 'Lid lift (mm)', make('input'));
     lid.type = 'range';
     lid.min = 0;
@@ -245,27 +378,49 @@
     const close = make('button', 'Seat lid'), open = make('button', 'Lift lid');
     simulator.prepend(make('strong', 'Simulator'), lock, unlock);
     simulator.append(close, open, state);
+    const [pivotX,pivotY] = scene.hornPivot;
+    const needleStart = lockboxWindow.pivotRadius+.2;
+    const legend = make('span');
+    legend.className = 'servo-angle-key';
+    legend.title='Painted dial angles';
+    for (const key of ['open','lock']) {
+      const entry = make('span');
+      entry.dataset.ink = key;
+      legend.append(entry);
+    }
+    simulator.append(legend);
     panel.append(simulator);
-    function pose(opening, servo) {
+    function pose(opening, requestedAngle) {
+      const servo = Math.min(requestedAngle, scene.servoAngles.maximum);
       lidLift = opening;
       servoAngle = servo;
       const radians = Math.PI / 180;
       // The inverted SG90 turns clockwise when viewed from above the box.
       armCos = Math.cos(servo * radians);
       armSin = -Math.sin(servo * radians);
-      servoControl.value = servo;
+      servoControl.value = requestedAngle;
       servoControl.disabled = opening > 0;
       lid.value = opening;
       const locked = servo >= scene.servoAngles.lock;
+      const beyondTravel = requestedAngle > servo;
+      const dashCount = surface.values.dashes, dashGap = .4;
+      const dashLength = (surface.values.reach-needleStart-(dashCount-1)*dashGap)/dashCount;
+      const whiteAngle=(requestedAngle+surface.values.whiteNeedleOffset)%360;
+      const needle = Array.from({length:surface.values.showWhiteNeedle ? dashCount : 0}, (_, i) => {
+        const start = needleStart+i*(dashLength+dashGap);
+        return dialStroke('Angle pointer',whiteAngle,start,start+dashLength,.55,inkColor('open'),.16);
+      });
+      dialParts = [...dialBands, ...needle];
       lid.disabled = open.disabled = servo !== 0;
       close.disabled = opening === 0;
-      lock.disabled = opening > 0 || locked;
+      lock.disabled = opening > 0 || (locked && !beyondTravel);
       unlock.disabled = servo === 0;
       const latchState = locked ? 'Locked' : servo === 0 ? 'Unlocked' : 'Partial travel';
-      state.textContent = latchState + ' · SG90 ' + servo + '° · ' +
+      state.textContent = (beyondTravel ? 'Dial preview ' + requestedAngle + '° · ' : '') +
+        latchState + ' · Installed horn ' + servo + '° · ' +
         (opening ? 'Lid raised ' + opening + ' mm' : 'Lid seated');
       view.fit(false);
-      if (!editing) detail.fit(false);
+      if (!editing && !designing) detail.fit(false);
     }
     lock.onclick = () => pose(0, scene.servoAngles.lock);
     unlock.onclick = () => pose(0, 0);
@@ -273,7 +428,57 @@
     close.onclick = () => pose(0, 0);
     lid.oninput = () => pose(lid.valueAsNumber, 0);
     servoControl.oninput = () => pose(0, servoControl.valueAsNumber);
-    pose(0, 0);
+    refreshSurface = () => {
+      const {whiteArc,whiteStart,dialSweep}=surface.values;
+      // Only a closed ring can carry the white sector across the zero mark.
+      const start=whiteStart%360, end=start+whiteArc;
+      let spans;
+      if(whiteArc===0 || whiteArc===dialSweep) {
+        spans=[[0,dialSweep,whiteArc===0?'lock':'open']];
+      } else if(end>dialSweep) {
+        spans=[[0,end-dialSweep,'open'],[end-dialSweep,start,'lock'],[start,dialSweep,'open']];
+      } else {
+        spans=[[0,start,'lock'],[start,end,'open'],[end,dialSweep,'lock']];
+      }
+      const bands=spans.filter(([a,b])=>b>a);
+      let paint=bands;
+      if(surface.values.whiteArcStyle==='Dashed' && whiteArc>0) {
+        // Build dashes in one sweep so a sector crossing zero keeps its spacing.
+        paint=bands.filter(b=>b[2]==='lock').concat(dashedWhiteArc(start,whiteArc,surface.values.arcDash,surface.values.arcGap));
+      }
+      dialBands = [
+        ...lockboxWindow.dialRadii.flatMap(radii => paint.map(([a,b,ink])=>{
+          if(ink==='gap') {
+            // Cover the factory engraving with the same shaded finish as the lid.
+            const gap=dialArc(pivotX,pivotY,radii,a,b,'White arc gap',surface.rgb(surface.values.shell));
+            delete gap.emissiveFaceRange;
+            return gap;
+          }
+          return dialArc(pivotX,pivotY,radii,a,b,ink==='open'?'White angle band':'Blue angle band',inkColor(ink));
+        })),
+        ...surface.dialLockIcon(scene.hornPivot),
+        dialCenter(pivotX,pivotY,lockboxWindow.pivotRadius)
+      ];
+      if(surface.values.showBlueNeedle) {
+        const {marker,reach,tip}=surface.values, ink=inkColor('lock');
+        const arcCap=tip==='Arc cap';
+        dialBands.push(dialStroke('Lock reference',marker,needleStart,arcCap?reach-.35:reach,
+          .85,ink,.12,tip==='Arrow'?1.55:0));
+        if(arcCap) dialBands.push(dialArc(pivotX,pivotY,[reach-.7,reach],marker-30,marker+30,
+          'Lock reference arc cap',ink,.13));
+      }
+      badgePaint = surface.lettering();
+      capPaint = surface.buttonIcon();
+      for (const entry of legend.children) {
+        const ranges=bands.filter(b=>b[2]===entry.dataset.ink);
+        entry.hidden=ranges.length===0;
+        entry.textContent=ranges.map(([a,b])=>a+'–'+b+'°').join(', ');
+        entry.style.setProperty('--angle-color','rgb('+inkColor(entry.dataset.ink).map(v=>Math.round(v*255)).join(',')+')');
+      }
+      pose(lid.valueAsNumber,servoControl.valueAsNumber);
+    };
+    lid.value = servoControl.value = 0;
+    refreshSurface();
   }
   $('reset').onclick = () => view.reset();
   $('partReset').onclick = () => detail.reset();
@@ -504,6 +709,8 @@
   const modelMode = make('button', 'Model Viewer'),
     editMode = make('button', 'Assembly Layout');
   const printMode = make('button', '3D Print List');
+  const surfaceMode = make('button', 'Surface Design'), surfacePanel = make('section');
+  let modelCamera;
   const printList = make('section');
   modes.append(modelMode, editMode);
   panel.prepend(modes);
@@ -593,6 +800,7 @@
   const foot = make('div');
   foot.className = 'scene-plan-footer';
   const status = make('small', 'Drag a part or enter its offset in millimetres.');
+  if (PRODUCT_DATA.config.version === 'pico-lockbox-white' && !read(storageKey)) save();
   const done = make('button', 'Done editing');
   done.className = 'primary';
   foot.append(status, done);
@@ -607,9 +815,17 @@
   if (lockbox) {
     const lidNode = nodes.get('LiftOffLid'), lid = meshes.get('LiftOffLid');
     const frameMesh = {vertices: lid.vertices, faces: lid.faces};
-    const color = lid.colors[0];
+    const frameColors = lid.colors;
     const download = make('button', 'Download lift-off lid STL');
     modelMode.after(printMode);
+    printMode.after(surfaceMode);
+    surfacePanel.id = 'pico-surface-editor';
+    surfacePanel.hidden = true;
+    surfacePanel.setAttribute('aria-label','Surface design controls');
+    surfaceMode.setAttribute('aria-controls',surfacePanel.id);
+    viewport.after(surfacePanel);
+    surface.mount(surfacePanel,refreshSurface);
+    drawSurfaceHandles = mountSurfaceHandles(view, lid, surface, () => designing);
     printList.id = 'lockbox-print-list';
     printList.className = 'print-list';
     printList.hidden = true;
@@ -619,7 +835,7 @@
     grid.className = 'print-grid';
     const bundle = make('a', 'Download all STLs (ZIP) · reference layout');
     bundle.download = 'Pico-Lock-Box-Print-Files.zip';
-    bundle.href = '../output/cad/pico-lockbox/' + bundle.download;
+    bundle.href = PRODUCT_DATA.config.cadDirectory + bundle.download;
     const heading = make('div');
     heading.className = 'print-list-heading';
     heading.append(make('h2', 'Pico lock box · ' + lockboxPrintList.length + ' printed parts'), bundle);
@@ -638,7 +854,7 @@
       previews.push({canvas, part: meshes.get(item.id)});
       const action = item.id === 'LiftOffLid' ? printLid : make('a', 'Download STL');
       if (action !== printLid) {
-        action.href = '../output/cad/pico-lockbox/print/' + item.file;
+        action.href = PRODUCT_DATA.config.cadDirectory + 'print/' + item.file;
         action.download = item.file;
       }
       action.setAttribute('aria-label', 'Download STL for ' + item.label);
@@ -651,7 +867,6 @@
       for (const preview of previews) {
         if (!preview.view) {
           const view = new KitModelView(preview.canvas.id, 'print', null);
-          view.studyParts = [preview.part];
           if (preview.part.id === 'LiftOffLid') view.tilt = -.85;
           preview.canvas.onkeydown = event => {
             const delta = {ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1]}[event.key];
@@ -662,6 +877,9 @@
           };
           preview.view = view;
         }
+        preview.view.studyParts = preview.part.id === 'LiftOffLid'
+          ? [preview.part, ...dialParts, ...badgePaint]
+          : preview.part.id==='Cap4' ? [preview.part,...capPaint] : [preview.part];
         preview.view.fit(false);
       }
     };
@@ -670,13 +888,13 @@
     modes.append(warning);
     controls.append(download);
     const hats = make('a', 'Download four button posts (STL)');
-    hats.href = '../output/cad/pico-lockbox/Pico-Button-Hats.zip';
+    hats.href = PRODUCT_DATA.config.cadDirectory + 'Pico-Button-Hats.zip';
     hats.download = 'Pico-Button-Hats.zip';
     controls.append(hats);
     download.onclick = () => downloadLiftOffLid(lid);
     function rebuildLid(centers) {
       Object.assign(lid, lidWithButtonHoles(frameMesh, lockboxWindow, centers));
-      lid.colors = Array(lid.faces.length).fill(color);
+      lid.colors = frameColors.concat(Array(lid.faces.length-frameColors.length).fill(lid.baseColor || frameColors[0]));
       highlightCache.delete(lid);
     }
     const referenceCenters = [1,2,3,4].map(i => nodes.get('button-' + i).base.slice(0,2));
@@ -883,44 +1101,69 @@
       save();
     }
   };
+  function updateSelectionHighlight() {
+    const plainAssembly = lockbox && !editing &&
+      (current === layoutRoot || (current.id === 'lockbox' && !seeThrough));
+    selected = { title: current.name,
+      parts: plainAssembly ? [] : selection.filter(part => part.id !== 'lcd1602') };
+  }
   function select(node, mode = editing && node === layoutRoot ? 'layout' : 'model') {
     current = node;
     if (lockbox) lidParts = new Set(branch(nodes.get(scene.lidGroup)).flatMap(n => n.partIds));
     editMode.hidden = node !== layoutRoot;
     editing = mode === 'layout' && !editMode.hidden;
-    const printing = lockbox && mode === 'print';
+    const printing = lockbox && mode === 'print', wasDesigning = designing;
     if (lockbox) {
+      designing = mode === 'surface';
+      surfacePanel.hidden = !designing;
+      viewport.hidden = designing;
+      if (designing && !wasDesigning) {
+        modelCamera = {yaw:view.yaw, tilt:view.tilt, zoom:view.zoom, seeThrough};
+        view.yaw = Math.PI/2;
+        view.tilt = Math.PI/2;
+        seeThrough = false;
+      } else if (!designing && wasDesigning) {
+        view.yaw = modelCamera.yaw;
+        view.tilt = modelCamera.tilt;
+        view.zoom = modelCamera.zoom;
+        seeThrough = modelCamera.seeThrough;
+      }
+      card.querySelector('button[aria-pressed]').hidden = designing;
       printList.hidden = !printing;
       card.closest('.viewports').hidden = printing;
       panel.querySelector('.box-simulator').hidden = printing;
     }
     editor.hidden = !editing;
-    detailTools.hidden = editing;
+    detailTools.hidden = editing || designing;
     for (const button of modes.querySelectorAll('button')) {
-      const active = button === (printing ? printMode : editing ? editMode : modelMode);
+      const active = button === (printing ? printMode : designing ? surfaceMode : editing ? editMode : modelMode);
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     }
     for (const sibling of viewport.children) if (sibling !== editor) sibling.inert = editing;
     const ids = new Set(branch(node).flatMap((n) => n.partIds));
     selection = PARTS.filter((p) => ids.has(p.id));
-    // Keep the roof display readable while the right viewer shows the whole kit.
-    selected = { title: node.name, parts: lockbox && node === layoutRoot && !editing ? [] : selection };
+    updateSelectionHighlight();
     view.marker.hidden = detail.marker.hidden = selection.length > 0;
-    $('detailTitle').textContent = editing ? layoutRoot.name + ' · top view' : node.name;
+    $('detailTitle').textContent = designing ? 'Surface Design' : editing ? layoutRoot.name + ' · top view' : node.name;
     renderTree();
     if (printing) {
       showPrintPreviews();
       return;
     }
     if (editing) rebuildPlan();
-    view.draw();
-    if (!editing) detail.fit();
+    if (designing) view.fit();
+    else if (wasDesigning) view.fit(false);
+    else view.draw();
+    if (!editing && !designing) detail.fit();
   }
   editMode.onclick = () => select(current, 'layout');
   printMode.onclick = () => select(current, 'print');
+  surfaceMode.onclick = () => select(nodes.get('lockbox'), 'surface');
   modelMode.onclick = done.onclick = () => select(current, 'model');
   view.reset();
   if (lockbox) setCadView(detail, CAD_VIEWS.top.direction);
-  select(current, lockbox && new URLSearchParams(location.search).get('view') === 'print-list' ? 'print' : 'model');
+  const initialMode = new URLSearchParams(location.search).get('view');
+  select(current, lockbox && initialMode === 'surface-design' ? 'surface' :
+    lockbox && initialMode === 'print-list' ? 'print' : 'model');
 })();

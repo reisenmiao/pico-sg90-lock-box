@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 194">
+  <title>Alternating fifteen-minute intervals</title>
+  <defs>
+    <pattern id="ink" width="7" height="8" patternUnits="userSpaceOnUse">
+      <path d="m-2 5 7-9m-3 16 9-12" stroke="#68665e" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <g fill="none" stroke="#34332f" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6">
+    <!-- Repeating segments have the same width because both intervals last fifteen minutes. -->
+    <path d="m35 109 92-1v23l-92 1zm184-1 92 1v23l-92-1z" fill="url(#ink)"/>
+    <path d="m127 108 92 .3v23l-92-.3zm184 1 92-.5v23l-92 .5z" fill="white"/>
+    <path d="M81 102V82m92 20V82m46 63c-1 11-10 15-22 15H84q-16 0-16-16m-7 8 7-10 7 10" stroke-width="1.9"/>
+    <path d="M69 51V40c0-19 25-20 25-1v12m-30 0 35-1 1 27-36 1Z" fill="#ecebe6"/>
+    <path d="m81 60 1 8"/>
+    <path d="M161 51V40c0-18 24-20 26-3m-32 14 36-1 1 27-37 1Z" fill="#fff"/>
+    <path d="m173 59 .5 9"/>
+  </g>
+  <g fill="#34332f" font-family="Segoe UI, sans-serif" text-anchor="middle" font-size="17">
+    <text x="265" y="96">15 min</text><text x="357" y="96">15 min</text>
+  </g>
+</svg>

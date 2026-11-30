@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 194">
+  <title>Overnight lock and daytime access</title>
+  <g fill="none" stroke="#302f2c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Evening moon and a closed padlock -->
+    <path d="M117 19c-13 13-8 32 10 36-20 12-42-9-29-28 4-5 11-8 19-8Z" fill="#ece9e2"/>
+    <path d="m144 28 1 5 5 1-5 2-1 5-2-5-5-2 5-1Z" stroke-width="1.6"/>
+    <path d="M91 99V88c0-28 37-29 37-1v12m-46 0 55-1 1 47-55 1Z" fill="#f5f2eb"/>
+    <path d="M113 117a4 4 0 1 0-7 3l-1 8 8-1-2-7Z" fill="#302f2c"/>
+    <!-- Morning sun and an open shackle -->
+    <path d="M309 40c0-18 26-18 26 0 0 18-26 18-26 0Z" fill="#f5f2eb"/>
+    <path d="m321 13 1 6m0 41 1 6m-30-26 8-1m42 1 8 1m-49-21 5 5m30 30 5 5m-40 0 5-6m30-30 6-6" stroke-width="2.4"/>
+    <path d="m303 100-1-6c-3-25 33-33 37-10m-44 16 54-1 2 46-55 1Z" fill="#fff"/>
+    <path d="M326 118a4 4 0 1 0-7 3l-1 7h8l-2-8Z" fill="#302f2c"/>
+    <!-- A repeating schedule -->
+    <path d="M165 82q50-26 108-2m-9-11 10 12-16 1M274 132q-48 26-107 4m9 11-11-12 16-1" stroke-width="2.6"/>
+  </g>
+</svg>
