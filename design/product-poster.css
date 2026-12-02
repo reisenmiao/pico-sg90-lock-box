@@ -47,9 +47,10 @@
   stroke-width:1.5;
   stroke-dasharray:4 4;
 }
-.poster-bottom {border-top:1px solid var(--line);padding-top:2cqw}
-.poster-bottom p {margin:0 0 .6cqw;font:600 3.1cqw/1.22 var(--heading);letter-spacing:-.018em}
-.poster-bottom a {color:var(--accent);font-size:1.95cqw;text-decoration:underline;text-underline-offset:.2em}
+.poster-bottom {display:flex;align-items:center;justify-content:space-between;gap:3cqw;border-top:1px solid var(--line);padding-top:2cqw}
+.poster-bottom p {margin:0;font:600 3.1cqw/1.22 var(--heading);letter-spacing:-.018em}
+.poster-qr {flex:none;display:grid;justify-items:center;gap:.45cqw;color:var(--accent);font-size:1.95cqw;text-underline-offset:.2em}
+.poster-qr img {display:block;width:clamp(84px,12cqw,26mm);height:auto}
 .poster-kicker {color:var(--accent);font:500 .85rem/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase}
 .poster-support h2 {font-family:var(--heading);font-weight:600;letter-spacing:-.035em;line-height:1.08}
 .poster-support {max-width:1180px;margin:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -79,4 +80,5 @@
   #poster:not([hidden]) {page:poster;padding:0;margin:0;background:#fff;overflow:visible;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .poster-paper {width:210mm;max-width:none;margin:0;box-shadow:none}
   .poster-content {min-height:296.8mm}
+  .poster-qr img {width:25mm}
 }

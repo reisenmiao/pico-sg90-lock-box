@@ -384,7 +384,7 @@ async function showFitStudy(mode){
  if(!fitLoad){
   fitLoad=new Promise((resolve,reject)=>{
    const tag=document.createElement('script');
-   tag.src='versions/slider15-fit0302.js?v=10f5222b9884';
+   tag.src='versions/slider15-fit0302.js?v=4f956d544696';
    tag.onload=resolve;
    tag.onerror=()=>{tag.remove();reject(new Error('Fit-study data failed to load. Try again. '));};
    document.body.appendChild(tag);

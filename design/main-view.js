@@ -148,7 +148,8 @@
   const shaft = scene.hornMotion ?? (lockbox && {pivot: [...scene.hornPivot, 0], axis: [0,0,-1]});
   const shaftAxis = lockbox ? shaft.axis.findIndex(component => component !== 0) : 2;
   const armU = (shaftAxis+1)%3, armV = (shaftAxis+2)%3;
-  let armCos = 1, armSin = 0, seeThrough = false;
+  const initialMode = new URLSearchParams(location.search).get('view');
+  let armCos = 1, armSin = 0, seeThrough = !!caseBody && initialMode === 'transparent';
   function inkColor(key) { return surface.rgb(surface.dialColor(key)); }
   let dialParts = [], dialBands = [], badgePaint = [], capPaint = [], refreshSurface;
   let drawSurfaceHandles;
@@ -389,7 +390,8 @@
   view.closedFraming = true;
   if (lockbox) {
     const reveal = make('button', 'Transparent shell');
-    reveal.setAttribute('aria-pressed', 'false');
+    reveal.setAttribute('aria-pressed', String(seeThrough));
+    reveal.classList.toggle('active', seeThrough);
     reveal.onclick = () => {
       seeThrough = !seeThrough;
       reveal.setAttribute('aria-pressed', String(seeThrough));
@@ -1272,7 +1274,6 @@
   modelMode.onclick = done.onclick = () => select(current, 'model');
   view.reset();
   if (lockbox) setCadView(detail, CAD_VIEWS.top.direction);
-  const initialMode = new URLSearchParams(location.search).get('view');
   select(current, lockbox && initialMode === 'surface-design' ? 'surface' :
     lockbox && initialMode === 'print-list' ? 'print' : 'model');
 })();
