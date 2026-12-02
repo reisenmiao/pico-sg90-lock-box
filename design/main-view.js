@@ -1,6 +1,19 @@
 (() => {
   const scene = PRODUCT_DATA.scene;
-  const lockbox = !!scene.lidGroup;
+  const closure = scene.closure || (scene.lidGroup && {
+    type: 'lift', group: scene.lidGroup, direction: [0,0,1], travel: scene.liftTravel
+  });
+  const lockbox = !!closure;
+  const sliding = closure?.type === 'slide';
+  const caseBody = closure?.caseBody;
+  function assemblyMembers(rootId) {
+    const members = new Set(rootId ? [rootId] : []);
+    for (const id of members) {
+      for (const item of scene.objects) if (item.parent === id) members.add(item.id);
+    }
+    return members;
+  }
+  const fixedPcbParts = assemblyMembers(scene.fixedPcbMount);
   const hierarchyKey = 'phone-lock.' + (scene.layoutStorageVersion || PRODUCT_DATA.config.version) + '.hierarchy.v2';
   const storageKey = scene.layoutRevision ? hierarchyKey + '.' + scene.layoutRevision : hierarchyKey;
   function read(key) {
@@ -72,16 +85,17 @@
       let node = nodes.get(row.id);
       if (!node && row.id.startsWith('group-')) node = addNode(row.id, row.name, [0, 0, 0]);
       if (!node) continue;
-      if (node.id !== 'empty-object' || row.name !== 'Empty Object') node.name = row.name;
+      if (row.name !== previous?.factoryNames?.[node.id] &&
+          (node.id !== 'empty-object' || row.name !== 'Empty Object')) node.name = row.name;
       if ((revisionDraft || previousDraft) && isPosition(row.position)) {
         node.position = [...row.position];
-        const oldXY = (previous?.mountXY ?? scene.previousMountXY)?.[node.id];
-        if (previousDraft && oldXY) {
-          const delta = [node.base[0]-oldXY[0], node.base[1]-oldXY[1], 0];
+        const oldMount = previous?.mountXYZ?.[node.id] ?? (previous?.mountXY ?? scene.previousMountXY)?.[node.id];
+        if (previousDraft && oldMount) {
+          const delta = node.base.map((n, i) => oldMount[i] === undefined ? 0 : n-oldMount[i]);
           const shift = orient(delta, validOrientation(row.orientation) ? row.orientation : identity);
           node.position = node.position.map((v, i) => round(v + shift[i]));
         }
-        if (previousDraft && Object.hasOwn(previous.mountZ, node.id)) {
+        if (previousDraft && previous.mountZ && Object.hasOwn(previous.mountZ, node.id)) {
           node.position[2] += node.base[2] - previous.mountZ[node.id];
         }
       }
@@ -123,7 +137,17 @@
     }
   }
   const layoutRoot = nodes.get('empty-object');
-  let lidParts = new Set(), lidLift = 0, servoAngle = 0;
+  let movingParts = new Set(), openingDistance = 0, servoAngle = 0;
+  if (sliding) {
+    // The drawer rails define the physical motion even if the user regroups parts.
+    const drawer = assemblyMembers(closure.group);
+    movingParts = new Set(scene.objects.filter(item => drawer.has(item.id)).flatMap(item => item.partIds));
+  }
+  // The kit mounts on orthogonal axes. Rotate the horn and its screw in the
+  // plane perpendicular to the installed shaft, before applying user placement.
+  const shaft = scene.hornMotion ?? (lockbox && {pivot: [...scene.hornPivot, 0], axis: [0,0,-1]});
+  const shaftAxis = lockbox ? shaft.axis.findIndex(component => component !== 0) : 2;
+  const armU = (shaftAxis+1)%3, armV = (shaftAxis+2)%3;
   let armCos = 1, armSin = 0, seeThrough = false;
   function inkColor(key) { return surface.rgb(surface.dialColor(key)); }
   let dialParts = [], dialBands = [], badgePaint = [], capPaint = [], refreshSurface;
@@ -282,8 +306,20 @@
       return parts.concat(dialParts, badgePaint);
     }
     partOpacity(part) {
-      if (seeThrough && (this.kind === 'full' || current.id === 'lockbox') && part.outerSkin) return .15;
+      if (seeThrough && (this.kind === 'full' || current.id === 'lockbox') && this.exteriorSkin(part)) return .15;
       return part.opacity ?? 1;
+    }
+    exteriorSkin(part) {
+      // The nested tray stays visible inside the transparent stationary case.
+      if (caseBody && part.id === 'ReceiverBase') return null;
+      return part.outerSkin;
+    }
+    reset() {
+      if (caseBody && this.kind === 'full') {
+        setCadView(this, [1.05, .85, .95]); // Look into the drawer mouth from above.
+        return;
+      }
+      super.reset();
     }
     fit(resetZoom = true) {
       if (this.visible().length) return super.fit(resetZoom);
@@ -295,16 +331,19 @@
     point(vertex, part) {
       const {indices, signs, offset} = transforms.get(part.id);
       if (lockbox && servoAngle && part.id === 'sg90-arm') {
-        const [x, y] = scene.hornPivot;
-        const dx = vertex[0] - x, dy = vertex[1] - y;
-        vertex = [x + dx * armCos - dy * armSin, y + dx * armSin + dy * armCos, vertex[2]];
+        const du = vertex[armU] - shaft.pivot[armU], dv = vertex[armV] - shaft.pivot[armV];
+        vertex = vertex.slice();
+        vertex[armU] = shaft.pivot[armU] + du*armCos - dv*armSin;
+        vertex[armV] = shaft.pivot[armV] + du*armSin + dv*armCos;
       }
       const point = [
         signs[0] * vertex[indices[0]] + offset[0],
         signs[1] * vertex[indices[1]] + offset[1],
         signs[2] * vertex[indices[2]] + offset[2],
       ];
-      if (this.kind === 'full' && lidParts.has(part.id)) point[2] += lidLift;
+      if (openingDistance && (sliding || this.kind === 'full') && movingParts.has(part.id)) {
+        for (let i=0; i<3; i++) point[i] += closure.direction[i] * openingDistance;
+      }
       return point;
     }
     draw() {
@@ -326,7 +365,7 @@
       const scale = this.zoom * this.baseScale;
       const front = [], back = [];
       for (const part of this.visible()) {
-        const skin = part.outerSkin;
+        const skin = this.exteriorSkin(part);
         if (!skin) continue;
         const points = skin.vertices.map(v => this.project(this.point(v, part)));
         const facing = skin.faces.map(([i,j,k]) => {
@@ -370,12 +409,19 @@
     servoControl.min = 0;
     servoControl.max = scene.servoAngles.scale;
     servoControl.step = 1;
-    const lid = labelControl(simulator, 'Lid lift (mm)', make('input'));
-    lid.type = 'range';
-    lid.min = 0;
-    lid.max = scene.liftTravel;
-    lid.step = 1;
-    const close = make('button', 'Seat lid'), open = make('button', 'Lift lid');
+    const travel = labelControl(simulator, sliding ? 'Drawer travel (mm)' : 'Lid lift (mm)', make('input'));
+    travel.type = 'range';
+    travel.min = 0;
+    travel.max = closure.travel;
+    travel.step = 1;
+    const close = make('button', sliding ? 'Slide closed' : 'Seat lid');
+    const open = make('button', sliding ? 'Slide open' : 'Lift lid');
+    if (caseBody) {
+      open.title = 'Pull the unlocked drawer towards the front of the cabinet.';
+      close.title = 'Slide the drawer along its rails until it reaches the stops.';
+      lock.title = 'Turn the servo horn down behind the keeper on the closed drawer.';
+      unlock.title = 'Turn the horn inward to clear the drawer keeper.';
+    }
     simulator.prepend(make('strong', 'Simulator'), lock, unlock);
     simulator.append(close, open, state);
     const [pivotX,pivotY] = scene.hornPivot;
@@ -392,15 +438,14 @@
     panel.append(simulator);
     function pose(opening, requestedAngle) {
       const servo = Math.min(requestedAngle, scene.servoAngles.maximum);
-      lidLift = opening;
+      openingDistance = opening;
       servoAngle = servo;
       const radians = Math.PI / 180;
-      // The inverted SG90 turns clockwise when viewed from above the box.
       armCos = Math.cos(servo * radians);
-      armSin = -Math.sin(servo * radians);
+      armSin = shaft.axis[shaftAxis] * Math.sin(servo * radians);
       servoControl.value = requestedAngle;
       servoControl.disabled = opening > 0;
-      lid.value = opening;
+      travel.value = opening;
       const locked = servo >= scene.servoAngles.lock;
       const beyondTravel = requestedAngle > servo;
       const dashCount = surface.values.dashes, dashGap = .4;
@@ -411,23 +456,32 @@
         return dialStroke('Angle pointer',whiteAngle,start,start+dashLength,.55,inkColor('open'),.16);
       });
       dialParts = [...dialBands, ...needle];
-      lid.disabled = open.disabled = servo !== 0;
+      travel.disabled = servo !== 0;
+      open.disabled = travel.disabled || (sliding && opening === closure.travel);
       close.disabled = opening === 0;
       lock.disabled = opening > 0 || (locked && !beyondTravel);
       unlock.disabled = servo === 0;
       const latchState = locked ? 'Locked' : servo === 0 ? 'Unlocked' : 'Partial travel';
+      const closureState = sliding
+        ? (opening ? 'Drawer open ' + opening + ' mm' : 'Drawer closed')
+        : (opening ? 'Lid raised ' + opening + ' mm' : 'Lid seated');
       state.textContent = (beyondTravel ? 'Dial preview ' + requestedAngle + '° · ' : '') +
-        latchState + ' · Installed horn ' + servo + '° · ' +
-        (opening ? 'Lid raised ' + opening + ' mm' : 'Lid seated');
+        latchState + ' · Installed horn ' + servo + '° · ' + closureState;
       view.fit(false);
       if (!editing && !designing) detail.fit(false);
     }
-    lock.onclick = () => pose(0, scene.servoAngles.lock);
-    unlock.onclick = () => pose(0, 0);
-    open.onclick = () => pose(scene.liftTravel, 0);
-    close.onclick = () => pose(0, 0);
-    lid.oninput = () => pose(lid.valueAsNumber, 0);
-    servoControl.oninput = () => pose(0, servoControl.valueAsNumber);
+    function setOpening(distance) {
+      pose(servoAngle === 0 ? distance : openingDistance, servoControl.valueAsNumber);
+    }
+    function setServo(angle) {
+      pose(openingDistance, openingDistance === 0 ? angle : 0);
+    }
+    lock.onclick = () => setServo(scene.servoAngles.lock);
+    unlock.onclick = () => setServo(0);
+    open.onclick = () => setOpening(closure.travel);
+    close.onclick = () => setOpening(0);
+    travel.oninput = () => setOpening(travel.valueAsNumber);
+    servoControl.oninput = () => setServo(servoControl.valueAsNumber);
     refreshSurface = () => {
       const {whiteArc,whiteStart,dialSweep}=surface.values;
       // Only a closed ring can carry the white sector across the zero mark.
@@ -475,9 +529,11 @@
         entry.textContent=ranges.map(([a,b])=>a+'–'+b+'°').join(', ');
         entry.style.setProperty('--angle-color','rgb('+inkColor(entry.dataset.ink).map(v=>Math.round(v*255)).join(',')+')');
       }
-      pose(lid.valueAsNumber,servoControl.valueAsNumber);
+      pose(travel.valueAsNumber,servoControl.valueAsNumber);
     };
-    lid.value = servoControl.value = 0;
+    const opening = Number(new URLSearchParams(location.search).get('opening'));
+    travel.value = sliding && Number.isFinite(opening) ? Math.min(closure.travel, Math.max(0, opening)) : 0;
+    servoControl.value = 0;
     refreshSurface();
   }
   $('reset').onclick = () => view.reset();
@@ -684,7 +740,7 @@
     const parent = current.parent;
     for (const child of children(current.id)) child.parent = parent;
     nodes.delete(current.id);
-    select(nodes.get(parent) || nodes.get('breadboard'));
+    select(nodes.get(parent) || (lockbox ? nodes.get('lockbox') : nodes.get('breadboard')));
     save();
   };
   function reorder(step) {
@@ -815,7 +871,20 @@
     const lidNode = nodes.get('LiftOffLid'), lid = meshes.get('LiftOffLid');
     const frameMesh = {vertices: lid.vertices, faces: lid.faces};
     const frameColors = lid.colors;
-    const download = make('button', 'Download lift-off lid STL');
+    function lidDownload(label) {
+      if (scene.fixedPcbMount) {
+        const link = make('a', label);
+        const item = lockboxPrintList.find(part => part.id === 'LiftOffLid');
+        link.download = item.file;
+        link.href = PRODUCT_DATA.config.cadDirectory + 'print/' + item.file;
+        return link;
+      }
+      const button = make('button', label);
+      button.onclick = () => downloadLiftOffLid(lid);
+      return button;
+    }
+    const download = lidDownload(caseBody ? 'Download electronics roof STL' :
+      sliding ? 'Download rail housing STL' : 'Download lift-off lid STL');
     modelMode.after(printMode);
     printMode.after(surfaceMode);
     surfacePanel.id = 'pico-surface-editor';
@@ -837,10 +906,34 @@
     bundle.href = PRODUCT_DATA.config.cadDirectory + bundle.download;
     const heading = make('div');
     heading.className = 'print-list-heading';
-    heading.append(make('h2', 'Pico lock box · ' + lockboxPrintList.length + ' printed parts'), bundle);
-    printList.append(heading, grid);
-    const printLid = make('button', 'Download STL');
-    printLid.onclick = () => downloadLiftOffLid(lid);
+    heading.append(make('h2', nodes.get('lockbox').name + ' · ' + lockboxPrintList.length + ' printed parts'), bundle);
+    if (scene.fixedPcbMount) {
+      const template = make('a', 'PCB mounting template (1:1 SVG)');
+      template.download = 'Pico-Carrier-Mounting-Template.svg';
+      template.href = PRODUCT_DATA.config.cadDirectory + template.download;
+      const pcb = make('a', 'Editable PCB layout (KiCad)');
+      pcb.download = 'Pico-Carrier.kicad_pcb';
+      pcb.href = PRODUCT_DATA.config.cadDirectory + pcb.download;
+      heading.append(template, pcb);
+    }
+    printList.append(heading);
+    if (scene.fixedPcbMount) {
+      if (scene.hornMotion) {
+        if (caseBody) printList.append(make('p', 'Test the empty drawer in the cabinet first. Remove the roof to install the electronics.'));
+        printList.append(make('p', 'Tap the two Ø1.6 mm servo pilots to M2 × 0.4. Raise the bare SG90 through the open underside a few millimetres toward the drawer opening, then slide the mounting ears toward the USB port until they meet the pillars. Fit an M2 × 6 mm socket-head screw through each ear and tighten with a short 1.5 mm hex key. Set the servo to 0° and fit the horn pointing toward the phone.'));
+        printList.append(make('p', 'Fit the LCD before the PCB. Start 5 mm toward the button row and 12 mm toward the USB end from its final position. Lift the LCD past the rails, shift it toward the side wall, then slide it under the window and seat the bezel on the tape pads.'));
+      }
+      const mounting = 'Tap the four Ø2.5 mm PCB mounting holes in the housing to M3 × 0.5. Seat the PCB with its components facing the roof, then insert four M3 × 6 mm screws from the solder side.';
+      if (caseBody) printList.append(make('p', 'Plug the LCD harness into J1 and the servo lead into J2 before seating the populated carrier. Face the Pico USB connector toward its opening. Route the servo lead along the roof, clear of the horn and drawer rails.'));
+      printList.append(make('p', mounting));
+      if (caseBody) {
+        printList.append(make('p', 'Tap the four Ø2.5 mm case screw pilots in the roof to M3 × 0.5. Seat the roof on the cabinet and use a 2.5 mm hex key to fit four M3 × 8 mm socket-head screws. Two enter from the USB end. With the drawer removed, the other two enter upwards through the front brackets.'));
+        printList.append(make('p', 'Fit two 12 × 8 mm adhesive glides under the drawer front, 3 mm thick including adhesive. Set them 0.5 mm back from the drawer face and align them with the cabinet floor notches. They support the tray on the tabletop when open.'));
+      }
+      if (sliding) printList.append(make('p', 'With the horn at 0°, slide the empty drawer in from the end opposite USB until it seats. Turn to 90° and gently pull to check the catch. Return to 0° and check that the drawer travels freely.'));
+    }
+    printList.append(grid);
+    const printLid = lidDownload('Download STL');
     const previews = [];
     for (const item of lockboxPrintList) {
       const card = make('article'), canvas = make('canvas'), body = make('div'), actions = make('div');
@@ -858,7 +951,17 @@
       }
       action.setAttribute('aria-label', 'Download STL for ' + item.label);
       actions.append(make('span', 'Qty 1'), action);
-      body.append(make('h3', item.label), actions);
+      body.append(make('h3', item.label));
+      if (sliding && item.id === 'ReceiverBase') {
+        body.append(make('p', caseBody ? 'Print floor down. Insert through the front with the finger grip facing out.' :
+          'Print floor down, with the runners facing up. Use the housing from the same ZIP.'));
+      }
+      if (item.id === caseBody) body.append(make('p', 'Print floor down. The open end faces the drawer front.'));
+      if (sliding && item.id === 'LiftOffLid') {
+        body.append(make('p', caseBody ? 'Print roof down. Fit the electronics to its underside before joining the roof to the case.' :
+          'Print roof down, with the rail channels facing up. The STL is already oriented. Test the drawer in the empty housing before installing the electronics.'));
+      }
+      body.append(actions);
       card.append(canvas, body);
       grid.append(card);
     }
@@ -867,6 +970,7 @@
         if (!preview.view) {
           const view = new KitModelView(preview.canvas.id, 'print', null);
           if (preview.part.id === 'LiftOffLid') view.tilt = -.85;
+          if (caseBody && [caseBody, 'ReceiverBase'].includes(preview.part.id)) view.yaw = -2.25;
           preview.canvas.onkeydown = event => {
             const delta = {ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1]}[event.key];
             if (!delta) return;
@@ -890,7 +994,6 @@
     hats.href = PRODUCT_DATA.config.cadDirectory + 'Pico-Button-Hats.zip';
     hats.download = 'Pico-Button-Hats.zip';
     controls.append(hats);
-    download.onclick = () => downloadLiftOffLid(lid);
     function rebuildLid(centers) {
       Object.assign(lid, lidWithButtonHoles(frameMesh, lockboxWindow, centers));
       lid.colors = frameColors.concat(Array(lid.faces.length-frameColors.length).fill(lid.baseColor || frameColors[0]));
@@ -900,6 +1003,7 @@
     rebuildLid(referenceCenters);
     let lastPattern;
     refreshButtonWindow = () => {
+      if (scene.fixedPcbMount) return;
       const centers = [];
       let facingError = '';
       for (let i = 1; i <= 4; i++) {
@@ -956,14 +1060,22 @@
     plane.style.setProperty('--ratio', bounds.w / bounds.h);
   }
   const footprints = new Map();
+  function fixedFootprint(node) {
+    return fixedPcbParts.size > 0 && node && branch(node).some(part => fixedPcbParts.has(part.id));
+  }
   function syncPlan() {
+    const fixed = fixedFootprint(layoutItem);
     fields.forEach((field, i) => {
-      field.disabled = !layoutItem;
+      field.disabled = !layoutItem || fixed;
       field.value = layoutItem ? round(layoutItem.position[i] - layoutItem.base[i]) : '';
     });
-    picker.disabled = reset.disabled = !layoutItem;
+    picker.disabled = !layoutItem;
+    reset.disabled = !layoutItem || fixed;
     picker.value = layoutItem?.id ?? '';
-    rotation.disabled = !layoutItem;
+    rotation.disabled = !layoutItem || fixed;
+    status.textContent = fixed ? 'This position is fixed by the PCB mounting holes and component footprints.'
+      : layoutItem ? 'Drag a part or enter its offset in millimetres.'
+      : 'Drag an object under ' + layoutRoot.name + ' in the hierarchy to edit its position.';
     rotationLegend.textContent = 'Rotate object · ' + axisNames[rotationAxis] + ' axis';
     const orientation = layoutItem?.orientation ?? identity;
     faces.forEach((face, i) => {
@@ -1033,9 +1145,6 @@
     const descendants = branch(layoutRoot).slice(1);
     if (!descendants.includes(layoutItem)) layoutItem = descendants[0] ?? null;
     stage.hidden = !descendants.length;
-    status.textContent = layoutItem
-      ? 'Drag a part or enter its offset in millimetres.'
-      : 'Drag an object under ' + layoutRoot.name + ' in the hierarchy to edit its position.';
     for (const node of descendants) {
       picker.add(new Option(node.name, node.id));
       const el = make('button');
@@ -1046,13 +1155,14 @@
       if (!node.partIds.length) el.classList.add('scene-anchor');
       el.append(make('span', node.shortLabel || (node.partIds.length ? node.name : '+')));
       // Stacked parts stay individually reachable from the picker and from the drawing.
-      el.style.zIndex = node.id === 'breadboard' ? 0 : node.partIds.length ? 2 : 3;
+      el.style.zIndex = node.id === (scene.fixedPcbMount || 'breadboard') ? 0 : node.partIds.length ? 2 : 3;
       plane.append(el);
       footprints.set(node, el);
       el.onclick = () => selectLayoutItem(node);
       el.onpointerdown = (e) => {
         if (e.button !== 0 || drag) return;
         selectLayoutItem(node);
+        if (fixedFootprint(node)) return;
         drag = {
           id: e.pointerId,
           x: e.clientX,
@@ -1108,7 +1218,7 @@
   }
   function select(node, mode = editing && node === layoutRoot ? 'layout' : 'model') {
     current = node;
-    if (lockbox) lidParts = new Set(branch(nodes.get(scene.lidGroup)).flatMap(n => n.partIds));
+    if (lockbox && !sliding) movingParts = new Set(branch(nodes.get(closure.group)).flatMap(n => n.partIds));
     editMode.hidden = node !== layoutRoot;
     editing = mode === 'layout' && !editMode.hidden;
     const printing = lockbox && mode === 'print', wasDesigning = designing;

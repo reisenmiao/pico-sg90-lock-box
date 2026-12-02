@@ -123,11 +123,12 @@ function createPicoSurfaceDesign(parts, spec, make, productVersion) {
   const rgb = hex => [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255);
   // Each CAD paint color is shared by its faces, including the editable button-hole patch.
   const paints = {shell:[], darkButtons:[], accent:[], light:[]};
-  for (const part of parts.filter(p => ['ReceiverBase','LiftOffLid','Cap1','Cap2','Cap3','Cap4'].includes(p.id))) {
+  const shellParts = ['ReceiverBase','CabinetBody','LiftOffLid'];
+  for (const part of parts.filter(p => shellParts.includes(p.id) || ['Cap1','Cap2','Cap3','Cap4'].includes(p.id))) {
     for (const color of new Set(part.colors)) {
       const hex = '#'+color.map(v => Math.round(255*v).toString(16).padStart(2,'0')).join('');
       // The CAD source uses the same charcoal for the enclosure and button bodies.
-      const role = hex===sourceInk.darkButtons && ['ReceiverBase','LiftOffLid'].includes(part.id)
+      const role = hex===sourceInk.darkButtons && shellParts.includes(part.id)
         ? 'shell' : Object.keys(sourceInk).find(k => sourceInk[k] === hex);
       if (role) paints[role].push(color);
     }

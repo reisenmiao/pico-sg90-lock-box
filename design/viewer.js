@@ -160,6 +160,9 @@ function highlightGeometry(part){
  highlightCache.set(part,result);return result;
 }
 const CAD_VIEWS={front:{label:'Front',direction:[0,-1,0]},back:{label:'Back',direction:[0,1,0]},left:{label:'Left',direction:[-1,0,0]},right:{label:'Right',direction:[1,0,0]},top:{label:'Top',direction:[0,0,1]},bottom:{label:'Bottom',direction:[0,0,-1]}};
+// Some product assemblies have the user-facing opening at the positive Y end.
+function cadDirection(point){return CFG.cadFrontY===1?[-point[0],-point[1],point[2]]:point;}
+for(const face of Object.values(CAD_VIEWS))face.direction=cadDirection(face.direction);
 function setCadView(view,direction){const [x,y,z]=direction,len=Math.hypot(x,y,z);view.yaw=Math.abs(x)+Math.abs(y)<1e-9?0:Math.atan2(-x,-y);view.tilt=Math.asin(z/len);view.fit();}
 function orbitCadView(view,dx,dy,sensitivity){
  // Wrap angles rather than clamping at the top/bottom poles.
@@ -172,7 +175,7 @@ class ViewCube{
   this.view=view;this.host=document.createElement('div');this.host.className='cad-viewcube';this.host.setAttribute('aria-label','View cube');
   this.host.innerHTML='<svg viewBox="0 0 112 104" role="group" aria-label="Click a face to change view"></svg><div class="cube-tools"><button type="button" aria-label="Rotate view left 90 degrees">↶</button><button type="button" aria-label="Isometric view">◇</button><button type="button" aria-label="Rotate view right 90 degrees">↷</button></div><div class="cube-directions" role="group" aria-label="Standard views">'+Object.entries(CAD_VIEWS).map(([k,v])=>'<button type="button" data-direction="'+k+'" aria-label="'+v.label+' view" aria-pressed="false">'+v.label+'</button>').join('')+'</div>';
   view.canvas.parentElement.style.position='relative';view.canvas.parentElement.appendChild(this.host);this.svg=this.host.querySelector('svg');
-  const buttons=this.host.querySelectorAll('.cube-tools button');buttons[0].onclick=()=>{view.yaw-=Math.PI/2;view.fit();};buttons[1].onclick=()=>setCadView(view,[1,-1,1]);buttons[2].onclick=()=>{view.yaw+=Math.PI/2;view.fit();};
+  const buttons=this.host.querySelectorAll('.cube-tools button');buttons[0].onclick=()=>{view.yaw-=Math.PI/2;view.fit();};buttons[1].onclick=()=>setCadView(view,cadDirection([1,-1,1]));buttons[2].onclick=()=>{view.yaw+=Math.PI/2;view.fit();};
   this.host.querySelectorAll('[data-direction]').forEach(button=>{button.onclick=()=>setCadView(view,CAD_VIEWS[button.dataset.direction].direction);});
   let drag=null,moved=false,face=null;this.svg.onpointerdown=e=>{face=e.target.closest('[data-view]')?.getAttribute('data-view');drag=[e.clientX,e.clientY];moved=false;this.svg.setPointerCapture(e.pointerId);};
   this.svg.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(Math.abs(dx)+Math.abs(dy)>2)moved=true;orbitCadView(view,dx,dy,.012);drag=[e.clientX,e.clientY];view.fit(false);};
@@ -183,7 +186,7 @@ class ViewCube{
   const v=this.view,ns='http://www.w3.org/2000/svg',make=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [k,val]of Object.entries(attrs))el.setAttribute(k,val);return el;};
   const faces=[['front',[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]],['back',[[1,1,-1],[-1,1,-1],[-1,1,1],[1,1,1]]],['left',[[-1,1,-1],[-1,-1,-1],[-1,-1,1],[-1,1,1]]],['right',[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]],['top',[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]],['bottom',[[-1,1,-1],[1,1,-1],[1,-1,-1],[-1,-1,-1]]]];
   const nodes=[];
-  for(const [key,coords]of faces){const def=CAD_VIEWS[key],depth=v.project(def.direction)[2];if(depth<.001)continue;const pts=coords.map(p=>v.project(p)),group=make('g',{role:'button',tabindex:0,'aria-label':def.label+' view','data-view':key,class:'cube-face'});const poly=make('polygon',{points:pts.map(p=>(56+p[0]*25)+','+(49-p[1]*25)).join(' '),fill:depth>.99?'#d5e8f1':depth>.6?'#eef5f8':'#dfe8ec'});const text=make('text',{x:56+pts.reduce((a,p)=>a+p[0],0)*6.25,y:53-pts.reduce((a,p)=>a+p[1],0)*6.25,'text-anchor':'middle'});text.textContent=def.label;group.append(poly,text);group.onclick=()=>{if(!this.blockClick)setCadView(v,def.direction);};group.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setCadView(v,def.direction);}};nodes.push(group);}
+  for(const [key,coords]of faces){const def=CAD_VIEWS[key],depth=v.project(def.direction)[2];if(depth<.001)continue;const pts=coords.map(p=>v.project(cadDirection(p))),group=make('g',{role:'button',tabindex:0,'aria-label':def.label+' view','data-view':key,class:'cube-face'});const poly=make('polygon',{points:pts.map(p=>(56+p[0]*25)+','+(49-p[1]*25)).join(' '),fill:depth>.99?'#d5e8f1':depth>.6?'#eef5f8':'#dfe8ec'});const text=make('text',{x:56+pts.reduce((a,p)=>a+p[0],0)*6.25,y:53-pts.reduce((a,p)=>a+p[1],0)*6.25,'text-anchor':'middle'});text.textContent=def.label;group.append(poly,text);group.onclick=()=>{if(!this.blockClick)setCadView(v,def.direction);};group.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setCadView(v,def.direction);}};nodes.push(group);}
   this.svg.replaceChildren(...nodes);
   const current=Object.entries(CAD_VIEWS).find(([,d])=>v.project(d.direction)[2]>.9999);this.host.querySelectorAll('[data-direction]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.direction===current?.[0])));
  }
@@ -381,7 +384,7 @@ async function showFitStudy(mode){
  if(!fitLoad){
   fitLoad=new Promise((resolve,reject)=>{
    const tag=document.createElement('script');
-   tag.src='versions/slider15-fit0302.js?v=8498a3fb638b';
+   tag.src='versions/slider15-fit0302.js?v=cc19e54ffe21';
    tag.onload=resolve;
    tag.onerror=()=>{tag.remove();reject(new Error('Fit-study data failed to load. Try again. '));};
    document.body.appendChild(tag);

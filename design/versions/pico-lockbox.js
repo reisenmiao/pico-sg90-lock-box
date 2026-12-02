@@ -1,15 +1,20 @@
 // Install the editable starter-kit devices in closed-box coordinates (mm).
 window.PRODUCT_DATA = (() => {
   const kit = window.PRODUCT_DATA;
+  const pcb = version === 'pico-lockbox-pcb';
+  // An older cached PCB mesh describes the lift-off enclosure.
+  const slide = pcb && typeof lockboxSlide !== 'undefined' ? lockboxSlide : null;
+  const drawerHorn = slide && typeof lockboxHornMotion !== 'undefined' ? lockboxHornMotion : null;
+  const caseBody = slide && lockboxMechanics.find(part => part.id === 'CabinetBody');
   const root = 'lockbox';
   const objects = [];
   const parts = [];
   function group(id, name, parent) {
     objects.push({id, name, parent, position: [0, 0, 0], partIds: []});
   }
-  group(root, 'Pico lock box', null);
-  group('base-group', 'Lower shell and phone', root);
-  group('lid-group', 'Upper shell and controls', root);
+  group(root, pcb ? 'Pico SG90 PCB Drawer' : 'Pico lock box', null);
+  group('base-group', slide ? 'Sliding drawer and phone' : 'Lower shell and phone', root);
+  group('lid-group', caseBody ? 'Fixed case and controls' : slide ? 'Rail housing and controls' : 'Upper shell and controls', root);
   group('empty-object', 'Electronics Assembly', 'lid-group');
 
   function addMesh(mesh) {
@@ -47,31 +52,64 @@ window.PRODUCT_DATA = (() => {
       center[0] = 26.15;
       center[1] = 0;
     }
-    objects.push({id, name: title, parent, position: center, partIds: [id]});
+    const object = {id, name: title, parent, position: center, partIds: [id]};
+    // Install new hardware on its mating part when loading an existing layout.
+    if (caseBody) {
+      if (id.startsWith('DrawerGlide')) object.mountReference = 'ReceiverBase';
+      if (id === caseBody.id || id.startsWith('CaseScrew')) object.mountReference = 'LiftOffLid';
+    }
+    objects.push(object);
   }
 
+  if (pcb) {
+    const boardParts = [];
+    addLockboxPCB(boardParts, objects, lockboxPCBSpec);
+    boardParts.forEach(addMesh);
+  }
   for (const item of kit.scene.objects.filter(item => Object.hasOwn(lockboxMounts, item.id))) {
     const [position, axes] = lockboxMounts[item.id];
-    const object = {...item, position, parent: 'empty-object', mountReference: undefined};
+    const mountedOnBoard = pcb && (item.id === 'pico' || item.id.startsWith('button-'));
+    const object = {...item, position, parent: mountedOnBoard ? 'carrier' : 'empty-object', mountReference: undefined};
     objects.push(object);
     for (const id of item.partIds) {
       const mesh = {...kit.parts.find(p => p.id === id)};
       const localVertices = mesh.vertices.map(vertex => vertex.map((v, i) => v - item.position[i]));
+      // The kit preview uses a 2.5 mm Pico substrate. Its mounted PCB reference is 1 mm.
+      if (pcb && item.id === 'pico') {
+        for (const point of localVertices) point[2] = Math.max(0, point[2] - 1.5);
+      }
       mesh.vertices = localVertices.map(local =>
         axes.map((axis, i) => position[i] + Math.sign(axis) * local[Math.abs(axis) - 1]));
       addMesh(mesh);
     }
   }
-  const cadDirectory = '../output/cad/pico-lockbox/';
+  const cadDirectory = '../output/cad/' + (pcb ? 'pico-lockbox-pcb/' : 'pico-lockbox/');
   const controlMounts = {lcd1602: 'LiftOffLid', LcdTape1: 'LiftOffLid', LcdTape2: 'LiftOffLid',
     'button-1': 'breadboard', 'button-2': 'breadboard', 'button-3': 'breadboard', 'button-4': 'breadboard',
     Cap1: 'button-1', Cap2: 'button-2', Cap3: 'button-3', Cap4: 'button-4'};
-  return {config: {version, title: versions[version], viewerOnly: true,
-    cadDirectory, nativePath: cadDirectory + 'Pico-Lockbox-Mechanics.FCStd',
-    description: 'Lift-off lid · USB-powered Pico · SG90 arm latch'},
-    scene: {name: 'Object hierarchy', objects, liftTravel: 65,
-      hornPivot: lockboxHornPivot, servoAngles: lockboxServoAngles,
-      lidGroup: 'lid-group', layoutRevision: 'left-controls-row25',
+  const previousServoMount = drawerHorn ? {sg90: [39.25, -61, 35]} : {};
+  const railHousingNames = {
+    'lid-group': 'Rail housing and controls',
+    ReceiverBase: 'Phone drawer · hook runners and keeper',
+    LiftOffLid: 'Fixed housing · captured slide rails'
+  };
+  // Keep each user's translation and quarter-turn about the previous CAD pivot.
+  const railHousingPivots = {ReceiverBase: [26.15, 0, 1.86], LiftOffLid: [26.15, 0, 12.25],
+    PhoneGauge: [-3.9, 0, -3.81]};
+  const layout = pcb ? {
+      layoutRevision: caseBody ? 'pcb-cabinet-v1' : drawerHorn ? 'pcb-side-latch-v1' : slide ? 'pcb-slide-v1' : 'pcb-carrier-v1',
+      layoutStorageVersion: version, fixedPcbMount: 'carrier',
+      previousLayouts: [...(caseBody ? [{revision: 'pcb-side-latch-v1', mountXYZ: railHousingPivots, factoryNames: railHousingNames}] : []),
+        ...(drawerHorn ? [{revision: 'pcb-slide-v1', mountXYZ: {...(caseBody ? railHousingPivots : {}), ...previousServoMount},
+          factoryNames: caseBody ? railHousingNames : undefined}] : []), {
+        revision: 'pcb-carrier-v1', mountXYZ: previousServoMount, mountZ: {ReceiverBase: -.5, LiftOffLid: 20.75},
+        factoryNames: {
+          'base-group': 'Lower shell and phone', 'lid-group': 'Upper shell and controls',
+          ReceiverBase: 'Base · open phone bay and latch keeper', LiftOffLid: 'Lift-off lid · keyed locating skirt'
+        }
+      }]
+    } : {
+      layoutRevision: 'left-controls-row25',
       layoutStorageVersion: 'pico-lockbox-16x9',
       layoutTemplateVersion: 'pico-lockbox',
       relocatedMounts: {PhoneGauge: 'ReceiverBase', sg90: 'LiftOffLid', ...controlMounts},
@@ -109,5 +147,17 @@ window.PRODUCT_DATA = (() => {
           lcd1602: 26, sg90: 40.5, 'button-1': 35.02, 'button-2': 35.02,
           'button-3': 35.02, 'button-4': 35.02,
           Cap1: 42.585, Cap2: 42.585, Cap3: 42.585, Cap4: 42.585}
-      }]}, parts, missing: []};
+      }]};
+  return {config: {version, title: versions[version], viewerOnly: true, cadDirectory,
+    cadFrontY: caseBody ? 1 : -1,
+    nativePath: cadDirectory + 'Pico-Lockbox-Mechanics.FCStd',
+    description: caseBody ? 'Front-opening phone drawer · fixed electronics roof with a Pico carrier PCB · SG90 latch' :
+      slide ? 'Sliding phone drawer · screw-mounted carrier PCB · SG90 latch' :
+      pcb ? 'Screw-mounted timer carrier PCB · USB-powered Pico · SG90 arm latch' :
+      'Lift-off lid · USB-powered Pico · SG90 arm latch'},
+    scene: {name: 'Object hierarchy', objects,
+      closure: slide ? {type: 'slide', caseBody: caseBody?.id, ...slide} : {type: 'lift', group: 'lid-group', direction: [0,0,1], travel: 65},
+      hornPivot: lockboxHornPivot, hornMotion: drawerHorn,
+      servoAngles: lockboxServoAngles, ...layout},
+    parts, missing: []};
 })();

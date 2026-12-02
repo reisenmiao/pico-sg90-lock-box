@@ -62,3 +62,7 @@ const PICO_SURFACE_DEFAULTS = {
     ]
   }
 };
+PICO_SURFACE_DEFAULTS['pico-lockbox-pcb'] = {
+  ...PICO_SURFACE_DEFAULTS['pico-lockbox'],
+  productVersion: 'pico-lockbox-pcb'
+};

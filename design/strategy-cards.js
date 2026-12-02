@@ -12,13 +12,13 @@
    factory[key] = key === 'description' ? Array.from(node.children,p => p.textContent).join('\n\n') : node.textContent;
  }
  const artwork = {
-   drawing:['Hand-drawn phone boxes', 'assets/strategy-focus.svg?v=8498a3fb638b', template.querySelector('img').alt],
-   timeline:['Locked → Free timeline', 'assets/strategy-timeline.svg?v=8498a3fb638b', 'A hatched locked period leads to an unshaded free period.'],
-   overnight:['Night and day', 'assets/strategy-overnight.svg?v=8498a3fb638b', 'A closed lock under a crescent moon and an open lock beneath the morning sun. Curved arrows show the daily cycle.'],
-   alternating15:['15 minutes locked / 15 minutes free', 'assets/strategy-alternating.svg?v=8498a3fb638b', 'Two equal intervals repeat: locked for 15 minutes, then free for 15 minutes.'],
-   newBreath:['A New Breath — daily cycle', 'assets/strategy-new-breath.png?v=8498a3fb638b', 'Three arrows label the timeline. First shaded interval: I lock my phone for 15 minutes. Clear interval: I can check messages for the next 15 minutes. Next shaded interval: I repeat this cycle throughout the day.'],
-   manualBreak:['One-time weekend break', 'assets/strategy-manual-break.svg?v=8498a3fb638b', 'Choose to lock the phone for a weekend break and open it whenever you choose.'],
-   rest:['Rest — From nerves to peace', 'assets/strategy-rest.png?v=8498a3fb638b', 'From nerves to peace. A jagged line settles into gentle waves as a closed padlock marks the start of a rest and an open padlock marks its end. I lock my phone when I need a rest.']
+   drawing:['Hand-drawn phone boxes', 'assets/strategy-focus.svg?v=cc19e54ffe21', template.querySelector('img').alt],
+   timeline:['Locked → Free timeline', 'assets/strategy-timeline.svg?v=cc19e54ffe21', 'A hatched locked period leads to an unshaded free period.'],
+   overnight:['Night and day', 'assets/strategy-overnight.svg?v=cc19e54ffe21', 'A closed lock under a crescent moon and an open lock beneath the morning sun. Curved arrows show the daily cycle.'],
+   alternating15:['15 minutes locked / 15 minutes free', 'assets/strategy-alternating.svg?v=cc19e54ffe21', 'Two equal intervals repeat: locked for 15 minutes, then free for 15 minutes.'],
+   newBreath:['A New Breath — daily cycle', 'assets/strategy-new-breath.png?v=cc19e54ffe21', 'Three arrows label the timeline. First shaded interval: I lock my phone for 15 minutes. Clear interval: I can check messages for the next 15 minutes. Next shaded interval: I repeat this cycle throughout the day.'],
+   manualBreak:['One-time weekend break', 'assets/strategy-manual-break.svg?v=cc19e54ffe21', 'Choose to lock the phone for a weekend break and open it whenever you choose.'],
+   rest:['Rest — From nerves to peace', 'assets/strategy-rest.png?v=cc19e54ffe21', 'From nerves to peace. A jagged line settles into gentle waves as a closed padlock marks the start of a rest and an open padlock marks its end. I lock my phone when I need a rest.']
  };
  const storageKey = 'smart-phone-lock.strategyCards.v1';
  const goodNightDescription = 'One last check of my phone before bed usually turns into 1–3 hours.\n\nBut if I lock my phone away, there’s no more “last check.”';
