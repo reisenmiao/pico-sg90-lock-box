@@ -228,15 +228,19 @@ function createPicoSurfaceDesign(parts, spec, make, productVersion) {
   }
   function lettering() {
     const meshes = [];
-    // Cover the original engraving at its original pose before painting edited badges.
+    // Older lid meshes include factory engravings. The drawer's display mesh
+    // has a plain roof, so its saved badges are the entire lettering layer.
     const unchanged=b=>{
       const orig=originals.get(b.id);
       return orig && orig.text===b.text && orig.angle===b.angle && b.center.every((v,i)=>v===orig.center[i]) &&
         !b.ink && !b.background && !lockBadgeStyle(b,'ink') && !lockBadgeStyle(b,'background');
     };
-    const native=new Set(values.badges.filter(unchanged).map(b=>b.id));
-    const items=[...spec.labels.filter(b=>!native.has(b.text)).map(b=>({...b,cover:true})),
-      ...values.badges.filter(b=>!native.has(b.id))];
+    let items=values.badges;
+    if (spec.labelsInMesh !== false) {
+      const native=new Set(values.badges.filter(unchanged).map(b=>b.id));
+      items=[...spec.labels.filter(b=>!native.has(b.text)).map(b=>({...b,cover:true})),
+        ...values.badges.filter(b=>!native.has(b.id))];
+    }
     for (const label of items) {
       const text = label.cover?'':label.text;
       const vertices = [], faces = [], colors = [];

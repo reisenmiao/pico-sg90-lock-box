@@ -10,7 +10,7 @@
     selector.value = style;
     poster.dataset.style = selector.value;
     const suffix = style === 'monochrome' ? '' : '-' + style;
-    download.href = 'assets/smart-phone-lock-poster' + suffix + '.pdf?v=cc19e54ffe21';
+    download.href = 'assets/smart-phone-lock-poster' + suffix + '.pdf?v=10f5222b9884';
     const url = new URL(artwork.src);
     url.hash = style === 'monochrome' ? '' : style;
     if (url.href !== artwork.src) artwork.src = url.href;
