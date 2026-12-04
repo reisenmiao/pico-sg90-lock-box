@@ -24,6 +24,23 @@
     return Number.isSafeInteger(value) && value >= 0;
   }
 
+  function setProgress(bar, percentage, amount, description) {
+    bar.value = Math.min(amount, bar.max);
+    bar.setAttribute("aria-valuetext", description);
+    const tenths = Math.floor(bar.value * 1000 / bar.max);
+    percentage.textContent = amount > 0 && tenths === 0 ? "<0.1%" : (tenths / 10) + "%";
+  }
+
+  function showVoucherSales(sold) {
+    const bar = document.getElementById("voucher-meter");
+    if (!Number.isSafeInteger(sold) || sold < 0 || sold > bar.max) return;
+    const price = Number(bar.dataset.priceCents);
+    const count = sold.toLocaleString("en-GB") + " of " + bar.max.toLocaleString("en-GB") + " vouchers sold";
+    document.getElementById("voucher-count").textContent = count;
+    document.getElementById("voucher-raised").textContent = money(sold * price) + " of " + money(bar.max * price);
+    setProgress(bar, document.getElementById("voucher-percent"), sold, count);
+  }
+
   function isCurrent(data, now, saved) {
     if (data?.status !== (saved ? "snapshot" : "live")) return false;
     const asOf = saved ? new Date(data.asOf) : now;
@@ -64,8 +81,7 @@
     const currencies = document.getElementById("funding-currencies");
     document.getElementById("funding-tips").textContent = money(data.oneTimeCents);
     document.getElementById("funding-memberships").textContent = money(data.membershipCents);
-    meter.value = Math.min(data.totalCents, meter.max);
-    meter.setAttribute("aria-valuetext", money(data.totalCents) + " of €3,200");
+    setProgress(meter, document.getElementById("funding-percent"), data.totalCents, money(data.totalCents) + " of €3,200");
     const fullMonth = monthKey(new Date(trackedSince.getTime() - 1)) !== data.month;
     coverage.hidden = saved || fullMonth;
     coverage.textContent = coverage.hidden ? "" : "Tracking began on " + dateFormat.format(trackedSince) + " (Berlin time).";
@@ -85,6 +101,7 @@
     refreshing = true;
     try {
       const snapshot = await getJSON("funding-progress.json");
+      showVoucherSales(snapshot?.voucherUnitsSold);
       let live = null;
       if (snapshot?.endpoint) {
         if (breakdown.hidden) show(snapshot, true, new Date());
