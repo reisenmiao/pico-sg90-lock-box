@@ -9,8 +9,9 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
 #craftPanel{margin-top:20px}#craftPanel h2{font-size:18px;margin:6px 0}#craftPart{max-width:100%;width:340px}#craftCanvas{width:100%;height:auto;aspect-ratio:900/420;cursor:default;background:#e6ebe2;border-radius:8px;margin:12px 0}#craftMachine,#craftCaption{font-size:13px}.craft-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.craft-steps button{padding:8px 4px;font-size:11px}#craftSeek{margin:12px 0}@media(max-width:650px){.craft-steps{grid-template-columns:1fr 1fr}}
 #craftPlay.primary{background:#315e49;color:#fff}#craftPlay.primary:hover{background:#244c3a}#rearPrintPanel[hidden]{display:none}#rearPrintPanel{margin-top:20px}#rearPrintPanel h2{font-size:18px}.rear-stage{position:relative}#rearPrintCanvas{width:100%;height:490px;touch-action:none;border-radius:9px}#rearPrintHUD{position:absolute;top:12px;left:12px;background:#fffD;padding:7px;border-radius:5px;font-size:12px;pointer-events:none}#rearPrintPlay{background:#315e49;color:white}#rearPrintSeek{margin:12px 0}@media(max-width:650px){#rearPrintCanvas{height:390px}}
 </style><link rel="stylesheet" href="workspace.css?v=e4e2a48f044d">
-<link rel="stylesheet" href="product-poster.css?v=b26c74ba3297">
+<link rel="stylesheet" href="product-poster.css?v=0f2b557f5ca0">
 <script defer src="funding-goals.js?v=2ef1b767274a"></script>
+<script defer src="funding-drawer.js?v=411e5940c616"></script>
 <script defer src="product-poster.js?v=4f956d544696"></script>
 <script defer src="strategy-blocks.js?v=4f956d544696"></script>
 <script defer src="strategy-cards.js?v=a1d6a34eb2bc"></script>
@@ -133,9 +134,11 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
       <h2 id="poster-support-title">Support Clock Lock</h2>
       <a href="https://github.com/reisenmiao/pico-sg90-lock-box/discussions">GitHub Discussions</a>
     </div>
-    <section class="poster-funding" aria-labelledby="monthly-support-heading">
-      <h3 id="monthly-support-heading">Open design and testing</h3>
-      <p class="funding-target">€3,200 <span>per month</span></p>
+    <section class="poster-funding funding-monthly" aria-labelledby="monthly-support-heading">
+      <div class="funding-monthly-goal">
+        <h3 id="monthly-support-heading">Design and testing</h3>
+        <p class="funding-target">€3,200 <span>per month</span></p>
+      </div>
       <div class="funding-results" aria-live="polite">
         <p id="funding-status">Monthly payment totals are unavailable.</p>
         <div id="funding-breakdown" hidden>
@@ -150,11 +153,23 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
       </div>
       <div class="funding-links"><a class="funding-tip" href="https://ko-fi.com/clocklock">Tip on Ko-fi</a><a href="https://ko-fi.com/clocklock/tiers">Join the membership</a></div>
     </section>
-    <section class="poster-funding" aria-labelledby="production-goal-heading">
-      <h3 id="production-goal-heading">Planned production run</h3>
-      <p class="funding-target">1,000 <span>drawers</span></p>
-      <p class="funding-voucher">We’re planning a €20 voucher worth €30 toward one drawer. Sales haven’t opened.</p>
-      <div class="funding-links"><a href="https://ko-fi.com/post/My-production-goal-1000-smartphone-lock-drawers-E5E72BTBAS">Production details on Ko-fi</a></div>
+    <section class="poster-funding funding-production" aria-labelledby="production-goal-heading">
+      <div>
+        <h3 id="production-goal-heading">Smartphone lock drawer</h3>
+        <p class="funding-target">1,000 × €20</p>
+        <p class="funding-voucher">Selling all 1,000 vouchers would raise <strong>€20,000</strong> toward the first 1,000 drawers.</p>
+        <p class="funding-voucher">Each voucher would give €30 credit toward one drawer. Sales haven’t opened.</p>
+        <div class="funding-links"><a href="https://ko-fi.com/post/My-production-goal-1000-smartphone-lock-drawers-E5E72BTBAS">Ko-fi announcement</a><a href="?version=pico-lockbox-pcb#model">Full model</a></div>
+      </div>
+      <details class="funding-model" id="funding-drawer-preview" open>
+        <summary>3D drawer prototype</summary>
+        <canvas id="funding-drawer-canvas" tabindex="0" aria-label="Pico SG90 PCB Drawer. Drag or use the arrow keys to rotate.">Interactive preview of the Pico SG90 PCB Drawer.</canvas>
+        <div class="funding-model-controls">
+          <button type="button" id="funding-drawer-toggle" aria-controls="funding-drawer-canvas" disabled>Open drawer</button>
+          <button type="button" id="funding-drawer-reset" aria-controls="funding-drawer-canvas" disabled>Reset view</button>
+        </div>
+        <p id="funding-drawer-status" role="status">Loading 3D preview…</p>
+      </details>
     </section>
   </div>
 </section>
