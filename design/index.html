@@ -9,8 +9,8 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
 #craftPanel{margin-top:20px}#craftPanel h2{font-size:18px;margin:6px 0}#craftPart{max-width:100%;width:340px}#craftCanvas{width:100%;height:auto;aspect-ratio:900/420;cursor:default;background:#e6ebe2;border-radius:8px;margin:12px 0}#craftMachine,#craftCaption{font-size:13px}.craft-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.craft-steps button{padding:8px 4px;font-size:11px}#craftSeek{margin:12px 0}@media(max-width:650px){.craft-steps{grid-template-columns:1fr 1fr}}
 #craftPlay.primary{background:#315e49;color:#fff}#craftPlay.primary:hover{background:#244c3a}#rearPrintPanel[hidden]{display:none}#rearPrintPanel{margin-top:20px}#rearPrintPanel h2{font-size:18px}.rear-stage{position:relative}#rearPrintCanvas{width:100%;height:490px;touch-action:none;border-radius:9px}#rearPrintHUD{position:absolute;top:12px;left:12px;background:#fffD;padding:7px;border-radius:5px;font-size:12px;pointer-events:none}#rearPrintPlay{background:#315e49;color:white}#rearPrintSeek{margin:12px 0}@media(max-width:650px){#rearPrintCanvas{height:390px}}
 </style><link rel="stylesheet" href="workspace.css?v=e4e2a48f044d">
-<link rel="stylesheet" href="product-poster.css?v=c7ae7c4255f7">
-<script defer src="funding-goals.js?v=d6ad44e9dec9"></script>
+<link rel="stylesheet" href="product-poster.css?v=8d76d2c0a63d">
+<script defer src="funding-goals.js?v=caaa1d415cc3"></script>
 <script defer src="funding-drawer.js?v=411e5940c616"></script>
 <script defer src="product-poster.js?v=4f956d544696"></script>
 <script defer src="strategy-blocks.js?v=4f956d544696"></script>
@@ -158,11 +158,12 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
         <h3 id="production-goal-heading">Smartphone lock drawer</h3>
         <p class="funding-target">1,000 × €20</p>
         <div class="voucher-progress">
-          <div class="voucher-labels"><span id="voucher-count">0 of 1,000 vouchers sold</span><strong id="voucher-raised">€0 of €20,000</strong></div>
-          <div class="goal-track"><progress id="voucher-meter" max="1000" value="0" data-price-cents="2000" aria-label="Drawer voucher sales" aria-valuetext="0 of 1,000 vouchers sold"></progress><span id="voucher-percent" aria-hidden="true">0%</span></div>
+          <div class="voucher-labels"><span id="voucher-count">Voucher sales</span><strong id="voucher-raised">€20,000 target</strong></div>
+          <div class="goal-track"><progress id="voucher-meter" max="1000" data-price-euros="20" aria-label="Drawer voucher sales" aria-describedby="voucher-stock-check" aria-valuetext="Sales total has not been verified"></progress><span id="voucher-percent" aria-hidden="true">—</span></div>
+          <p id="voucher-stock-check">Ko-fi showed 1,000 vouchers available on 4 December 2026.</p>
         </div>
-        <p class="funding-voucher">Each voucher would give €30 credit toward one of the first 1,000 drawers. Sales haven’t opened.</p>
-        <div class="funding-links"><a href="https://ko-fi.com/post/My-production-goal-1000-smartphone-lock-drawers-E5E72BTBAS">Ko-fi announcement</a><a href="?version=pico-lockbox-pcb#model">Full model</a></div>
+        <p class="funding-voucher">Each €20 voucher gives €30 credit toward one of the first 1,000 production drawers.</p>
+        <div class="funding-links"><a href="https://ko-fi.com/s/f9af48f5eb">View voucher and live stock on Ko-fi</a><a href="https://ko-fi.com/post/My-production-goal-1000-smartphone-lock-drawers-E5E72BTBAS">Ko-fi announcement</a><a href="?version=pico-lockbox-pcb#model">Full model</a></div>
       </div>
       <details class="funding-model" id="funding-drawer-preview" open>
         <summary>3D drawer prototype</summary>

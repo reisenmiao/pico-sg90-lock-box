@@ -10,6 +10,8 @@
   const euro = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
   const wholeEuro = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
   let refreshing = false;
+  let lastRefresh = 0;
+  let hasVoucherOrders = false;
 
   function monthKey(date) {
     const parts = monthFields.formatToParts(date);
@@ -31,14 +33,28 @@
     percentage.textContent = amount > 0 && tenths === 0 ? "<0.1%" : (tenths / 10) + "%";
   }
 
-  function showVoucherSales(sold) {
+  function showVouchers(sold, check, now) {
     const bar = document.getElementById("voucher-meter");
-    if (!Number.isSafeInteger(sold) || sold < 0 || sold > bar.max) return;
-    const price = Number(bar.dataset.priceCents);
-    const count = sold.toLocaleString("en-GB") + " of " + bar.max.toLocaleString("en-GB") + " vouchers sold";
-    document.getElementById("voucher-count").textContent = count;
-    document.getElementById("voucher-raised").textContent = money(sold * price) + " of " + money(bar.max * price);
-    setProgress(bar, document.getElementById("voucher-percent"), sold, count);
+    const note = document.getElementById("voucher-stock-check");
+    if (Number.isSafeInteger(sold) && sold >= 0) {
+      const price = BigInt(bar.dataset.priceEuros);
+      const count = sold.toLocaleString("en-GB") + " of " + bar.max.toLocaleString("en-GB") + " vouchers sold";
+      document.getElementById("voucher-count").textContent = count;
+      document.getElementById("voucher-raised").textContent = wholeEuro.format(BigInt(sold) * price) + " of " + wholeEuro.format(BigInt(bar.max) * price);
+      setProgress(bar, document.getElementById("voucher-percent"), sold, count);
+      note.textContent = "Last Ko-fi order check was " + dateFormat.format(now) + " (Berlin time).";
+      hasVoucherOrders = true;
+      return;
+    }
+    // Keep an already verified, timestamped order total during an outage.
+    if (hasVoucherOrders) return;
+    if (!check || !/^\d{4}-\d{2}-\d{2}$/.test(check.date)) return;
+    const date = new Date(check.date + "T12:00:00Z");
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== check.date) return;
+    if (!Number.isInteger(check.remaining) || check.remaining < 0 || check.remaining > bar.max) return;
+    const checkedOn = date.toLocaleDateString("en-GB", { timeZone, dateStyle: "long" });
+    note.textContent = "Ko-fi showed "
+      + check.remaining.toLocaleString("en-GB") + " vouchers available on " + checkedOn + ".";
   }
 
   function isCurrent(data, now, saved) {
@@ -98,10 +114,12 @@
 
   async function refresh() {
     if (refreshing || document.hidden || location.hash !== "#" + section.id) return;
+    const started = Date.now();
+    if (started - lastRefresh < 2000) return;
+    lastRefresh = started;
     refreshing = true;
     try {
       const snapshot = await getJSON("funding-progress.json");
-      showVoucherSales(snapshot?.voucherUnitsSold);
       let live = null;
       if (snapshot?.endpoint) {
         if (breakdown.hidden) show(snapshot, true, new Date());
@@ -111,6 +129,7 @@
         } catch { /* A verified local snapshot can still be displayed. */ }
       }
       const now = new Date();
+      showVouchers(live?.voucherUnitsSold, snapshot?.voucherCheck, now);
       if (isCurrent(live, now, false)) show(live, false, now);
       else show(snapshot, true, now);
     } catch {
@@ -121,6 +140,7 @@
   }
 
   window.addEventListener("hashchange", refresh);
+  window.addEventListener("focus", refresh);
   document.addEventListener("visibilitychange", refresh);
   window.setInterval(refresh, 60000);
   refresh();

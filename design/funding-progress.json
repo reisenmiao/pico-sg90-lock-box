@@ -1,5 +1,8 @@
 {
-  "voucherUnitsSold": 0,
+  "voucherCheck": {
+    "date": "2026-12-04",
+    "remaining": 1000
+  },
   "endpoint": "https://clocklock-support-api.scalyotter2.chatgpt.site/api/support",
   "status": "snapshot",
   "asOf": "2026-12-04T14:18:00Z",
