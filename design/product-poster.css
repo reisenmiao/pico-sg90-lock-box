@@ -9,7 +9,7 @@
 .pico-poster[data-style="orange"] {--ink:#29323d;--line:#d4d8dc;--accent:#a65905;background:#f2f3f4}
 .poster-tools,.poster-paper {max-width:210mm;margin-inline:auto}
 .poster-tools {display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px;font-size:.9rem}
-.poster-tools span {margin-right:auto}
+.poster-tools {justify-content:center}
 .poster-tools a,.poster-funding a {color:var(--accent);text-underline-offset:.19em}
 .poster-tools button {color:var(--ink);background:white;border:1px solid var(--line)}
 .poster-paper {container-type:inline-size;background:white;box-shadow:0 2px 12px #00000012}
@@ -51,32 +51,43 @@
 .poster-bottom p {margin:0;font:600 3.1cqw/1.22 var(--heading);letter-spacing:-.018em}
 .poster-qr {flex:none;display:grid;justify-items:center;gap:.45cqw;color:var(--accent);font-size:1.95cqw;text-underline-offset:.2em}
 .poster-qr img {display:block;width:clamp(84px,12cqw,26mm);height:auto}
-.poster-kicker {color:var(--accent);font:500 .85rem/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase}
-.poster-support h2 {font-family:var(--heading);font-weight:600;letter-spacing:-.035em;line-height:1.08}
-.poster-support {max-width:1180px;margin:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.poster-support>:first-child,.poster-funding {background:white;border:1px solid var(--line);border-radius:6px;padding:clamp(20px,3vw,42px)}
-.poster-support>:first-child {grid-column:1/-1}.poster-support .poster-kicker {font-size:.85rem}
-.poster-support h2 {margin:0;font-size:clamp(2.5rem,5vw,5rem)}
-.poster-funding h3 {margin:0;font-size:1.4rem}.poster-funding strong {color:var(--accent)}
-.poster-support .support-heading {display:flex;align-items:center;justify-content:space-between;gap:1.75rem}
-.support-heading .poster-kicker {margin:0 0 .45rem}
-.support-discussion {max-width:37ch}
-.support-discussion h3,.support-discussion p {margin:0 0 .3rem}
-.support-discussion a {color:var(--accent);text-underline-offset:.19em}
-.poster-funding .funding-target {margin:.3rem 0 .65rem;font:600 clamp(2.4rem,4vw,3.8rem)/1.1 var(--heading);letter-spacing:-.04em}
-.funding-target span {font:500 1rem/1.3 var(--heading);letter-spacing:normal}
-.poster-funding > p:not(.funding-target) {margin:0 0 1rem;max-width:46ch}
-.funding-results,.production-status {border-top:1px solid var(--line);padding-top:.8rem}
-.funding-results p {margin:0 0 .4rem}
-.funding-results progress {display:block;width:100%;height:.65rem;accent-color:var(--accent)}
-.funding-subtotals {margin:.6rem 0 0}
-.funding-subtotals div {display:flex;justify-content:space-between;gap:.75rem}
-.funding-subtotals dd {margin:0;font-variant-numeric:tabular-nums}
-.funding-links {display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;margin-top:1rem}
-.funding-results .funding-note,.poster-funding .funding-voucher {margin:.75rem 0 0}
-.funding-note {font-size:.875rem}
+.poster-contact {
+  --ink:#242424;--accent:#242424;--line:#d5d5d5;
+  background:#fff;padding:clamp(16px,4vw,48px);font-size:1rem;
+}
+.poster-support {
+  max-width:56rem;margin-inline:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  column-gap:clamp(24px,5vw,64px);overflow-wrap:anywhere;
+}
+.support-heading {
+  grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;
+  flex-wrap:wrap;gap:.45rem 1rem;padding-bottom:1rem;border-bottom:1px solid var(--ink);
+}
+.support-heading h2 {margin:0;font:600 clamp(1.6rem,3vw,2.25rem)/1.15 var(--heading);letter-spacing:-.03em}
+.poster-support a {color:var(--ink);font-size:.92rem;text-underline-offset:.2em}
+.poster-funding {min-width:0;padding-top:clamp(16px,2.5vw,28px)}
+.poster-funding h3 {margin:0;font:600 1rem/1.35 var(--heading)}
+.funding-target {margin:.3rem 0 .65rem;font:600 clamp(2.2rem,4vw,3rem)/1.1 var(--heading);letter-spacing:-.045em}
+.funding-target span {font:400 1rem/1.3 var(--heading);letter-spacing:normal;color:#525252}
+.funding-results p,.funding-voucher {margin:0}
+.funding-results progress {display:block;width:100%;height:.55rem;margin:.5rem 0;accent-color:var(--ink)}
+.funding-subtotals {display:flex;flex-wrap:wrap;gap:.25rem 1.15rem;margin:0;font-size:.9rem}
+.funding-subtotals div {display:flex;flex-wrap:wrap;gap:.35rem}
+.funding-subtotals dt,.funding-note {color:#505050}
+.funding-subtotals dd {margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.funding-results .funding-note {margin-top:.45rem;font-size:.85rem}
+.funding-links {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem 1.1rem;margin-top:1rem}
+.funding-links .funding-tip {display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:.4rem .8rem;text-decoration:none}
+.funding-links .funding-tip:hover {background:#474747}
 @media (max-width:680px) {
-  .poster-support .support-heading {align-items:flex-start;flex-direction:column;gap:1rem}
+  .poster-funding + .poster-funding {margin-top:1.15rem;border-top:1px solid var(--line)}
+}
+@media (max-width:420px) and (max-height:640px) {
+  .poster-contact {padding:12px}
+  .support-heading {gap:.2rem .8rem;padding-bottom:.6rem}
+  .poster-funding {padding-top:10px}
+  .poster-funding + .poster-funding {margin-top:.7rem}
+  .funding-links {margin-top:.6rem}
 }
 .pico-poster[data-style="sketch"] {
   --heading:"Ink Free","Bradley Hand","Segoe Print",cursive;
@@ -85,15 +96,22 @@
 .pico-poster[data-style="sketch"] .poster-introduction h1 {letter-spacing:-.025em}
 .pico-poster[data-style="orange"] .poster-introduction h1 {color:var(--accent)}
 @media screen and (max-width:680px) {
-  .project-heading {flex-wrap:wrap}.project-nav {margin-inline-start:0;flex-wrap:wrap}
+  .project-heading {flex-wrap:wrap;justify-content:space-between}.project-nav {max-width:100%;flex-wrap:wrap}
   .pico-poster {padding-inline:6px}
-  .poster-tools {padding-inline:6px}
+  .poster-tools {gap:6px;margin-bottom:8px;font-size:13px}
+  .poster-tools button,.poster-tools select {padding:6px 8px;min-height:36px;font-size:13px}
   .poster-support {grid-template-columns:1fr}
-  .poster-introduction p {font-size:max(13px,2.6cqw)}
-  .poster-bottom p {font-size:max(16px,3.1cqw)}
-  .poster-bottom a {font-size:max(12px,1.95cqw)}
+  .poster-introduction p {font-size:max(11px,2.6cqw)}
+  .poster-bottom p {font-size:max(12px,3.1cqw)}
+  .poster-bottom a {font-size:max(10px,1.95cqw)}
 }
 @page poster {size:A4 portrait;margin:0}
+@media screen {
+  #poster:not([hidden]) {display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .poster-sheet-fit {container-type:size;min-height:0;min-width:0}
+  .poster-sheet-fit .poster-paper {width:min(100%,70.7cqh,210mm)}
+  .poster-sheet-fit .poster-qr img {width:12cqw}
+}
 @media print {
   html:has(#poster:not([hidden])),body:has(#poster:not([hidden])) {height:auto;min-height:0;overflow:visible;display:block;margin:0;padding:0}
   body:has(#poster:not([hidden])) .project-header,.poster-tools,.poster-scene-links {display:none}

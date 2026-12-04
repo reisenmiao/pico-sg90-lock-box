@@ -142,21 +142,21 @@ button,input,select,textarea{font-family:inherit}button:focus-visible,select:foc
 .wire-plan li {margin:.5rem 0}
 .wire-plan p,.wire-plan li {line-height:1.55}
 
-.project-header {display:grid;gap:4px}
+.project-header {display:grid;padding:4px clamp(12px,2.4vw,36px);background:#fff;border-bottom:1px solid #d6dad6}
 .project-heading,.model-tools {display:flex;align-items:center;gap:clamp(8px,2vw,30px);min-width:0}
-.project-heading h1 {flex:none;white-space:nowrap}
+.project-heading h1 {flex:none;white-space:nowrap;font-size:clamp(16px,1.6vw,22px);letter-spacing:-.03em;color:#252a26}
 .model-tools {flex-wrap:wrap;row-gap:4px}
 .project-nav {display:flex;align-items:center;margin-inline-start:auto;min-width:0;overflow-x:auto;gap:4px}
-.project-nav a {flex:none;display:inline-flex;align-items:center;min-height:40px;margin:0;padding:4px 10px;white-space:nowrap;border:0;border-radius:0;border-bottom:2px solid transparent;color:#476254;text-decoration:none;font-size:14px}
-.project-nav a:hover,.project-nav a:focus-visible {background:#eff4ef;color:#294d39}
-.project-nav a[aria-current="page"] {border-bottom-color:#315e49;color:#233b33;font-weight:650}
+.project-nav a {flex:none;display:inline-flex;align-items:center;min-height:44px;margin:0;padding:4px 10px;white-space:nowrap;border:0;border-radius:0;border-bottom:2px solid transparent;color:#535a56;text-decoration:none;font-size:14px}
+.project-nav a:hover,.project-nav a:focus-visible {background:#f4f5f3;color:#202522}
+.project-nav a[aria-current="page"] {border-bottom-color:#303932;color:#202522;font-weight:650}
 .project-section {overflow:auto;min-height:0;padding:clamp(18px,5vw,64px)}
 @media(max-width:520px){
  .project-header {padding:6px 8px}
  .project-heading {gap:6px}
  .project-heading h1 {font-size:15px}
  .project-nav {gap:0}
- .project-nav a {font-size:12px;padding:4px}
+ .project-nav a {min-width:44px;justify-content:center;font-size:13px;padding:4px 6px}
 }
 @media(max-width:380px){
  .project-heading {gap:4px}
@@ -168,15 +168,7 @@ body[data-deck-font="serif"] {--deck-font:Georgia,"Times New Roman",serif}
 body[data-deck-font="sketch"] {--deck-font:"Ink Free","Bradley Hand","Segoe Print","Chalkboard SE",cursive}
 body[data-deck-font="print"] {--deck-font:"Segoe Print","Chalkboard SE","Bradley Hand",cursive}
 body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Brush Script MT",cursive}
-#strategy-card,body:has(#strategy-card:not([hidden])) .project-header {font-family:var(--deck-font)}
-body:has(#strategy-card:not([hidden])) .project-header {color:#2c2c2b;background:#fcfcfa;border-bottom:1px solid #888}
-body:has(#strategy-card:not([hidden])) .project-heading h1 {font-family:inherit}
-body:has(#strategy-card:not([hidden])) .project-nav a {font-family:inherit;color:#393937;font-size:clamp(14px,1.4vw,18px)}
-body:has(#strategy-card:not([hidden])) .project-nav a:hover,
-body:has(#strategy-card:not([hidden])) .project-nav a:focus-visible {background:#eeeee9}
-body:has(#strategy-card:not([hidden])) .project-nav a[aria-current="page"] {
-  border-bottom:2px solid #333;border-radius:0 0 22% 0 / 0 0 4px 0;
-}
+#strategy-card {font-family:var(--deck-font)}
 #strategy-card {
   --deck-ink:#2c2c2b;--deck-paper:#fcfcfa;
   --pen-frame:19px 15px 20px 14px / 15px 19px 14px 18px;
@@ -187,10 +179,23 @@ body:has(#strategy-card:not([hidden])) .project-nav a[aria-current="page"] {
 }
 .deck-float {
   position:absolute;right:clamp(10px,2vw,28px);bottom:clamp(12px,2vw,24px);z-index:4;
-  display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;
-  max-width:calc(100% - 20px);pointer-events:none;
+  margin:0;max-width:calc(100% - 20px);font:inherit;
 }
-.deck-float > * {pointer-events:auto}
+.deck-float summary {
+  width:max-content;margin-left:auto;min-height:44px;padding:8px 14px;
+  color:var(--deck-ink);background:var(--deck-paper);font:600 16px/1.5 var(--deck-font);
+  border:1.5px solid var(--deck-ink);border-radius:var(--pen-control);box-shadow:2px 3px 0 #41413f;
+}
+.deck-float summary:hover {background:#eeeee9}
+.deck-float summary:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+.deck-tool-panel {
+  position:absolute;right:0;bottom:calc(100% + 8px);width:max-content;max-width:min(38rem,calc(100vw - 32px));
+  max-height:max(8rem,calc(100dvh - 11rem));overflow:auto;
+  display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:8px 10px 10px;
+  background:var(--deck-paper);border:1px solid var(--deck-ink);border-radius:var(--pen-control);box-shadow:2px 3px 0 #41413f;
+}
+.deck-float[data-editing] .deck-tool-panel {position:static}
+.deck-float[data-editing] summary {display:none}
 .deck-float select {width:9em;max-width:100%;box-shadow:2px 3px 0 #41413f}
 #strategy-card :is(button,select,input,textarea) {
   border:1.5px solid #484846;border-radius:var(--pen-control);background-color:white;color:var(--deck-ink);
@@ -241,8 +246,8 @@ body:has(#strategy-card:not([hidden])) .project-nav a[aria-current="page"] {
 #deck-removal p {margin:0;line-height:1.5}
 .deck-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 @media(max-width:600px){
-  #deck-table {padding-bottom:110px;scroll-padding-bottom:110px}
-  .deck-float {gap:6px}
+  #deck-table {padding-bottom:76px;scroll-padding-bottom:76px}
+  .deck-tool-panel {gap:6px}
   #strategy-card .deck-float :is(button,select) {font-size:14px}
   #strategy-card .deck-float button {padding-inline:8px}
 }
@@ -367,7 +372,7 @@ body:has(#strategy-card:not([hidden])) .project-nav a[aria-current="page"] {
 @media(max-width:350px){
  .project-header {padding-inline:6px}
  .project-heading h1 {font-size:12px}
- .project-nav a {font-size:11px;padding-inline:2px}
+ .project-nav a {font-size:12px;padding-inline:4px}
 }
 
 #editPlacement {
@@ -539,3 +544,41 @@ body:has(#strategy-card:not([hidden])) .project-nav a[aria-current="page"] {
 .print-grid h3 {font-size:15px; margin:0 0 12px}
 .print-grid .purchase-actions span {color:#50695a; font-size:13px}
 .print-grid .purchase-actions :is(button,a) {padding:7px 12px; background:#315e49; color:white; border:0; border-radius:7px; font:inherit; font-size:13px}
+
+/* Start with the assembled product. Inspect parts restores the original split workspace. */
+#model #directoryToggle {
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;
+ width:auto;min-height:36px;padding:6px 12px;border:1px solid #bdccc1;border-radius:7px;
+ background:#fff;color:#254937;font-size:13px;
+}
+#model #directoryToggle::before {
+ content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+ transform:rotate(-45deg);
+}
+#model #directoryToggle[aria-expanded="true"]::before {transform:rotate(45deg)}
+#model.assembly-overview {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#model.assembly-overview .workspace-bar .view-shortcuts,
+#model.empty-workspace .workspace-bar .view-shortcuts,
+#model.assembly-overview #model-parts-sidebar {display:none}
+/* A dedicated editor can use the second viewport even with the parts list closed. */
+#model.assembly-overview .viewports:not(:has(#pico-surface-editor:not([hidden]),#placementEditor:not([hidden]))) {
+ grid-template-columns:minmax(0,1fr);
+}
+#model.assembly-overview #model-part-preview:not(:has(#pico-surface-editor:not([hidden]),#placementEditor:not([hidden]))) {
+ display:none;
+}
+@media (max-width:1100px) {
+ #model.assembly-overview .viewports:not([hidden]):not(:has(#pico-surface-editor:not([hidden]),#placementEditor:not([hidden]))) {
+  display:flex;flex-direction:column;flex:1 0 auto;
+ }
+ #model.assembly-overview .viewports:not(:has(#pico-surface-editor:not([hidden]),#placementEditor:not([hidden])))>.viewerPanel:has(#viewer) {flex:1}
+ #model.assembly-overview .viewports:not(:has(#pico-surface-editor:not([hidden]),#placementEditor:not([hidden]))) .viewport:has(#viewer) {
+  flex:1 0 auto;min-height:clamp(170px,32dvh,330px);height:auto;
+ }
+}
+@media (max-width:760px) {
+ #model .workspace-bar .model-tools {grid-column:1/-1;grid-row:1}
+ #model #directoryToggle {grid-column:1;grid-row:2;justify-self:start}
+ #model #nativeModel {grid-column:2;grid-row:2}
+ #model .workspace-bar .view-shortcuts {grid-column:1/-1;grid-row:3}
+}

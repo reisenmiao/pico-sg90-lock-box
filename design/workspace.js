@@ -1,11 +1,24 @@
 // Organize the existing tools without duplicating their controls or state.
 (()=>{
  const $=id=>document.getElementById(id),middle=document.querySelector('.middle');
- const sidebar=document.querySelector('aside'),directoryToggle=document.createElement('button');
- const english = document.documentElement.lang === 'en';
- const showParts = english ? 'Show parts' : 'Part directory · Open flat', hideParts = english ? 'Hide parts' : 'Part directory · Collapse';
- directoryToggle.id='directoryToggle';directoryToggle.textContent=showParts;directoryToggle.setAttribute('aria-expanded','false');directoryToggle.setAttribute('aria-controls','parts');
- directoryToggle.onclick=()=>{const open=sidebar.classList.toggle('directory-open');directoryToggle.setAttribute('aria-expanded',String(open));directoryToggle.textContent=open?hideParts:showParts;};sidebar.prepend(directoryToggle);
+ const model=$('model'),sidebar=model.querySelector('aside'),directoryToggle=document.createElement('button');
+ const detail=$('detailTitle').closest('.viewerPanel');
+ detail.id='model-part-preview';
+ sidebar.id='model-parts-sidebar';
+ directoryToggle.id='directoryToggle';
+ directoryToggle.type='button';
+ directoryToggle.setAttribute('aria-controls','model-parts-sidebar model-part-preview');
+ $('nativeModel').before(directoryToggle);
+ function showInspector(open){
+  model.classList.toggle('assembly-overview',!open);
+  sidebar.hidden=!open;
+  sidebar.classList.toggle('directory-open',open);
+  directoryToggle.setAttribute('aria-expanded',String(open));
+  directoryToggle.textContent=open?'Close parts inspector':'Inspect parts';
+ }
+ directoryToggle.onclick=()=>showInspector(sidebar.hidden);
+ const requested=new URLSearchParams(location.search);
+ showInspector(Boolean(requested.get('part')) || ['layout','wiring'].includes(requested.get('view')));
  const views=document.querySelector('.viewports'),motion=views.nextElementSibling,notice=motion.nextElementSibling;
  const nav=document.createElement('nav');nav.className='workspace-tabs';nav.setAttribute('aria-label','Workspace');nav.setAttribute('role','tablist');
  const panels={};
@@ -16,11 +29,10 @@
   nav.append(b);middle.append(panel);
  }
  middle.prepend(nav);
- const detail=$('detailTitle').closest('.viewerPanel');
  const shortcuts=$('isolate').parentElement;
  shortcuts.classList.add('view-shortcuts');
  shortcuts.setAttribute('role','group');
- shortcuts.setAttribute('aria-label',english ? 'Model views and tools' : 'Model views and tools');
+ shortcuts.setAttribute('aria-label','Model views and tools');
  document.querySelector('.workspace-bar').insertBefore(shortcuts,$('nativeModel'));
  panels.model.append(views,motion,notice);
  // Keep playback next to the assembly when the two viewers stack.

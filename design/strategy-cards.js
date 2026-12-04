@@ -53,6 +53,8 @@
  const selectionKey = storageKey + '.selection';
  const fontKey = 'smart-phone-lock.strategyFont';
  const fontPicker = byId('deck-font');
+ const tools = byId('deck-tools');
+ const toolsToggle = tools.querySelector('summary');
  function applyFont(value) {
    fontPicker.value = Array.from(fontPicker.options).some(option => option.value === value) ? value : defaultFont;
    document.body.dataset.deckFont = fontPicker.value;
@@ -125,6 +127,10 @@
    byId('deck-delete').disabled = !selectedId;
    byId('deck-cancel').hidden = !editing;
    byId('block-tools').hidden = !editing;
+   if (tools.hasAttribute('data-editing') !== Boolean(editing)) {
+     tools.toggleAttribute('data-editing', Boolean(editing));
+     tools.open = Boolean(editing);
+   }
  }
 
  function position(node, x, y) {
@@ -267,13 +273,24 @@
    } else if (isNew) selectedId = previous;
    editing = null;
    render();
-   (selectedNode() || byId('deck-add')).focus({preventScroll:true});
+   (selectedNode() || toolsToggle).focus({preventScroll:true});
  }
  byId('deck-add').onclick = () => startEdit(true);
  byId('deck-edit').onclick = () => editing ? finishEdit(true) : startEdit(false);
  byId('deck-cancel').onclick = () => finishEdit(false);
 
  const removal = byId('deck-removal');
+ function dismissTools(event) {
+   if (tools.open && !editing && !removal.open && !tools.contains(event.target)) tools.open = false;
+ }
+ document.addEventListener('pointerdown', dismissTools);
+ document.addEventListener('focusin', dismissTools);
+ tools.addEventListener('keydown', event => {
+   if (event.key !== 'Escape' || !tools.open || editing) return;
+   tools.open = false;
+   toolsToggle.focus({preventScroll:true});
+   event.preventDefault();
+ });
  byId('deck-delete').onclick = () => {
    const item = cards.find(item => item.id === selectedId);
    if (!item) return;
@@ -288,7 +305,8 @@
    commit(deck => deck.filter(item => item.id !== removalId));
    selectedId = cards[Math.min(index,cards.length - 1)]?.id || '';
    render();
-   (selectedNode() || byId('deck-add')).focus();
+   tools.open = false;
+   (selectedNode() || toolsToggle).focus({preventScroll:true});
  });
 
  window.addEventListener('storage', event => {

@@ -66,7 +66,8 @@
     document.getElementById("funding-memberships").textContent = money(data.membershipCents);
     meter.value = Math.min(data.totalCents, meter.max);
     meter.setAttribute("aria-valuetext", money(data.totalCents) + " of €3,200");
-    coverage.hidden = saved || monthKey(trackedSince) !== data.month;
+    const fullMonth = monthKey(new Date(trackedSince.getTime() - 1)) !== data.month;
+    coverage.hidden = saved || fullMonth;
     coverage.textContent = coverage.hidden ? "" : "Tracking began on " + dateFormat.format(trackedSince) + " (Berlin time).";
     const notes = data.otherCurrencies.map(item => "The euro total excludes " + item.oneTimeAmount + " " + item.currency
       + " in tips and " + item.membershipAmount + " " + item.currency + " in memberships awaiting conversion.");
