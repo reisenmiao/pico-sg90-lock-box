@@ -1,0 +1,13 @@
+{
+  "endpoint": "https://clocklock-support-api.scalyotter2.chatgpt.site/api/support",
+  "status": "snapshot",
+  "asOf": "2026-12-04T14:18:00Z",
+  "timezone": "Europe/Berlin",
+  "month": "2026-12",
+  "currency": "EUR",
+  "trackingSince": "2026-11-30T23:00:00Z",
+  "membershipCents": 0,
+  "oneTimeCents": 0,
+  "totalCents": 0,
+  "otherCurrencies": []
+}

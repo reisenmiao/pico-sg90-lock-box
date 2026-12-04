@@ -58,6 +58,26 @@
 .poster-support>:first-child {grid-column:1/-1}.poster-support .poster-kicker {font-size:.85rem}
 .poster-support h2 {margin:0;font-size:clamp(2.5rem,5vw,5rem)}
 .poster-funding h3 {margin:0;font-size:1.4rem}.poster-funding strong {color:var(--accent)}
+.poster-support .support-heading {display:flex;align-items:center;justify-content:space-between;gap:1.75rem}
+.support-heading .poster-kicker {margin:0 0 .45rem}
+.support-discussion {max-width:37ch}
+.support-discussion h3,.support-discussion p {margin:0 0 .3rem}
+.support-discussion a {color:var(--accent);text-underline-offset:.19em}
+.poster-funding .funding-target {margin:.3rem 0 .65rem;font:600 clamp(2.4rem,4vw,3.8rem)/1.1 var(--heading);letter-spacing:-.04em}
+.funding-target span {font:500 1rem/1.3 var(--heading);letter-spacing:normal}
+.poster-funding > p:not(.funding-target) {margin:0 0 1rem;max-width:46ch}
+.funding-results,.production-status {border-top:1px solid var(--line);padding-top:.8rem}
+.funding-results p {margin:0 0 .4rem}
+.funding-results progress {display:block;width:100%;height:.65rem;accent-color:var(--accent)}
+.funding-subtotals {margin:.6rem 0 0}
+.funding-subtotals div {display:flex;justify-content:space-between;gap:.75rem}
+.funding-subtotals dd {margin:0;font-variant-numeric:tabular-nums}
+.funding-links {display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;margin-top:1rem}
+.funding-results .funding-note,.poster-funding .funding-voucher {margin:.75rem 0 0}
+.funding-note {font-size:.875rem}
+@media (max-width:680px) {
+  .poster-support .support-heading {align-items:flex-start;flex-direction:column;gap:1rem}
+}
 .pico-poster[data-style="sketch"] {
   --heading:"Ink Free","Bradley Hand","Segoe Print",cursive;
   --ink:#252525;--accent:#353535;--line:#b6b2a9;--paper:#fffefb;

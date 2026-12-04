@@ -9,7 +9,8 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
 #craftPanel{margin-top:20px}#craftPanel h2{font-size:18px;margin:6px 0}#craftPart{max-width:100%;width:340px}#craftCanvas{width:100%;height:auto;aspect-ratio:900/420;cursor:default;background:#e6ebe2;border-radius:8px;margin:12px 0}#craftMachine,#craftCaption{font-size:13px}.craft-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.craft-steps button{padding:8px 4px;font-size:11px}#craftSeek{margin:12px 0}@media(max-width:650px){.craft-steps{grid-template-columns:1fr 1fr}}
 #craftPlay.primary{background:#315e49;color:#fff}#craftPlay.primary:hover{background:#244c3a}#rearPrintPanel[hidden]{display:none}#rearPrintPanel{margin-top:20px}#rearPrintPanel h2{font-size:18px}.rear-stage{position:relative}#rearPrintCanvas{width:100%;height:490px;touch-action:none;border-radius:9px}#rearPrintHUD{position:absolute;top:12px;left:12px;background:#fffD;padding:7px;border-radius:5px;font-size:12px;pointer-events:none}#rearPrintPlay{background:#315e49;color:white}#rearPrintSeek{margin:12px 0}@media(max-width:650px){#rearPrintCanvas{height:390px}}
 </style><link rel="stylesheet" href="workspace.css?v=4f956d544696">
-<link rel="stylesheet" href="product-poster.css?v=4f956d544696">
+<link rel="stylesheet" href="product-poster.css?v=funding-goals-1">
+<script defer src="funding-goals.js"></script>
 <script defer src="product-poster.js?v=4f956d544696"></script>
 <script defer src="strategy-blocks.js?v=4f956d544696"></script>
 <script defer src="strategy-cards.js?v=4f956d544696"></script>
@@ -126,9 +127,36 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
 </section>
 <section id="contact-donate" class="project-section poster-contact" hidden aria-labelledby="poster-support-title" lang="en">
   <div class="poster-support">
-    <div><p class="poster-kicker">Community funding</p><h2 id="poster-support-title">Support the build.</h2></div>
-    <div class="poster-funding"><h3>GitHub Discussions</h3><p>Ask a question about the lockbox or share feedback on a prototype.</p><a href="https://github.com/reisenmiao/pico-sg90-lock-box/discussions">Join the discussion on GitHub</a></div>
-    <div class="poster-funding"><h3>One-time support</h3><p>Help fund the next Smart Phone Lock prototype.</p><a href="https://ko-fi.com/clocklock">Support Clock Lock on Ko-fi</a></div>
+    <div class="support-heading">
+      <div><p class="poster-kicker">Community funding</p><h2 id="poster-support-title">Support the build.</h2></div>
+      <div class="support-discussion"><h3>GitHub Discussions</h3><p>Ask a question about the lockbox or share feedback on a prototype.</p><a href="https://github.com/reisenmiao/pico-sg90-lock-box/discussions">Join the discussion on GitHub</a></div>
+    </div>
+    <section class="poster-funding" aria-labelledby="monthly-support-heading">
+      <h3 id="monthly-support-heading">Monthly design and testing</h3>
+      <p class="funding-target">€3,200 <span>per month</span></p>
+      <p>One-time tips and membership payments fund time to design, build and test open models.</p>
+      <div class="funding-results" aria-live="polite">
+        <p id="funding-status">Monthly payment totals are unavailable.</p>
+        <div id="funding-breakdown" hidden>
+          <progress id="funding-meter" max="320000" aria-label="Monthly support toward €3,200"></progress>
+          <dl class="funding-subtotals">
+            <div><dt>One-time tips</dt><dd id="funding-tips"></dd></div>
+            <div><dt>Memberships</dt><dd id="funding-memberships"></dd></div>
+          </dl>
+          <p class="funding-note" id="funding-coverage" hidden></p>
+          <p class="funding-note" id="funding-currencies" hidden></p>
+        </div>
+      </div>
+      <div class="funding-links"><a href="https://ko-fi.com/clocklock">Give a one-time tip</a><a href="https://ko-fi.com/clocklock/tiers">Join the membership</a></div>
+    </section>
+    <section class="poster-funding" aria-labelledby="production-goal-heading">
+      <h3 id="production-goal-heading">First production run</h3>
+      <p class="funding-target">1,000 <span>drawers</span></p>
+      <p>Our goal is to manufacture the first batch of Pico SG90 smartphone lock drawers.</p>
+      <dl class="funding-subtotals production-status"><div><dt>Production status</dt><dd>Planned</dd></div></dl>
+      <p class="funding-voucher"><strong>Planned voucher</strong><br>A €20 voucher would give you €30 credit toward one production drawer. Voucher sales have not opened.</p>
+      <div class="funding-links"><a href="https://ko-fi.com/post/My-production-goal-1000-smartphone-lock-drawers-E5E72BTBAS">Read the production announcement on Ko-fi</a></div>
+    </section>
   </div>
 </section>
 <main id="model">
