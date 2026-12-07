@@ -1,24 +1,27 @@
 // Organize the existing tools without duplicating their controls or state.
 (()=>{
  const $=id=>document.getElementById(id),middle=document.querySelector('.middle');
- const model=$('model'),sidebar=model.querySelector('aside'),directoryToggle=document.createElement('button');
+ const model=$('model'),sidebar=model.querySelector('aside');
+ const modelButton=$('modelViewMode'),inspectorButton=$('partsInspectorMode');
  const detail=$('detailTitle').closest('.viewerPanel');
  detail.id='model-part-preview';
  sidebar.id='model-parts-sidebar';
- directoryToggle.id='directoryToggle';
- directoryToggle.type='button';
- directoryToggle.setAttribute('aria-controls','model-parts-sidebar model-part-preview');
- $('nativeModel').before(directoryToggle);
  function showInspector(open){
   model.classList.toggle('assembly-overview',!open);
   sidebar.hidden=!open;
   sidebar.classList.toggle('directory-open',open);
-  directoryToggle.setAttribute('aria-expanded',String(open));
-  directoryToggle.textContent=open?'Close parts inspector':'Inspect parts';
+  modelButton.setAttribute('aria-pressed',String(!open));
+  inspectorButton.setAttribute('aria-pressed',String(open));
  }
- directoryToggle.onclick=()=>showInspector(sidebar.hidden);
+ function chooseView(open){
+  if(window.activeWorkspaceTab!=='model')activate('model');
+  if($('editPlacement')?.getAttribute('aria-expanded')==='true')view('board');
+  showInspector(open);
+ }
+ modelButton.onclick=()=>chooseView(false);
+ inspectorButton.onclick=()=>chooseView(true);
  const requested=new URLSearchParams(location.search);
- showInspector(Boolean(requested.get('part')) || ['layout','wiring'].includes(requested.get('view')));
+ showInspector(Boolean(requested.get('part')) || ['layout','wiring','parts-inspector'].includes(requested.get('view')));
  const views=document.querySelector('.viewports'),motion=views.nextElementSibling,notice=motion.nextElementSibling;
  const nav=document.createElement('nav');nav.className='workspace-tabs';nav.setAttribute('aria-label','Workspace');nav.setAttribute('role','tablist');
  const panels={};
@@ -85,7 +88,8 @@
  const projectNav=document.querySelector('.project-nav');
  const projectLinks=Array.from(projectNav.querySelectorAll('a'));
  function showProjectSection(){
-  const current=projectLinks.find(link=>link.hash===location.hash) || projectLinks[0];
+  const hash=location.hash==='#application-card' ? '#strategy-card' : location.hash;
+  const current=projectLinks.find(link=>link.hash===hash) || projectLinks[0];
   for(const link of projectLinks){
    const selected=link===current;
    if(selected) link.setAttribute('aria-current','page');

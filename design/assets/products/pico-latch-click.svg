@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="148" viewBox="0 0 360 148" role="img" aria-labelledby="title description">
+  <title id="title">How the drawer latch clicks</title>
+  <desc id="description">Top views of the spring tip and moving ramp. Pushing the slider right flexes the tip sideways by about 0.6 mm. After the crest passes, the tip springs back. On withdrawal, the return slope lifts the tip again.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #20372f }
+    .stage { font-size: 15px; font-weight: 650; text-anchor: middle }
+    .key, .release { font-size: 14px }
+    .spring { fill: #79b2bf; stroke: #285d6e }
+    .ramp { fill: #f3bb84; stroke: #99501c }
+  </style>
+  <defs>
+    <!-- Horizontal section of pico_drawer.seating_detent at Z = -2.85 mm.
+         Local coordinates are (Y - 100.5, X - 15.6) in millimetres. -->
+    <path id="spring" class="spring" stroke-width=".13"
+          d="M-2.5 -1.8 H2.5 V0 H1.2 A1.2 1.2 0 0 1 -1.2 0 H-2.5 Z"/>
+    <path id="ramp" class="ramp" stroke-width=".13"
+          d="M-2.2 1.85 H.2316 A.25 .25 0 0 0 .4348 1.7456 L1.1952 .6844
+             A.25 .25 0 0 1 1.3984 .58 H2.1499 A.25 .25 0 0 1 2.2463 .5993
+             L5 1.75 H5.25 V3.9 H-2.2 Z"/>
+  </defs>
+  <rect x="1" y="1" width="358" height="146" rx="8" fill="#fafbf8" stroke="#dbe2d9"/>
+  <rect class="spring" x="19" y="13" width="13" height="10" rx="2"/>
+  <text class="key" x="39" y="23">Fixed spring tip</text>
+  <rect class="ramp" x="179" y="13" width="13" height="10" rx="2"/>
+  <text class="key" x="199" y="23">Moving ramp</text>
+  <path d="M121 39 V113 M239 39 V113" stroke="#dbe2d9"/>
+  <g>
+    <text class="stage" x="61" y="51">Push in</text>
+    <g transform="translate(67 77) scale(7.7)">
+      <use href="#ramp" transform="translate(-4.5)"/>
+      <use href="#spring"/>
+    </g>
+    <path d="M82 100 H103 M99 96 L104 100 L99 104" fill="none" stroke="#99501c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g>
+    <text class="stage" x="180" y="51">Tip flexes</text>
+    <g transform="translate(181 77) scale(7.7)">
+      <use href="#ramp" transform="translate(-1.8)"/>
+      <use href="#spring" transform="translate(0 -.62)"/>
+    </g>
+    <path d="M213 80 V66 M209 70 L213 65 L217 70" fill="none" stroke="#285d6e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g>
+    <text class="stage" x="298" y="51">Tip snaps back</text>
+    <g transform="translate(294 77) scale(7.7)">
+      <use href="#ramp"/>
+      <use href="#spring"/>
+    </g>
+    <path d="M326 60 V74 M322 70 L326 75 L330 70" fill="none" stroke="#285d6e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <path d="M37 130 H19 M23 126 L18 130 L23 134" fill="none" stroke="#99501c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <text class="release" x="47" y="135">Pull back to ride over the return slope.</text>
+</svg>

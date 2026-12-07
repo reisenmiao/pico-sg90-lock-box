@@ -1,0 +1,8 @@
+# Preserve the CAD export bytes so individual STL downloads match the print ZIPs.
+output/cad/pico-lockbox-pcb/print/B[1-4]-*.stl binary
+output/cad/pico-lockbox-pcb/print/Cable-Outlet-Insert.stl binary
+output/cad/pico-lockbox-pcb/print/Phone-Drawer.stl binary
+output/cad/pico-lockbox-pcb/print/Rail-Housing.stl binary
+output/cad/pico-lockbox-pcb/fit-check/*.stl binary
+output/cad/pico-lockbox-pcb/Pico-Drawer-Mainboard.kicad_pcb -text
+output/cad/pico-lockbox-pcb/Pico-Drawer-PCB-* -text

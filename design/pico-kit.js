@@ -29,6 +29,81 @@ function kitGeometry(parts){
   function box(p,x,y,z,w,d,h,color) {plate(p,'z',x,y,w,d,z,z+h,color);}
   return {part,plate,box};
 }
+// Flat FR-4 board with open bores and annular plating, in millimetres.
+function pcbLaminate(board, perimeter, bottom, top, holes, radius = 2,
+                     mask = [.075,.32,.235], laminate = [.62,.52,.31], gold = [.80,.66,.39]) {
+  if (!Array.isArray(perimeter[0])) {
+    const [left, near, right, far] = perimeter;
+    perimeter = [];
+    for (const [x,y,angle] of [[left,near,180],[right,near,270],[right,far,0],[left,far,90]]) {
+      const cx = x + (x === left ? radius : -radius), cy = y + (y === near ? radius : -radius);
+      for (let j = 0; j <= 6; j++) {
+        const a = (angle + 15*j)*Math.PI/180;
+        perimeter.push([cx+radius*Math.cos(a), cy+radius*Math.sin(a)]);
+      }
+    }
+  }
+  const rings = [perimeter];
+  function edgeWall(loop, finish, inside) {
+    for (let i=0; i<loop.length; i++) {
+      const p=loop[i], q=loop[(i+1)%loop.length];
+      const [a,b]=inside ? [q,p] : [p,q];
+      pcbQuad(board,[...a,bottom],[...b,bottom],[...b,top],[...a,top],finish);
+    }
+  }
+  edgeWall(perimeter,laminate,false);
+  for (const {x,y,drill,pad} of holes) {
+    const count = pad ? 12 : 32;
+    const ring = r => Array.from({length:count}, (_,i) => {
+      const a = i*2*Math.PI/count;
+      return [x+r*Math.cos(a), y+r*Math.sin(a)];
+    });
+    const bore = ring(drill);
+    edgeWall(bore,pad ? gold : laminate,true);
+    if (!pad) {
+      rings.push(bore);
+      continue;
+    }
+    const land = ring(pad);
+    rings.push(land);
+    for (let i=0; i<count; i++) {
+      const j=(i+1)%count;
+      pcbQuad(board,[...land[i],top],[...land[j],top],[...bore[j],top],[...bore[i],top],gold);
+      pcbQuad(board,[...land[i],bottom],[...bore[i],bottom],[...bore[j],bottom],[...land[j],bottom],gold);
+    }
+  }
+
+  // At every outline or pad vertex, divide the mask into a horizontal strip.
+  // Even/odd crossings leave bores open and follow a concave routed board edge.
+  const cuts = [...new Set(rings.flat().map(p=>Math.round(p[1]*1e8)/1e8))].sort((a,b)=>a-b);
+  const edges = [];
+  for (const ring of rings) {
+    for (let i=0; i<ring.length; i++) {
+      const a=ring[i], b=ring[(i+1)%ring.length];
+      if (Math.abs(b[1]-a[1]) < 1e-8) continue;
+      const slope=(b[0]-a[0])/(b[1]-a[1]);
+      edges.push({min:Math.min(a[1],b[1]),max:Math.max(a[1],b[1]),at:y=>a[0]+slope*(y-a[1])});
+    }
+  }
+  for (let i=1; i<cuts.length; i++) {
+    const y0=cuts[i-1], y1=cuts[i], mid=(y0+y1)/2;
+    const span=edges.filter(e=>e.min<mid && mid<e.max).sort((a,b)=>a.at(mid)-b.at(mid));
+    for (let j=0; j<span.length; j+=2) {
+      const left=span[j], right=span[j+1];
+      const a=[left.at(y0),y0], b=[right.at(y0),y0], c=[right.at(y1),y1], d=[left.at(y1),y1];
+      pcbQuad(board,[...a,top],[...b,top],[...c,top],[...d,top],mask);
+      pcbQuad(board,[...a,bottom],[...d,bottom],[...c,bottom],[...b,bottom],mask);
+    }
+  }
+}
+
+function pcbQuad(mesh, a, b, c, d, color) {
+  const k = mesh.vertices.length;
+  mesh.vertices.push(a,b,c,d);
+  mesh.faces.push([k,k+1,k+2], [k,k+2,k+3]);
+  mesh.colors.push(color,color);
+}
+
 function kitServo({part,plate,box},kit){
   const ivory='#f1e8ce';
   const servo=part('sg90','SG90 micro servo',kit);

@@ -2,12 +2,15 @@
 // of each skin shares the four straight CAD edges on the fixed lid mesh.
 function lidWithButtonHoles(frame, spec, centers) {
   const [x0, y0, x1, y1] = spec.box;
-  const [left, front, right, back] = [x0+1, y0+1, x1-1, y1-1];
+  // The compact PCB positions are fixed. Its CAD patch passes between the
+  // button openings and the adjacent PCB bosses, with a 0.24 mm minimum rim.
+  const borderWidth = spec.fixedHoles ? .1 : 1;
+  const [left, front, right, back] = [x0+borderWidth, y0+borderWidth, x1-borderWidth, y1-borderWidth];
   const [bottom, top] = spec.z;
   const radius = spec.holeRadius;
   const holes = centers.map(([x,y]) => ({x,y,r:radius}));
   for (const [i,[x,y]] of centers.entries()) {
-    if (Math.min(x-x0, x1-x, y-y0, y1-y) < radius + 1.75)
+    if (Math.min(x-x0, x1-x, y-y0, y1-y) <= radius + (spec.fixedHoles ? borderWidth : 1.75))
       throw Error('B' + (i+1) + ' is outside the editable roof area.');
     if (centers.slice(0,i).some(([a,b]) => Math.hypot(x-a,y-b) <= 2*radius))
       throw Error('Button openings touch or overlap. Space their centres more than ' + (2*radius) + ' mm apart.');
@@ -85,7 +88,7 @@ function lidWithButtonHoles(frame, spec, centers) {
   return {vertices,faces};
 }
 
-function downloadLiftOffLid(mesh) {
+function downloadLiftOffLid(mesh, file) {
   const data=new DataView(new ArrayBuffer(84+50*mesh.faces.length));
   data.setUint32(80,mesh.faces.length,true);
   const roof=lockboxWindow.z[1];
@@ -105,7 +108,7 @@ function downloadLiftOffLid(mesh) {
   });
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([data.buffer],{type:'model/stl'}));
-  link.download='Lift-Off-Lid.stl';
+  link.download=file;
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }

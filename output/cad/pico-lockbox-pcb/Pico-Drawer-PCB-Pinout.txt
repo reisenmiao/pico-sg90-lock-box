@@ -1,0 +1,44 @@
+PICO SG90 DRAWER • MAINBOARD
+One two-layer FR-4 board carries the Raspberry Pi Pico, four tactile
+switches and the LCD and servo headers. The board is a square-cornered
+30 × 146.5 × 1.6 mm rectangle. Four Ø2.7 mm holes accept M2.5 × 6 mm
+screws from the drawer opening. The 1:1 A4 template shows the rectangular outline,
+all component drills and the mounting positions. Each mount has a copper
+keepout with a 3.5 mm radius on both sides.
+
+PICO AND BUTTONS
+Solder the Pico on two 20-pin strips with 2.54 mm spacing under the module.
+The Micro-B receptacle faces the fixed rear wall. Each button closes its
+GPIO directly to ground through the mainboard copper. Enable the Pico's
+internal pull-ups. Switch centres are 17.78 mm apart.
+
+Button        Action       GPIO     Physical Pico pin
+B1            Unit         GP2      4
+B2            Increase     GP3      5
+B3            Decrease     GP4      6
+B4            Start        GP5      7
+
+J1 • LCD                       J2 • SG90
+Pin 1   GND                    Pin 1   GND
+Pin 2   USB VBUS (5 V)         Pin 2   USB VBUS (5 V)
+Pin 3   GP0 / I²C SDA          Pin 3   GP16 / PWM
+Pin 4   GP1 / I²C SCL
+
+Fit 2.54 mm right-angle male headers at J1 and J2. The board-side spacer
+sits below the bend. Blades point toward the right edge of the template,
+and pin 1 is nearest the Pico USB end. Contact centres are 4.05 mm above
+the board. The fitted model allows an 8.5 mm long by 2.36 mm high crimp
+shell per pin and a 0.92 mm wire jacket. Check the actual plug envelopes,
+including the servo plug, before fitting. Dry-fit the servo lead against
+the case before shortening and re-crimping it. Allow wire inside each
+crimp when cutting. Hold the board aligned with the four supports and
+10 mm below them, component side toward the roof. Slide the two plugs
+onto J1 and J2, fold the small servo loop between the LCD and servo,
+then seat and fasten the board. Insert the USB plug afterward.
+
+POWER AND DISPLAY
+The Pico Micro-B cable carries data and power. J1 and J2 use USB VBUS
+and ground. Use a supply and lead rated for the servo and logic together.
+The Pico requires 3.3 V-safe SDA/SCL. A backpack pulling them up to 5 V
+needs an external bidirectional level shifter. Match the servo connector
+by function and check the assembled pinout before applying power.

@@ -129,8 +129,8 @@ button,input,select,textarea{font-family:inherit}button:focus-visible,select:foc
 
 
 .viewport canvas[data-poster] {background-color:#e6ebe2;background-size:contain;background-position:center;background-repeat:no-repeat}
-.viewport canvas[data-poster="window"] {background-image:url('assets/slider15-window.png?v=4f956d544696')}
-.viewport canvas[data-poster="board"] {background-image:url('assets/slider15-board.png?v=4f956d544696')}
+.viewport canvas[data-poster="window"] {background-image:url('assets/slider15-window.png?v=92f05c7d97ea')}
+.viewport canvas[data-poster="board"] {background-image:url('assets/slider15-board.png?v=92f05c7d97ea')}
 
 .wire-plan figure {display:flex;align-items:center;gap:1.5rem;margin:1rem 0;flex-wrap:wrap}
 .wire-plan figure img {width:min(100%,400px);height:auto}
@@ -341,6 +341,21 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
  padding:12px;background:white;border:1px solid #d8e0d9;border-radius:12px;
 }
 .viewerPanel .toolbar {margin:0;min-height:0}
+.material-heading,.material-dialog-heading {display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.material-heading h2 {flex:1;margin:0}
+.material-heading button {font-size:12px;padding:4px 9px}
+.model-button-guide {align-self:center;color:#506659;font-size:12px}
+.material-choice {flex-basis:100%;font-size:13px;color:#405b4d}
+.part-material-dialog {width:min(740px,94vw);max-height:86dvh;padding:18px;border:1px solid #bdccc1;border-radius:12px;color:#233b33;background:white}
+.part-material-dialog[open] {display:flex;flex-direction:column;gap:12px}
+.part-material-dialog::backdrop {background:#20382d55}
+.material-dialog-heading h2 {margin:0;font-size:19px}
+.part-material-dialog input {padding:8px 10px;border:1px solid #bdccc1;border-radius:6px;font:inherit}
+.material-table-scroll {overflow:auto}
+.material-table-scroll table {width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px}
+.material-table-scroll :is(th,td) {padding:6px 8px;border-bottom:1px solid #e1e6e1;vertical-align:top}
+.material-table-scroll th {position:sticky;top:0;background:#f2f5f2}
+.material-table-scroll [aria-current=true] {background:#e5efe7}
 .motion-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 18px}
 .motion-controls .sliders,.motion-controls #status {grid-column:1/-1;margin:0}
 .pose-buttons {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px}
@@ -501,7 +516,33 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 .scene-root-drop {padding:8px;border:1px dashed #9bafa1;border-radius:6px;color:#476354;font-size:12px}
 .scene-root-drop[data-drop] {background:#dfeddf;border-color:#42765c}
 .scene-plan-footer {align-items:center;justify-content:space-between}
-.empty-workspace #placementEditor small {padding-right:0}
+.empty-workspace #placementEditor {
+ grid-template-columns:minmax(0,1fr);
+ grid-template-rows:auto minmax(9rem,1fr) auto;
+ gap:0;padding:0;overflow:auto;background:#f6f8f5;
+}
+.empty-workspace .scene-layout-tools {
+ padding:10px 12px;border-bottom:1px solid #d6dfd6;background:#fbfcfa;
+}
+.empty-workspace .scene-layout-tools .placement-controls {
+ flex:1 1 22rem;min-width:0;gap:6px 10px;
+}
+.empty-workspace .scene-part-picker {flex:1 1 17rem;min-width:0;font-weight:600}
+.empty-workspace .scene-part-picker select {
+ flex:1 1 0;min-width:0;max-width:100%;height:34px;text-overflow:ellipsis;font-weight:400;
+}
+.empty-workspace .scene-layout-tools[data-fixed="true"] .placement-controls > :not(.scene-part-picker),
+.empty-workspace .scene-layout-tools[data-fixed="true"] .scene-rotation {display:none}
+.empty-workspace .scene-plan-downloads {
+ display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;min-width:0;font-size:12px;
+}
+.empty-workspace .scene-plan-downloads:empty {display:none}
+.empty-workspace .scene-plan-downloads a {color:#315e49;text-underline-offset:.2em}
+.empty-workspace .scene-plan-footer {
+ grid-row:3;flex-wrap:nowrap;gap:10px;padding:8px 12px;border-top:1px solid #d6dfd6;background:#fbfcfa;
+}
+.empty-workspace #placementEditor small {min-width:0;min-height:0;padding-right:0;line-height:1.4}
+.empty-workspace .scene-plan-footer button {flex:none;font-size:12px}
 .scene-plane {background-color:#e6ece3}
 .scene-layout-tools {display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 .scene-rotation {display:flex;align-items:center;gap:8px;margin:0;padding:3px 8px 6px;border:1px solid #bacabd;border-radius:7px}
@@ -516,7 +557,32 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 .scene-rotation-actions {display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .scene-rotation-actions button {padding:4px 6px;font-size:12px}
 .scene-rotation-actions button:last-child {grid-column:1/-1}
-.scene-plane .scene-footprint span {white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.scene-plane .scene-footprint {container:footprint / size;overflow:hidden}
+.scene-plane .scene-footprint span {
+ display:block; min-width:0; max-width:100%; white-space:nowrap; overflow:hidden;
+ text-overflow:ellipsis; font-size:clamp(10px,16cqw,14px); font-weight:600; pointer-events:none;
+}
+@container footprint (max-width:15px) or (max-height:12px) {
+ .scene-footprint span {visibility:hidden}
+}
+.scene-plane .scene-fixed {cursor:pointer}
+.lockbox-workspace .scene-plane {background:#f9fbf7;border-color:#c3d0c3}
+.lockbox-workspace .scene-footprint[data-object-id="carrier"] {background:#d1dfd1;border:2px solid #728e7b}
+.lockbox-workspace .scene-footprint[data-object-id="pico"] {background:#478168;color:white;border:2px solid #2e5947}
+.lockbox-workspace .scene-footprint[data-object-id="lcd1602"] {background:#234e78;color:white;border:3px solid #5b8166}
+.lockbox-workspace .scene-footprint[data-object-id="sg90"] {background:#c9d9ed;border:2px solid #6584aa;color:#233e61}
+.lockbox-workspace .scene-footprint[data-object-id^="button-"] {background:#edf4fa;border-color:#58758b;color:#25445a}
+.lockbox-workspace .scene-footprint[data-object-id*="Screw"] {border-radius:50%;background:#a9c5d6;border-color:#608197}
+.lockbox-workspace .scene-footprint:is([data-object-id^="Usb"],[data-object-id="j1"],[data-object-id="j2"]) {
+ background:#5a6d68;border-color:#43564e;color:#fff;
+}
+.lockbox-workspace .scene-footprint[aria-pressed="true"] {box-shadow:inset 0 0 0 2px #c08529}
+.scene-plane .scene-footprint:focus-visible {outline:3px solid #aa6713;outline-offset:1px}
+.scene-plane .scene-harness {border:none;background:none;pointer-events:none}
+.scene-harness svg {display:block;width:100%;height:100%;pointer-events:none}
+.scene-harness polyline {fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:stroke}
+.scene-harness rect {fill:#596562;pointer-events:fill}
+.scene-harness[aria-pressed="true"] svg {filter:drop-shadow(0 0 1px #8f5c1a)}
 .scene-footprint[data-object-id="breadboard"] {align-items:end;padding-bottom:4%;background-image:radial-gradient(#677e6740 1px,transparent 1px);background-size:5% 1.55%}
 .scene-footprint[aria-pressed="true"]:not(.scene-anchor)[data-forward]:not([data-forward=""])::after {content:"";position:absolute;border-radius:2px;background:#f7c879;pointer-events:none}
 .scene-footprint[data-forward="left"]::after,.scene-footprint[data-forward="right"]::after {top:35%;height:30%;width:3px}
@@ -537,6 +603,59 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 .print-list h2 {font-size:18px; margin:12px 0 16px}
 .print-list-heading {display:flex; align-items:center; flex-wrap:wrap; gap:6px 18px; margin-bottom:12px}
 .print-list-heading a {color:#315e49; font-weight:600}
+.latch-sample {display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px;max-width:1100px;margin:6px 0 16px;padding:14px;background:white;border:1px solid #cbd6cc;border-radius:10px}
+.latch-sample > img {display:block;flex:0 1 270px;width:270px;max-width:100%;height:auto;border-radius:6px}
+.latch-sample > div {flex:1 1 370px;min-width:0}
+.latch-sample h2 {margin:0 0 6px}
+.latch-sample p,.latch-sample ol {margin:6px 0;color:#44574b}
+.latch-sample ol {padding-left:1.4em}
+.latch-sample-links {display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:12px 0}
+.latch-sample-links a {color:#315e49;text-underline-offset:.2em}
+.latch-sample-links a:first-child {padding:8px 12px;border-radius:6px;background:#315e49;color:white;font-weight:600;text-decoration:none}
+.latch-sample-links a:first-child:hover {background:#254b3b}
+.latch-choices {border:0;padding:0;margin:8px 0;display:flex;gap:8px;flex-wrap:wrap}
+.latch-choices legend {padding:0 0 5px;font-weight:600}
+.latch-choices label {display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid #b9cbbf;border-radius:6px;cursor:pointer}
+.latch-choices input {margin:0;accent-color:#315e49}
+.latch-choices label:has(input:checked) {background:#e8f1e9;border-color:#315e49}
+.print-material {margin:4px 0 12px}
+.latch-estimate {font-weight:600}
+.latch-mechanism {flex:1 0 100%;min-width:0;border-top:1px solid #d6dfd6;padding-top:10px}
+.latch-mechanism h3 {margin:0;font-size:1rem}
+.latch-mechanism summary,.latch-mechanism a {color:#315e49;cursor:pointer}
+.latch-mechanism img {display:block;width:100%;max-width:560px;height:auto;margin:8px 0}
+.latch-mechanism h3 {display:inline-block;margin-right:12px}
+.spring-inspection {width:min(820px,94vw);max-width:94vw;max-height:92dvh;overflow:auto;padding:16px;border:1px solid #becdc3;border-radius:12px;background:#fff;color:#233b33}
+.spring-inspection::backdrop {background:rgb(24 43 35 / 55%)}
+.spring-inspection-bar,.spring-inspection-tools {display:flex;align-items:center;gap:8px}
+.spring-inspection-bar {justify-content:space-between}
+.spring-inspection-bar h2 {margin:0;font-size:20px}
+.spring-inspection-tools {flex-wrap:wrap;margin:12px 0}
+.spring-inspection-tools button[aria-pressed=true] {background:#315e49;border-color:#315e49;color:white}
+.spring-inspection-stage {position:relative;overflow:hidden;border:1px solid #ccd8cd;border-radius:8px;background:#e6ebe2}
+.spring-inspection-stage canvas {display:block;width:100%;height:clamp(230px,48vh,460px)}
+.spring-inspection-pointer {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.spring-inspection-pointer line,.spring-inspection-pointer circle {fill:none;stroke:#683a15;stroke-width:2;filter:drop-shadow(0 0 1px white)}
+.spring-inspection-pointer.obscured line,.spring-inspection-pointer.obscured circle {stroke-dasharray:3 2}
+.spring-inspection-label {position:absolute;padding:3px 7px;border-radius:4px;background:#fff7e6;color:#63320c;font-size:12px;font-weight:650;pointer-events:none}
+.spring-inspection p {margin:10px 0 0}
+@media(max-width:600px){.spring-inspection-stage .cad-viewcube{display:none}.spring-inspection{padding:10px}.spring-inspection-tools button{font-size:12px}}
+.core-one-print {border-bottom:1px solid #cbd6cc; padding-bottom:12px; margin-bottom:12px}
+.core-one-print .print-list-heading {margin-bottom:4px}
+.core-one-print h2 {margin:8px 0}
+.core-one-print p {margin:4px 0; color:#44574b}
+.print-time-table {width:100%;max-width:860px;margin:14px 0 8px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.print-time-table caption {text-align:left;font-size:16px;font-weight:650;margin-bottom:6px}
+.print-time-table th,.print-time-table td {text-align:left;vertical-align:top;padding:6px 10px;border-bottom:1px solid #d6dfd6;overflow-wrap:anywhere}
+.print-time-table thead th {background:#e8eee8;color:#314e3e}
+.print-time-table tbody th {font-weight:550}
+.print-time-table :is(td,th):last-child {text-align:right}
+.print-grid .part-print-time {font-weight:600;color:#315e49;font-variant-numeric:tabular-nums;margin:0 0 8px}
+@media(max-width:600px){.print-time-table {font-size:13px}.print-time-table :is(th,td) {padding:5px}}
+.electronics-fit-checks {border-bottom:1px solid #cbd6cc; padding-bottom:18px; margin-bottom:18px}
+.electronics-fit-checks .print-list-heading {margin-bottom:0}
+.electronics-fit-checks .print-list-heading h2 {margin-bottom:4px}
+.electronics-fit-checks > p {color:#44574b; margin:4px 0 14px}
 .print-grid {display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr)); gap:16px; max-width:1540px}
 .print-grid canvas {display:block; width:100%; height:175px; background:#e6ebe2; cursor:grab; touch-action:none}
 .print-grid canvas:active {cursor:grabbing}
@@ -544,18 +663,20 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 .print-grid h3 {font-size:15px; margin:0 0 12px}
 .print-grid .purchase-actions span {color:#50695a; font-size:13px}
 .print-grid .purchase-actions :is(button,a) {padding:7px 12px; background:#315e49; color:white; border:0; border-radius:7px; font:inherit; font-size:13px}
+.electronics-fit-checks .print-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.electronics-fit-checks article, .electronics-fit-checks .purchase-body {display:flex;flex-direction:column}
+.electronics-fit-checks .purchase-body {flex:1}
+.electronics-fit-checks .purchase-body small {color:#50695a}
+.electronics-fit-checks .purchase-actions {margin-top:auto;padding-top:10px}
 
-/* Start with the assembled product. Inspect parts restores the original split workspace. */
-#model #directoryToggle {
- display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;
- width:auto;min-height:36px;padding:6px 12px;border:1px solid #bdccc1;border-radius:7px;
- background:#fff;color:#254937;font-size:13px;
+.model-view-modes {display:flex;align-items:center;gap:5px;flex:none}
+.model-view-modes button {
+ min-height:36px;padding:6px 12px;border:1px solid #bdccc1;border-radius:7px;
+ background:#fff;color:#254937;font-size:13px;white-space:nowrap;
 }
-#model #directoryToggle::before {
- content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
- transform:rotate(-45deg);
-}
-#model #directoryToggle[aria-expanded="true"]::before {transform:rotate(45deg)}
+.model-view-modes button[aria-pressed="true"] {background:#315e49;color:white;border-color:#315e49}
+#model:has(#partsInspectorMode[aria-pressed="true"]) .viewports {grid-template-columns:minmax(0,1fr)}
+#model:has(#partsInspectorMode[aria-pressed="true"]) #workspace-model :is(.viewerPanel:has(#viewer), .motion-controls, .box-simulator, .mailbox-timer) {display:none}
 #model.assembly-overview {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 #model.assembly-overview .workspace-bar .view-shortcuts,
 #model.empty-workspace .workspace-bar .view-shortcuts,
@@ -578,7 +699,13 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 }
 @media (max-width:760px) {
  #model .workspace-bar .model-tools {grid-column:1/-1;grid-row:1}
- #model #directoryToggle {grid-column:1;grid-row:2;justify-self:start}
+ #model .model-view-modes {grid-column:1;grid-row:2;justify-self:start}
  #model #nativeModel {grid-column:2;grid-row:2}
  #model .workspace-bar .view-shortcuts {grid-column:1/-1;grid-row:3}
+}
+@media (max-width:400px) {
+ #model .workspace-bar {display:flex;flex-wrap:wrap}
+ #model .model-tools {flex-basis:100%}
+ #model .workspace-bar .view-shortcuts {order:1;max-width:100%}
+ #model #nativeModel {white-space:normal;margin-inline-start:0}
 }

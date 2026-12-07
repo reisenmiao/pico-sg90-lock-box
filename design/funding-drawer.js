@@ -10,7 +10,8 @@
   source.search = new URL(document.currentScript.src).search;
   if (matchMedia('(max-width:680px) and (max-height:760px)').matches) host.open = false;
 
-  const initialYaw = 2.15, initialPitch = .62;
+  // From the pull end, the LCD reads upright and drawer travel projects right.
+  const initialYaw = -1.22, initialPitch = .62;
   let yaw = initialYaw, pitch = initialPitch, open = false, travel = 0;
   let scene, draw, pending, frame, drag, transition;
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n));

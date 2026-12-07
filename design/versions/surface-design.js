@@ -2,7 +2,7 @@
 function createPicoSurfaceDesign(parts, spec, make, productVersion) {
   const key = 'phone-lock.'+productVersion+'.surface.v1';
   const sourceInk = {darkButtons:'#282828', accent:'#3394ff', light:'#f5f8ff'};
-  const defaults = PICO_SURFACE_DEFAULTS[productVersion];
+  const defaults = structuredClone(PICO_SURFACE_DEFAULTS[productVersion]);
   const lockStyles = {
     'Warm amber': {
       lock:'#ff903e', inkField:'warmInk', backgroundField:'warmBackground'
@@ -51,6 +51,23 @@ function createPicoSurfaceDesign(parts, spec, make, productVersion) {
     ['Phone lock', ['0111110','1000001','1001001','1010101','1011101','1010101','1011101','1000001','0111110'].join('')]
   ];
   const originals=new Map(spec.labels.map(label=>[label.text,label]));
+  // Move factory markings with the cable exit and servo. Keep individually placed artwork.
+  const priorCenters = new Map();
+  const drawerOutletX = new Map([['wide-drawer',-21],['rear-aligned-pico',-27]]);
+  if (productVersion === 'pico-lockbox-pcb') {
+    const earlierCenters = {
+      POWER:[[-8,79.95],[-29.6,75.95],[-23,75.95],[-21,75.95]],
+      USB:[[-8,88.45],[-29.6,84.45],[-23,84.45],[-21,84.45]], LOCK:[[35.9,-48.15],[30.85,-67.05]]
+    };
+    for (const badge of defaults.badges) {
+      const current = originals.get(badge.id);
+      if (!current) continue;
+      priorCenters.set(badge.id,[badge.center,...(earlierCenters[badge.id] || [])]);
+      badge.center = [...current.center];
+      badge.angle = current.angle;
+    }
+    defaults.portBadgeLayout = 'adjusted-mainboard-lcd';
+  }
   const values = structuredClone(defaults);
   const lidBounds = parts.find(part=>part.id==='LiftOffLid').bounds;
   let saveDesign, redrawDesign;
@@ -110,6 +127,20 @@ function createPicoSurfaceDesign(parts, spec, make, productVersion) {
           !(b.ink===null || colorValid(b.ink)) || !(b.background===null || colorValid(b.background))) return false;
         ids.add(b.id);return true;
       });
+      if (saved.portBadgeLayout !== defaults.portBadgeLayout) {
+        const oldX = productVersion === 'pico-lockbox-pcb' ? drawerOutletX.get(saved.portBadgeLayout) : undefined;
+        const oldCenters = oldX === undefined ? priorCenters :
+          new Map([['POWER',[[oldX,93.95]]],['USB',[[oldX,102.45]]]]);
+        for (const badge of values.badges) {
+          const positions = oldCenters.get(badge.id) || [];
+          if (positions.some(p=>p.every((v,i)=>Math.abs(v-badge.center[i]) < .001))) {
+            const current = originals.get(badge.id);
+            badge.center = [...current.center];
+            if (badge.angle === 0 || (badge.id === 'LOCK' && badge.angle === -90)) badge.angle = current.angle;
+          }
+          if (productVersion === 'pico-lockbox-pcb') setCenter(badge,badge.center);
+        }
+      }
     } else if(saved) {
       values.badges=spec.labels.map(({text,center,angle})=>({id:text,text,center:[...center],angle,ink:null,background:null}));
       for(const b of values.badges) {
@@ -123,8 +154,13 @@ function createPicoSurfaceDesign(parts, spec, make, productVersion) {
   const rgb = hex => [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255);
   // Each CAD paint color is shared by its faces, including the editable button-hole patch.
   const paints = {shell:[], darkButtons:[], accent:[], light:[]};
-  const shellParts = ['ReceiverBase','CabinetBody','LiftOffLid'];
-  for (const part of parts.filter(p => shellParts.includes(p.id) || ['Cap1','Cap2','Cap3','Cap4'].includes(p.id))) {
+  const shellParts = ['ReceiverBase','CabinetBody','LiftOffLid','UsbCableGate'];
+  const paintedParts = new Set([...shellParts, 'Cap1','Cap2','Cap3','Cap4']);
+  for (const part of parts) {
+    if (productVersion === 'pico-lockbox-pcb' && part.screwFinish) {
+      paints.accent.push(part.screwFinish);
+    }
+    if (!paintedParts.has(part.id)) continue;
     for (const color of new Set(part.colors)) {
       const hex = '#'+color.map(v => Math.round(255*v).toString(16).padStart(2,'0')).join('');
       // The CAD source uses the same charcoal for the enclosure and button bodies.
@@ -206,11 +242,22 @@ function createPicoSurfaceDesign(parts, spec, make, productVersion) {
   function dialLockIcon(pivot) {
     if(!values.showDialLock || !values.dialIcon.includes('1')) return [];
     const pitch=.6, half=pitch*.48;
-    const radius=Math.max(...spec.dialRadii.map(r=>r[1]))+Math.hypot(3.5,4.5)*pitch+1;
+    let radius=Math.max(...spec.dialRadii.map(r=>r[1]))+Math.hypot(3.5,4.5)*pitch+1;
     const bearing=values.lockPosition*Math.PI/180;
-    const x=pivot[0]+radius*Math.sin(bearing), y=pivot[1]+radius*Math.cos(bearing);
     // In the LCD reading orientation, local right is -Y and up is +X.
     const angle=(-90-values.lockRotation)*Math.PI/180, cos=Math.cos(angle), sin=Math.sin(angle);
+    if (productVersion === 'pico-lockbox-pcb') {
+      // The end-mounted servo places the dial close to the short edge.
+      // Keep the full rotated icon on the roof at every selectable bearing.
+      const w=3*pitch+half, h=4*pitch+half;
+      const margins=[Math.abs(cos)*w+Math.abs(sin)*h,Math.abs(sin)*w+Math.abs(cos)*h];
+      for (const [i,direction] of [Math.sin(bearing),Math.cos(bearing)].entries()) {
+        if (Math.abs(direction)<1e-8) continue;
+        const edge=direction>0?lidBounds[i+3]-margins[i]-.3:lidBounds[i]+margins[i]+.3;
+        radius=Math.min(radius,(edge-pivot[i])/direction);
+      }
+    }
+    const x=pivot[0]+radius*Math.sin(bearing), y=pivot[1]+radius*Math.cos(bearing);
     const z=spec.z[1]+.16, vertices=[],faces=[];
     for(let i=0;i<values.dialIcon.length;i++) {
       if(values.dialIcon[i]!=='1') continue;
