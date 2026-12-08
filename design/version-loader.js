@@ -34,15 +34,15 @@ picker.onchange=()=>{
 };
 const englishPage = document.documentElement.lang === 'en';
 document.getElementById('versionSummary').textContent=(englishPage ? 'Loading ' : 'Loading ')+versions[version]+'…';
-const script=document.createElement('script');script.src='versions/'+(picoBox ? 'pico-lockbox' : version)+'.js?v=92f05c7d97ea';
+const script=document.createElement('script');script.src='versions/'+(picoBox ? 'pico-lockbox' : version)+'.js?v=b64a59151d82';
 script.onerror=()=>{document.getElementById('versionSummary').textContent=englishPage ? 'Could not load the model. Reload to try again.' : 'Model failed to load. Check the versions folder. ';};
 let rearPrintLoading;
 window.ensureRearPrint=()=>{
  if(version!=='slider15')return Promise.resolve();
  if(!rearPrintLoading)rearPrintLoading=new Promise((resolve,reject)=>{
-  const layers=document.createElement('script');layers.src='versions/rearshell-print-layers.js?v=92f05c7d97ea';
+  const layers=document.createElement('script');layers.src='versions/rearshell-print-layers.js?v=b64a59151d82';
   layers.onerror=()=>reject(new Error('Print data failed to load'));
-  layers.onload=()=>{const detailed=document.createElement('script');detailed.src='rearshell-print.js?v=92f05c7d97ea';detailed.onload=resolve;detailed.onerror=()=>reject(new Error('Print animation failed to load'));document.body.appendChild(detailed);};document.body.appendChild(layers);
+  layers.onload=()=>{const detailed=document.createElement('script');detailed.src='rearshell-print.js?v=b64a59151d82';detailed.onload=resolve;detailed.onerror=()=>reject(new Error('Print animation failed to load'));document.body.appendChild(detailed);};document.body.appendChild(layers);
  }).catch(error=>{rearPrintLoading=null;throw error;});
  return rearPrintLoading;
 };
@@ -52,10 +52,10 @@ script.onload=()=>{
  document.getElementById('versionSummary').textContent=CONFIG.description;
  if(CONFIG.nativePath)document.getElementById('nativeModel').href=CONFIG.nativePath;
  document.getElementById('gearsView').textContent=CONFIG.driveType==='slider'?'Eccentric cam and sliding bolt':'Gear train';
- const viewer=document.createElement('script');viewer.src='viewer.js?v=92f05c7d97ea';
+ const viewer=document.createElement('script');viewer.src='viewer.js?v=b64a59151d82';
  viewer.onload=()=>{
   if(CONFIG.viewerOnly){
-   const mailbox=document.createElement('script');mailbox.src=hierarchyView?'main-view.js?v=92f05c7d97ea':'mailbox-view.js?v=92f05c7d97ea';
+   const mailbox=document.createElement('script');mailbox.src=hierarchyView?'main-view.js?v=b64a59151d82':'mailbox-view.js?v=b64a59151d82';
    mailbox.onerror=()=>{document.querySelector('.viewerPanel h2').textContent=englishPage ? 'Could not load the 3D viewer.' : 'Mailbox viewer failed to load';};
    document.body.appendChild(mailbox);return;
   }
@@ -73,23 +73,25 @@ script.onload=()=>{
      requestAnimationFrame(()=>document.getElementById('detailTitle').scrollIntoView({block:'start'}));
    }
   }
-  const assembly=document.createElement('script');assembly.src='assembly.js?v=92f05c7d97ea';assembly.onload=()=>{const motor=document.createElement('script');motor.async=false;motor.src='motor-assembly.js?v=92f05c7d97ea';document.body.appendChild(motor);const guide=document.createElement('script');guide.async=false;guide.src='manufacturing.js?v=92f05c7d97ea';guide.onload=()=>{window.ensureProcessAssets?.();};guide.onerror=()=>{document.getElementById('craftTitle').textContent='Process guide could not load — check manufacturing.js';};document.body.appendChild(guide);};document.body.appendChild(assembly);};
+  const assembly=document.createElement('script');assembly.src='assembly.js?v=b64a59151d82';assembly.onload=()=>{const motor=document.createElement('script');motor.async=false;motor.src='motor-assembly.js?v=b64a59151d82';document.body.appendChild(motor);const guide=document.createElement('script');guide.async=false;guide.src='manufacturing.js?v=b64a59151d82';guide.onload=()=>{window.ensureProcessAssets?.();};guide.onerror=()=>{document.getElementById('craftTitle').textContent='Process guide could not load — check manufacturing.js';};document.body.appendChild(guide);};document.body.appendChild(assembly);};
  viewer.onerror=()=>{document.getElementById('status').textContent=englishPage ? 'Could not load the viewer controls. Reload to try again.' : 'Viewer controls failed to load. Refresh the page. ';};
  document.body.appendChild(viewer);
 };
 async function loadModel() {
  if (picoBox) {
-  const dependencies = ['empty', version + '-mechanics', version + '-electronics',
-    'button-window', 'surface-defaults', 'surface-design', 'pico-latch-tip', 'pico-spring-inspection', 'pico-print-times'];
-  for (const file of dependencies) {
-   await new Promise((resolve,reject) => {
-    const dependency = document.createElement('script');
-    dependency.src = 'versions/' + file + '.js?v=92f05c7d97ea';
-    dependency.onload = resolve;
-    dependency.onerror = reject;
-    document.body.appendChild(dependency);
-   });
-  }
+  const dependencies = ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
+    'button-window', 'surface-defaults', 'surface-design', 'pico-latch-tip', 'pico-spring-inspection', 'pico-print-times']
+    .map(file => 'versions/' + file + '.js?v=b64a59151d82');
+  dependencies.push('print-catalog.js?v=b64a59151d82', 'print-catalog-preview.js?v=b64a59151d82');
+  // Fetch in parallel while preserving execution order for the shared CAD globals.
+  await Promise.all(dependencies.map(src => new Promise((resolve,reject) => {
+   const dependency = document.createElement('script');
+   dependency.async = false;
+   dependency.src = src;
+   dependency.onload = resolve;
+   dependency.onerror = reject;
+   document.body.appendChild(dependency);
+  })));
  }
  document.body.appendChild(script);
 }

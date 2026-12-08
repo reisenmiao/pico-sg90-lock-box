@@ -52,7 +52,7 @@ function pcbLaminate(board, perimeter, bottom, top, holes, radius = 2,
     }
   }
   edgeWall(perimeter,laminate,false);
-  for (const {x,y,drill,pad} of holes) {
+  for (const {x,y,drill,pad,landColor = gold} of holes) {
     const count = pad ? 12 : 32;
     const ring = r => Array.from({length:count}, (_,i) => {
       const a = i*2*Math.PI/count;
@@ -68,8 +68,8 @@ function pcbLaminate(board, perimeter, bottom, top, holes, radius = 2,
     rings.push(land);
     for (let i=0; i<count; i++) {
       const j=(i+1)%count;
-      pcbQuad(board,[...land[i],top],[...land[j],top],[...bore[j],top],[...bore[i],top],gold);
-      pcbQuad(board,[...land[i],bottom],[...bore[i],bottom],[...bore[j],bottom],[...land[j],bottom],gold);
+      pcbQuad(board,[...land[i],top],[...land[j],top],[...bore[j],top],[...bore[i],top],landColor);
+      pcbQuad(board,[...land[i],bottom],[...bore[i],bottom],[...bore[j],bottom],[...land[j],bottom],landColor);
     }
   }
 

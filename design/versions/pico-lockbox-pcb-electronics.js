@@ -74,17 +74,28 @@ function addLockboxPCB(parts, objects, spec) {
       for (const dims of pinBoxes) box(header,...dims,metal);
       headerMounts.set(ref,[x,y,top+pitch]);
     }
-    for (const [, [x, y], diameter, drill] of spec.vias || []) {
-      holes.push({x, y, drill: drill / 2, pad: diameter / 2});
+    const maskedCopper = [.22,.59,.42];
+    for (const [, [x, y], diameter, drill] of spec.vias) {
+      holes.push({x, y, drill: drill / 2, pad: diameter / 2, landColor:maskedCopper});
     }
     // Through-holes belong to the connector footprint. Redraw the laminate and
     // pad-connected track ends when the layout editor moves a header on the board.
     const padRadius = .85;
     const footprintKey = ([x,y]) => x.toFixed(3) + ',' + y.toFixed(3);
-    const pinOneLabels = new Map((spec.silk || []).filter(([s]) => s === '1').map(([,point]) => {
-      const owner = spec.connectors.find(c => Math.hypot(point[0]-c.pins[0][0],point[1]-c.pins[0][1]) < 3);
-      return [footprintKey(point),owner?.id];
-    }));
+    // Register the released Gerber legend to the mounted lower-left datum. A
+    // header's ref and pin-one mark follow its footprint when editing a layout.
+    const legends = spec.silk.map(([label, point]) => {
+      const owner = spec.connectors.find(c => label.toLowerCase() === c.id ||
+        (label === '1' && Math.hypot(point[0]-c.pins[0][0],point[1]-c.pins[0][1]) < 3));
+      return {point, owner:owner?.id};
+    });
+    const legendLines = lockboxLegendStrokes.map(line => {
+      const [a,b] = line.map(([x,y]) => [cx-width/2+x, cy-length/2+y]);
+      const distance = ({point}) => Math.hypot((a[0]+b[0])/2-point[0], (a[1]+b[1])/2-point[1]);
+      const label = legends.reduce((best,next) => distance(next) < distance(best) ? next : best);
+      return {owner:label.owner, a, b};
+    });
+    const drawnCaps = new Set();
     board.drawConnectors = (place = (_id,point) => point) => {
       const placed = new Map();
       const installedHoles = holes.slice();
@@ -98,10 +109,9 @@ function addLockboxPCB(parts, objects, spec) {
         }
       }
       board.vertices = []; board.faces = []; board.colors = [];
-      for (const [label, point] of spec.silk || []) {
-        const owner = label === '1' ? pinOneLabels.get(footprintKey(point)) : label.toLowerCase();
-        lettering(label, ...place(owner,point));
-      }
+      drawnCaps.clear();
+      for (const {owner,a,b} of legendLines)
+        stroke(place(owner,a), place(owner,b), top+.025, .15, silk);
       drawTraces(installedHoles,placed);
       pcbLaminate(board,spec.outline,bottom,top,installedHoles);
       return true;
@@ -109,39 +119,37 @@ function addLockboxPCB(parts, objects, spec) {
     board.drawConnectors();
     function drawTraces(holes, placed) {
       // The trace is visible through the solder mask, ending at each plated pad.
-      const traceColor = [.11, .38, .28];
       const pads = new Map(holes.filter(hole => hole.pad).map(hole => [footprintKey([hole.x,hole.y]), hole.pad]));
-      for (const [, layer, a, b, width] of spec.tracks || []) {
-        const [x0,y0] = placed.get(footprintKey(a)) || a, [x1,y1] = placed.get(footprintKey(b)) || b;
-        const length = Math.hypot(x1-x0, y1-y0);
-        const start = pads.get(footprintKey([x0,y0])) || 0, end = pads.get(footprintKey([x1,y1])) || 0;
-        if (length <= start + end) continue;
-        const dx = (x1-x0)/length, dy = (y1-y0)/length;
-        const halfWidth = layer === 'F.Cu' ? width/2 : -width/2;
-        const nx = -dy*halfWidth, ny = dx*halfWidth;
-        const ax = x0+dx*start, ay = y0+dy*start, bx = x1-dx*end, by = y1-dy*end;
-        const z = layer === 'F.Cu' ? top + .01 : bottom - .01;
-        pcbQuad(board, [ax+nx,ay+ny,z], [ax-nx,ay-ny,z], [bx-nx,by-ny,z], [bx+nx,by+ny,z], traceColor);
+      for (const [, layer, a, b, width] of spec.tracks) {
+        const from = placed.get(footprintKey(a)) || a, to = placed.get(footprintKey(b)) || b;
+        const front = layer === 'F.Cu';
+        stroke(from, to, front ? top+.012 : bottom-.012, front ? width : -width, maskedCopper,
+          pads.get(footprintKey(from)), pads.get(footprintKey(to)));
       }
     }
-    function lettering(text, x, y) {
-      const glyphs = {
-        '0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110',
-        '4':'101101111001001','5':'111100110001110','9':'111101111001110',A:'010101111101101',B:'110101110101110',
-        C:'011100100100011',D:'110101101101110',G:'011100101101011',
-        I:'111010010010111',J:'011001001101010',L:'100100100100111',O:'010101101101010',
-        P:'110101110100100',S:'011100010001110',U:'101101101101111',V:'101101101101010'
-      };
-      const size = .24;
-      x -= (4 * text.length - 1) * size / 2;
-      y += 1.5 * size;
-      const z = top + .025;
-      for (const ch of text) {
-        for (const [i, bit] of [...(glyphs[ch] || '')].entries()) if (bit === '1') {
-          const xx = x + (i % 3) * size, yy = y - Math.floor(i / 3) * size;
-          pcbQuad(board, [xx,yy,z], [xx+size,yy,z], [xx+size,yy+size,z], [xx,yy+size,z], silk);
-        }
-        x += 4 * size;
+    // Gerber lines use circular apertures. Round the joins once and stop at
+    // plated lands so that neither traces nor artwork fill drilled holes.
+    function stroke([x,y], [u,v], z, width, color, startPad = 0, endPad = 0) {
+      const distance = Math.hypot(u-x,v-y);
+      if (distance <= startPad+endPad) return;
+      const dx = (u-x)/distance, dy = (v-y)/distance;
+      const nx = -dy*width/2, ny = dx*width/2;
+      const ax = x+dx*startPad, ay = y+dy*startPad, bx = u-dx*endPad, by = v-dy*endPad;
+      pcbQuad(board,[ax+nx,ay+ny,z],[ax-nx,ay-ny,z],[bx-nx,by-ny,z],[bx+nx,by+ny,z],color);
+      if (!startPad) cap(x,y,z,width,color);
+      if (!endPad) cap(u,v,z,width,color);
+    }
+    function cap(x,y,z,width,color) {
+      const key = [x,y,z,width].join(',');
+      if (drawnCaps.has(key)) return;
+      drawnCaps.add(key);
+      const center = board.vertices.length, radius = Math.abs(width)/2, sides = 12;
+      board.vertices.push([x,y,z]);
+      for (let i=0; i<sides; i++) {
+        const angle = Math.sign(width)*i*2*Math.PI/sides;
+        board.vertices.push([x+radius*Math.cos(angle),y+radius*Math.sin(angle),z]);
+        board.faces.push([center, center+1+i, center+1+(i+1)%sides]);
+        board.colors.push(color);
       }
     }
   }

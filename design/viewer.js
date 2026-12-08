@@ -223,7 +223,7 @@ class ViewCube{
   const buttons=this.host.querySelectorAll('.cube-tools button');buttons[0].onclick=()=>{view.yaw-=Math.PI/2;view.fit();};buttons[1].onclick=()=>setCadView(view,cadDirection([1,-1,1]));buttons[2].onclick=()=>{view.yaw+=Math.PI/2;view.fit();};
   this.host.querySelectorAll('[data-direction]').forEach(button=>{button.onclick=()=>setCadView(view,CAD_VIEWS[button.dataset.direction].direction);});
   let drag=null,moved=false,face=null;this.svg.onpointerdown=e=>{face=e.target.closest('[data-view]')?.getAttribute('data-view');drag=[e.clientX,e.clientY];moved=false;this.svg.setPointerCapture(e.pointerId);};
-  this.svg.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(Math.abs(dx)+Math.abs(dy)>2)moved=true;orbitCadView(view,dx,dy,.012);drag=[e.clientX,e.clientY];view.fit(false);};
+  this.svg.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(Math.abs(dx)+Math.abs(dy)>2)moved=true;orbitCadView(view,dx,dy,.012);drag=[e.clientX,e.clientY];view.queueCameraFrame();};
   this.svg.onpointerup=e=>{drag=null;if(!moved&&CAD_VIEWS[face])setCadView(view,CAD_VIEWS[face].direction);if(moved){this.blockClick=true;setTimeout(()=>this.blockClick=false,0);}};this.svg.onpointercancel=()=>{drag=null;};
  }
  update(){
@@ -277,10 +277,127 @@ class ElectronicsLabels{
  }
 }
 
+function cadProgram(gl, vertexSource) {
+ const compile=(type,source)=>{
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  return shader;
+ };
+ const program=gl.createProgram();
+ gl.attachShader(program,compile(gl.VERTEX_SHADER,vertexSource));
+ gl.attachShader(program,compile(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 col;uniform float opacity;void main(){gl_FragColor=vec4(col,opacity);}'));
+ gl.bindAttribLocation(program,0,'position');gl.bindAttribLocation(program,1,'color');
+ gl.bindAttribLocation(program,2,'normal');
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ return program;
+}
+
+// Keep assembled positions, pigments and flat facet normals in GPU memory
+// while the camera moves. The light matches litFaceColor() for the Pico drawer.
+class OpaqueDrawerBuffer {
+ constructor(gl) {
+  this.program=cadProgram(gl,`
+   attribute vec3 position, color, normal;
+   uniform mat3 rotation;
+   uniform vec3 center, clipScale;
+   varying vec3 col;
+   void main() {
+    gl_Position=vec4((rotation*position-center)*clipScale,1.);
+    col=color;
+    if(dot(normal,normal)>0.) {
+     vec3 n=normalize(rotation*normal);
+     float diffuse=.52+.48*abs(dot(n,vec3(.3,.4,.85)));
+     if(n.z<0.) n=-n;
+     float key=max(0.,dot(n,vec3(-.66,.61,.44)));
+     float fill=max(0.,dot(n,vec3(.76,-.24,.60)));
+     float sheen=pow(max(0.,dot(n,vec3(-.39,.36,.85))),10.);
+     float reflection=.035+.19*key+.04*fill+.17*sheen;
+     vec3 studio=color*(.72+.34*key+.17*fill)+(1.-color)*reflection;
+     col=mix(color*diffuse,studio,clamp((.5-max(color.r,max(color.g,color.b)))*4.,0.,1.));
+    }
+   }`);
+  this.rotation=gl.getUniformLocation(this.program,'rotation');
+  this.center=gl.getUniformLocation(this.program,'center');
+  this.scale=gl.getUniformLocation(this.program,'clipScale');
+  gl.useProgram(this.program);
+  gl.uniform1f(gl.getUniformLocation(this.program,'opacity'),1);
+  this.buffer=gl.createBuffer();
+ }
+ upload(view, parts) {
+  const gl=view.gl;
+  this.vertexCount=3*parts.reduce((sum,p)=>sum+p.faces.length,0);
+  const data=new Float32Array(this.vertexCount*9);
+  this.pickParts=[];
+  let at=0;
+  for(const part of parts) {
+   const points=part.vertices.map(vertex=>view.point(vertex,part));
+   if(view.buttonControls) {
+    const bounds=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+    for(const point of points)for(let k=0;k<3;k++){
+     bounds[k]=Math.min(bounds[k],point[k]);bounds[k+3]=Math.max(bounds[k+3],point[k]);
+    }
+    this.pickParts.push({part,points,corners:fitVertices({bounds})});
+   }
+   for(let i=0;i<part.faces.length;i++){
+    const [ia,ib,ic]=part.faces[i], a=points[ia], b=points[ib], c=points[ic];
+    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+    const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    const normal=isEmissiveFace(part,i)?[0,0,0]:[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];
+    for(const p of [a,b,c]) {
+     data.set(p,at);data.set(part.colors[i],at+3);data.set(normal,at+6);at+=9;
+    }
+   }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+ }
+ draw(view,w,h) {
+  const gl=view.gl, scale=view.baseScale*view.zoom;
+  gl.useProgram(this.program);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
+  gl.enableVertexAttribArray(2);
+  for(let i=0;i<3;i++)gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);
+  const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),ct=Math.cos(view.tilt),st=Math.sin(view.tilt);
+  gl.uniformMatrix3fv(this.rotation,false,[cy,sy*st,-sy*ct,-sy,cy*st,-cy*ct,0,ct,st]);
+  gl.uniform3fv(this.center,view.center);gl.uniform3f(this.scale,scale*2/w,scale*2/h,-1/1200);
+  gl.drawArrays(gl.TRIANGLES,0,this.vertexCount);
+  gl.disableVertexAttribArray(2);view.bindProjectedBuffer();
+  for(const item of this.pickParts) {
+   view.cachePickMesh(item.part,item.corners.map(v=>view.project(v)),item.points);
+  }
+ }
+}
+
 class ModelView{
- constructor(id,kind,tag){this.canvas=$(id);this.kind=kind;this.tag=$(tag);this.yaw=-.45;this.tilt=.85;this.zoom=1;this.center=[0,0];this.depth=0;this.baseScale=1;this.drag=null;this.gl=kind==='print'?null:this.canvas.getContext('webgl',{antialias:true});
- const gl=this.gl;if(gl){const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,'attribute vec3 position;attribute vec3 color;varying vec3 col;void main(){gl_Position=vec4(position,1.0);col=color;}'));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 col;uniform float opacity;void main(){gl_FragColor=vec4(col,opacity);}'));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);this.opacityUniform=gl.getUniformLocation(prog,'opacity');gl.uniform1f(this.opacityUniform,1);this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);for(const[n,o]of[['position',0],['color',12]]){let a=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,o);}gl.enable(gl.DEPTH_TEST);}
- const c=this.canvas;this.bindModelPointer();c.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.3,Math.min(6,this.zoom*Math.exp(-e.deltaY*.001)));this.draw();},{passive:false});new ResizeObserver(()=>this.fit(false)).observe(c);if(c.parentElement && kind!=='print'){this.navigation=new ViewCube(this);this.labels=new ElectronicsLabels(this);}
+ constructor(id,kind,tag,options){this.canvas=$(id);this.kind=kind;this.tag=$(tag);this.yaw=-.45;this.tilt=.85;this.zoom=1;this.center=[0,0];this.depth=0;this.baseScale=1;this.drag=null;this.gl=kind==='print'&&!options?.webgl?null:this.canvas.getContext('webgl',{antialias:true});
+ const gl=this.gl;if(gl){
+  this.projectedProgram=cadProgram(gl,'attribute vec3 position;attribute vec3 color;varying vec3 col;void main(){gl_Position=vec4(position,1.0);col=color;}');
+  this.buffer=gl.createBuffer();gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);this.bindProjectedBuffer();
+  this.opacityUniform=gl.getUniformLocation(this.projectedProgram,'opacity');gl.uniform1f(this.opacityUniform,1);gl.enable(gl.DEPTH_TEST);
+ }
+ const c=this.canvas;this.bindModelPointer();c.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.3,Math.min(6,this.zoom*Math.exp(-e.deltaY*.001)));this.queueCameraFrame(false);},{passive:false});new ResizeObserver(()=>this.fit(false)).observe(c);if(c.parentElement && kind!=='print'){this.navigation=new ViewCube(this);this.labels=new ElectronicsLabels(this);}
+ }
+ bindProjectedBuffer(){
+  const gl=this.gl;
+  gl.useProgram(this.projectedProgram);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
+  gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
+ }
+ queueCameraFrame(refit=true){
+  this.refitCamera ||= refit;
+  if(this.pendingFit)return;
+  this.pendingFit=true;
+  requestAnimationFrame(()=>{
+   this.pendingFit=false;
+   const refit=this.refitCamera;
+   this.refitCamera=false;
+   this.cameraOnly=true;
+   try {if(refit)this.fit(false);else this.draw();}
+   finally {this.cameraOnly=false;}
+   if(this.drewMotionMesh){
+    clearTimeout(this.detailTimeout);
+    this.detailTimeout=setTimeout(()=>{if(this.drewMotionMesh)this.draw();},100);
+   }
+  });
  }
  bindModelPointer(){
   const c=this.canvas;
@@ -318,19 +435,19 @@ class ModelView{
    }
    orbitCadView(this,e.clientX-gesture.x,e.clientY-gesture.y,.008);
    gesture.x=e.clientX;gesture.y=e.clientY;
-   if(!this.pendingFit){this.pendingFit=true;requestAnimationFrame(()=>{this.pendingFit=false;this.fit(false);});}
+   this.queueCameraFrame();
   };
   c.onpointerup=e=>finish(e,true);
   c.onpointercancel=c.onlostpointercapture=e=>finish(e,false);
   c.onpointerleave=()=>{if(this.buttonControls)c.style.cursor='';};
  }
- cachePickMesh(part,points){
+ cachePickMesh(part,points,worldPoints){
   if(!this.buttonControls || !points.length)return;
   let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
   for(const [x,y] of points){
    left=Math.min(left,x);right=Math.max(right,x);bottom=Math.min(bottom,y);top=Math.max(top,y);
   }
-  this.pickMeshes.push({part,points,left,right,bottom,top});
+  this.pickMeshes.push({part,points:worldPoints?null:points,worldPoints,left,right,bottom,top});
  }
  pickButton(clientX,clientY){
   if(!this.buttonControls || !this.pickMeshes?.length)return null;
@@ -341,7 +458,8 @@ class ModelView{
   const candidates=this.pickMeshes.filter(m=>x>=m.left && x<=m.right && y>=m.bottom && y<=m.top);
   if(!candidates.some(m=>this.buttonControls.idFor(m.part)!=null))return null;
   let nearest=-Infinity,button=null;
-  for(const {part,points} of candidates){
+  for(const mesh of candidates){
+   const {part}=mesh,points=mesh.points??=mesh.worldPoints.map(v=>this.project(v));
    for(let index=0;index<part.faces.length;index++){
     const [i,j,k]=part.faces[index],a=points[i],b=points[j],d=points[k];
     const bx=b[0]-a[0],by=b[1]-a[1],dx=d[0]-a[0],dy=d[1]-a[1],area=bx*dy-by*dx;
@@ -365,7 +483,19 @@ class ModelView{
   return this.kind==='electronics'&&CFG.orientationRevision==='InwardFaces-v1'?[-q[0],q[1],-q[2]]:q;
  }
  project(v){let[x,y,z]=v,a=x*Math.cos(this.yaw)-y*Math.sin(this.yaw),b=x*Math.sin(this.yaw)+y*Math.cos(this.yaw);return[a,b*Math.sin(this.tilt)+z*Math.cos(this.tilt),-b*Math.cos(this.tilt)+z*Math.sin(this.tilt)];}
- fit(resetZoom=true){if(resetZoom)this.zoom=1;const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];const poses=this.kind==='full'&&!this.closedFraming?[0,45,90,135,180]:[0];for(const a of poses)for(const s of [0,STROKE])for(const p of this.visible())for(const v of fitVertices(p)){const q=this.project(this.point(v,p,a,s));for(let i=0;i<3;i++){min[i]=Math.min(min[i],q[i]);max[i]=Math.max(max[i],q[i]);}}this.center=min.map((v,i)=>(v+max[i])/2);this.baseScale=.78*Math.min(this.canvas.clientWidth/Math.max(1,max[0]-min[0]),this.canvas.clientHeight/Math.max(1,max[1]-min[1]));this.draw();}
+ fit(resetZoom=true){
+  if(resetZoom)this.zoom=1;
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  const poses=this.kind==='full'&&!this.closedFraming?[0,45,90,135,180]:[0];
+  const parts=this.framingParts || this.visible();
+  for(const a of poses)for(const s of [0,STROKE])for(const p of parts)for(const v of fitVertices(p)){
+   const q=this.project(this.point(v,p,a,s));
+   for(let i=0;i<3;i++){min[i]=Math.min(min[i],q[i]);max[i]=Math.max(max[i],q[i]);}
+  }
+  this.center=min.map((v,i)=>(v+max[i])/2);
+  this.baseScale=.78*Math.min(this.canvas.clientWidth/Math.max(1,max[0]-min[0]),this.canvas.clientHeight/Math.max(1,max[1]-min[1]));
+  this.draw();
+ }
  reset(){if(portraitLayout&&['window','board','full'].includes(this.kind)){this.yaw=-.10;this.tilt=1.34;this.fit();return;}this.yaw=['lock','gears'].includes(this.kind)?-.35:-.45;this.tilt=['lock','gears'].includes(this.kind)?1.05:.85;this.fit();}
  draw(){this.pickMeshes=[];this.navigation?.update();this.labels?.update();this.tag.textContent=!this.gl?'Static preview · WebGL unavailable':this.kind==='window'?'Lid exterior · Clear window':this.kind==='board'?'Perfboard · Component side':this.studyParts?(this.studyTitle||'Slider15 · FIT0302 / e-Paper'):this.kind==='full'?(shellTransparent?'FULL PRODUCT · TRANSPARENT SHELL':'Complete case · Outline indicates the selected part'):this.kind==='gears'?(SLIDER?'ECCENTRIC CAM · '+LOCK_TRAVEL+' mm SLIDER':'27:1 · THREE-STAGE GEAR DRIVE'):this.kind==='lock'?'LOCK · OPEN SURFACE VIEW':this.kind==='electronics'?'PCB · MOTOR · WIRING ALLOCATIONS':(selected.parts?selected.title+' · '+selected.parts.length+' parts':selected.id+' · '+selected.name);if(!this.gl){
   const poster=portraitLayout&&(this.kind==='board'?'board':['window','full'].includes(this.kind)?'window':'');
@@ -378,7 +508,23 @@ class ModelView{
  }
  if(this.canvas.dataset?.poster)delete this.canvas.dataset.poster;
  const gl=this.gl,c=this.canvas,w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||!h)return;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}gl.viewport(0,0,c.width,c.height);gl.clearColor(.902,.922,.886,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const verts=[],translucent=[],selectionEdges=[],scale=this.baseScale*this.zoom;gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(this.opacityUniform,1);
- for(const part of this.visible()){const customOpacity=CFG.layoutRevision==='InvertedPerf29'&&part.name==='ClearWindow' ? .22 : this.studyParts && part.name==='DisplayInnerLens' ? .22 : this.studyParts && part.name==='DisplayRoofSection' ? .20 : this.partOpacity?.(part);const transparent=customOpacity!==undefined?customOpacity<.999:(shellTransparent&&part.name==='ElectronicsCarrier')||this.transparentPart?.(part)||(this.kind==='full'&&((shellTransparent&&shellNames.has(part.name))||part.name==='ClearWindow'));const p=part.vertices.map(v=>this.project(this.point(v,part)));if(customOpacity!==0)this.cachePickMesh(part,p);let rgb=part.kind==='phone'?[.16,.22,.2]:part.kind==='bolt'?[.95,.52,.12]:part.group==='FrontCover'?[.67,.72,.62]:part.group==='HingeBridge'?[.35,.52,.57]:[.40,.56,.47];if(part.kind==='display')rgb=[.26,.44,.34];if(['cam','rotor'].includes(part.motionRole))rgb=[.25,.6,.75];if(part.motionRole==='gear_a')rgb=[.87,.65,.24];if(part.motionRole==='gear_b')rgb=[.68,.42,.2];if(part.motionRole==='motor')rgb=[.73,.44,.25];if(part.motionRole==='bolt')rgb=[.95,.52,.12];if(part.name.includes('Reference')&&part.name.startsWith('Lock'))rgb=[.5,.43,.64];if(part.name==='ElectronicsPCB')rgb=[.1,.55,.3];if(part.name.includes('WirePlus'))rgb=[.85,.13,.1];if(part.name.includes('WireMinus'))rgb=[.13,.16,.19];if(part.name==='ElectronicsBatteryReference')rgb=[.3,.42,.62];if(part.name.startsWith('Electronics')&&part.name.includes('Connector'))rgb=[.85,.85,.75];if(['ElectronicsMCU','ElectronicsMotorDriver','ElectronicsPower'].includes(part.name))rgb=[.16,.18,.2];
+ let remaining=this.visible(), retainedTriangles=0;
+ if(this.retainOpaqueGeometry){
+  const solid=[], overlay=[];
+  for(const part of remaining){
+   const outlined=this.kind==='full' && (part===selected || selected.parts?.includes(part));
+   if(!outlined && this.partOpacity(part)===1 && part.colors?.length===part.faces.length)solid.push(part);
+   else overlay.push(part);
+  }
+  if(solid.length){
+   const batch=this.opaqueDrawerBuffer ||= new OpaqueDrawerBuffer(gl);
+   if(!this.cameraOnly || !batch.vertexCount)batch.upload(this,solid);
+   batch.draw(this,w,h);
+   retainedTriangles=batch.vertexCount/3;
+  }else if(this.opaqueDrawerBuffer)this.opaqueDrawerBuffer.vertexCount=0;
+  remaining=overlay;
+ }
+ for(const part of remaining){const customOpacity=CFG.layoutRevision==='InvertedPerf29'&&part.name==='ClearWindow' ? .22 : this.studyParts && part.name==='DisplayInnerLens' ? .22 : this.studyParts && part.name==='DisplayRoofSection' ? .20 : this.partOpacity?.(part);const transparent=customOpacity!==undefined?customOpacity<.999:(shellTransparent&&part.name==='ElectronicsCarrier')||this.transparentPart?.(part)||(this.kind==='full'&&((shellTransparent&&shellNames.has(part.name))||part.name==='ClearWindow'));const p=part.vertices.map(v=>this.project(this.point(v,part)));if(customOpacity!==0)this.cachePickMesh(part,p);let rgb=part.kind==='phone'?[.16,.22,.2]:part.kind==='bolt'?[.95,.52,.12]:part.group==='FrontCover'?[.67,.72,.62]:part.group==='HingeBridge'?[.35,.52,.57]:[.40,.56,.47];if(part.kind==='display')rgb=[.26,.44,.34];if(['cam','rotor'].includes(part.motionRole))rgb=[.25,.6,.75];if(part.motionRole==='gear_a')rgb=[.87,.65,.24];if(part.motionRole==='gear_b')rgb=[.68,.42,.2];if(part.motionRole==='motor')rgb=[.73,.44,.25];if(part.motionRole==='bolt')rgb=[.95,.52,.12];if(part.name.includes('Reference')&&part.name.startsWith('Lock'))rgb=[.5,.43,.64];if(part.name==='ElectronicsPCB')rgb=[.1,.55,.3];if(part.name.includes('WirePlus'))rgb=[.85,.13,.1];if(part.name.includes('WireMinus'))rgb=[.13,.16,.19];if(part.name==='ElectronicsBatteryReference')rgb=[.3,.42,.62];if(part.name.startsWith('Electronics')&&part.name.includes('Connector'))rgb=[.85,.85,.75];if(['ElectronicsMCU','ElectronicsMotorDriver','ElectronicsPower'].includes(part.name))rgb=[.16,.18,.2];
  for (const [faceIndex, face] of part.faces.entries()) {
   if (part.colors?.[faceIndex]) rgb = part.colors[faceIndex];
   if (this.kind === 'lock' && ['LockHousing','LockKeeper'].includes(part.name) &&
@@ -408,8 +554,10 @@ class ModelView{
   else for(const e of hg.edges){const silhouette=e.faces.length===2&&facing[e.faces[0]]*facing[e.faces[1]]<0;if((hg.style.type!=='wire'&&e.sharp)||silhouette||e.faces.length===1)selectionEdges.push([p[e.a],p[e.b],hg.style]);}
  }
  }
- gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
- this.lastDraw={opaqueTriangles:verts.length/18,transparentTriangles:translucent.length};
+ if(verts.length){
+  gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
+ }
+ this.lastDraw={opaqueTriangles:retainedTriangles+verts.length/18,transparentTriangles:translucent.length};
  if(translucent.length){
    translucent.sort((a,b)=>a.depth-b.depth);const glass=new Float32Array(translucent.length*18);translucent.forEach((t,i)=>glass.set(t.data,i*18));
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(this.opacityUniform,this.previewOpacity??shellOpacity);
@@ -623,7 +771,7 @@ async function showFitStudy(mode){
  if(!fitLoad){
   fitLoad=new Promise((resolve,reject)=>{
    const tag=document.createElement('script');
-   tag.src='versions/slider15-fit0302.js?v=92f05c7d97ea';
+   tag.src='versions/slider15-fit0302.js?v=b64a59151d82';
    tag.onload=resolve;
    tag.onerror=()=>{tag.remove();reject(new Error('Fit-study data failed to load. Try again. '));};
    document.body.appendChild(tag);
@@ -666,6 +814,28 @@ if(SLIDER && CFG.layoutRevision!=='InvertedPerf29' && $('lockview').parentElemen
  });
 }
 
+// The imported switch has many more facets than Canvas can paint within one
+// frame. During a software orbit, weld nearby vertices and skip collapsed
+// triangles. Keep the original facet indices for the switch finishes.
+const switchOrbitMeshes=new WeakMap();
+function switchOrbitFaces(part){
+ let mesh=switchOrbitMeshes.get(part);
+ if(mesh?.vertices===part.vertices && mesh.faces===part.faces)return mesh.facets;
+ const cells=new Map();
+ const indices=part.vertices.map((point,index)=>{
+  const key=point.map(x=>Math.round(x/.08)).join(',');
+  if(!cells.has(key))cells.set(key,index);
+  return cells.get(key);
+ });
+ const facets=[];
+ part.faces.forEach(([a,b,c],index)=>{
+  const i=indices[a],j=indices[b],k=indices[c];
+  if(i!==j && i!==k && j!==k)facets.push([i,j,k,index]);
+ });
+ switchOrbitMeshes.set(part,{vertices:part.vertices,faces:part.faces,facets});
+ return facets;
+}
+
 // Both starter-kit scenes also support software rendering.
 class KitModelView extends ModelView {
     partOpacity(){return 1;}
@@ -676,15 +846,23 @@ class KitModelView extends ModelView {
       if(!ctx||!w||!h)return;
       this.navigation?.update();
       const ratio=Math.min(devicePixelRatio||1,2);
-      c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);ctx.scale(ratio,ratio);
+      if(c.width!==Math.round(w*ratio)||c.height!==Math.round(h*ratio)){
+        c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);
+      }
+      ctx.setTransform(ratio,0,0,ratio,0,0);ctx.globalAlpha=1;
       ctx.fillStyle='#e6ebe2';ctx.fillRect(0,0,w,h);
       this.pickMeshes=[];
+      this.drewMotionMesh=false;
       const scale=this.baseScale*this.zoom,faces=[];
       for(const part of this.visible()){
         const opacity=this.partOpacity(part);
         const points=part.vertices.map(v=>this.project(this.point(v,part)));
         if(opacity!==0)this.cachePickMesh(part,points);
-        part.faces.forEach(([i,j,k],idx)=>{
+        const simplify=this.cameraOnly && this.retainOpaqueGeometry && /^(button-[1-4]|Cap[1-4])$/.test(part.id) && part.faces.length>2000;
+        const facets=simplify?switchOrbitFaces(part):part.faces;
+        this.drewMotionMesh ||= simplify;
+        facets.forEach((face,faceIndex)=>{
+          const [i,j,k,idx=faceIndex]=face;
           const a=points[i],b=points[j],d=points[k];
           const u=b.map((n,l)=>n-a[l]),v=d.map((n,l)=>n-a[l]);
           const normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];

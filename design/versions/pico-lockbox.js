@@ -289,6 +289,10 @@ window.PRODUCT_DATA = (() => {
   const overCaps = pcb && dimension(Math.max(...parts.filter(part=>/^Cap[1-4]$/.test(part.id))
     .map(part=>part.bounds[5])) - shellBounds[2]);
   const fitChecks = pcb ? [
+    {id:'Mainboard-Fit-Check', label:'Plastic PCB fit template', orientation:'Flat on the bed at 100% scale',
+      description:'Optional full-size gauge for checking the mainboard mounts and component spacing before fabricating the PCB.',
+      materialProject:true, boardFile:'Pico-Drawer-Mainboard.kicad_pcb',
+      check:'Check the 146.5 × 30 × 1.6 mm board against the four M2.5 mounts. Place the Pico headers in the two 20-pin rows, fit B1–B4 in their lead and locating holes, and try the J1 and J2 headers. Use the KiCad board file to fabricate the electrical PCB.'},
     {id:'LCD-Fit-Frame', label:'LCD1602 mounting frame', orientation:'Roof face down',
       check:'Seat the bezel in the window and align all four M2.5 mounts. Connect the leads. Lay a rigid, flat, nonconductive sheet across all four height posts. The backpack and plug should clear the sheet.'},
     {id:'SG90-Fit-Cradle', label:'SG90 mounting cradle', orientation:'Roof face down',

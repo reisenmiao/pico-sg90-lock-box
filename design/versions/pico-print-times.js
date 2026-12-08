@@ -27,6 +27,13 @@ const picoPrintTimes = {
       "seconds": 3185,
       "grams": 16.08
     },
+    "Mainboard-Fit-Check": {
+      "parts": [
+        "Mainboard-Fit-Check"
+      ],
+      "seconds": 1503,
+      "grams": 8.38
+    },
     "Rail-Housing": {
       "parts": [
         "Rail-Housing",
@@ -55,15 +62,15 @@ const picoPrintTimes = {
         "B2-Increase",
         "B3-Decrease"
       ],
-      "seconds": 714,
-      "grams": 3.08
+      "seconds": 747,
+      "grams": 3.16
     },
     "B4-Start": {
       "parts": [
         "B4-Start"
       ],
-      "seconds": 447,
-      "grams": 1.05
+      "seconds": 452,
+      "grams": 1.08
     },
     "USB-and-POWER": {
       "parts": [
@@ -97,18 +104,23 @@ const picoPrintTimes = {
     "Pico-USB-Fit-Jig": 1005,
     "SG90-Fit-Cradle": 1084,
     "Switch-Fit-Jig": 815,
+    "Mainboard-Fit-Check": 1503,
     "Rail-Housing": 10897,
     "Badge-Blank": 41,
     "Phone-Drawer": 7128,
     "Cable-Outlet-Insert": 433,
-    "B1-Unit": 443,
-    "B2-Increase": 441,
-    "B3-Decrease": 440,
-    "B4-Start": 447,
+    "B1-Unit": 451,
+    "B2-Increase": 449,
+    "B3-Decrease": 448,
+    "B4-Start": 452,
     "Badge-USB": 68,
     "Badge-POWER": 72,
     "Badge-LOCK": 67,
     "Badge-Dial": 97
+  },
+  "gripPlate": {
+    "seconds": 480,
+    "grams": 1.05
   }
 };
 const picoPlaPrintTimes = {
@@ -139,6 +151,13 @@ const picoPlaPrintTimes = {
       "seconds": 2869,
       "grams": 15.7
     },
+    "Mainboard-Fit-Check": {
+      "parts": [
+        "Mainboard-Fit-Check"
+      ],
+      "seconds": 1321,
+      "grams": 8.18
+    },
     "Rail-Housing": {
       "parts": [
         "Rail-Housing",
@@ -167,15 +186,15 @@ const picoPlaPrintTimes = {
         "B2-Increase",
         "B3-Decrease"
       ],
-      "seconds": 634,
-      "grams": 3.01
+      "seconds": 657,
+      "grams": 3.09
     },
     "B4-Start": {
       "parts": [
         "B4-Start"
       ],
-      "seconds": 423,
-      "grams": 1.03
+      "seconds": 427,
+      "grams": 1.05
     },
     "USB-and-POWER": {
       "parts": [
@@ -209,17 +228,22 @@ const picoPlaPrintTimes = {
     "Pico-USB-Fit-Jig": 929,
     "SG90-Fit-Cradle": 1031,
     "Switch-Fit-Jig": 765,
-    "Rail-Housing": 10323,
+    "Mainboard-Fit-Check": 1321,
+    "Rail-Housing": 10324,
     "Badge-Blank": 41,
     "Phone-Drawer": 6579,
     "Cable-Outlet-Insert": 403,
-    "B1-Unit": 419,
-    "B2-Increase": 417,
-    "B3-Decrease": 417,
-    "B4-Start": 423,
+    "B1-Unit": 425,
+    "B2-Increase": 424,
+    "B3-Decrease": 422,
+    "B4-Start": 427,
     "Badge-USB": 65,
     "Badge-POWER": 68,
     "Badge-LOCK": 64,
     "Badge-Dial": 95
+  },
+  "gripPlate": {
+    "seconds": 409,
+    "grams": 1.02
   }
 };

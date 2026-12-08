@@ -362,6 +362,8 @@
   $('detailTitle').after(detailTools);
   detailTools.append($('partReset'));
   const hatControl = make('label'), showHat = make('input');
+  const inspectPeg = make('button', 'Inspect center peg');
+  inspectPeg.setAttribute('aria-haspopup', 'dialog');
   if (boardIds.length) {
     hatControl.hidden = true;
     showHat.type = 'checkbox';
@@ -380,6 +382,7 @@
   class SceneView extends KitModelView {
     constructor(id, kind, tag) {
       super(id, kind, tag);
+      this.retainOpaqueGeometry = PRODUCT_DATA.config.version === 'pico-lockbox-pcb';
       // The full WebGL view already draws CAD selection edges for every selected part.
       if (lockbox && (kind !== 'full' || !this.gl)) {
         const ns = 'http://www.w3.org/2000/svg';
@@ -1011,7 +1014,7 @@
   const modelMode = $('modelViewMode'), inspectorMode = $('partsInspectorMode');
   const mainMode = make('button', 'Main View');
   const editMode = make('button', 'Assembly Layout');
-  const printMode = make('button', '3D Print List');
+  const printMode = make('button', 'Print List');
   const surfaceMode = make('button', 'Surface Design'), surfacePanel = make('section');
   let modelCamera;
   const printList = make('section');
@@ -1129,6 +1132,15 @@
     frame = 0,
     layoutItem = null;
   const meshes = new Map(PARTS.map((p) => [p.id, p]));
+  // Header edits replace the carrier's mesh arrays. Capture the issued copper
+  // and its board-mounted components before drawing any saved layout offsets.
+  const releasedCarrier = meshes.has('carrier') ? {...meshes.get('carrier')} : null;
+  const fabricationBoard = releasedCarrier && {
+    bare: [releasedCarrier],
+    assembled: [releasedCarrier, ...scene.objects
+      .filter(object => object.parent === 'carrier')
+      .flatMap(object => object.partIds.map(id => meshes.get(id)))]
+  };
   function drawHeaderPads() {
     const board = meshes.get('carrier');
     const drawn = board.drawConnectors((id,point) => {
@@ -1153,7 +1165,7 @@
     for (const node of nodes.values()) updateTransform(node);
   }
   let refreshButtonWindow = () => {};
-  let showPrintPreviews;
+  let showPrintPreviews, gripPreviewButton, boardPreviewButton;
   if (lockbox) {
     const lidNode = nodes.get('LiftOffLid'), lid = meshes.get('LiftOffLid');
     const frameMesh = {vertices: lid.vertices, faces: lid.faces};
@@ -1195,217 +1207,50 @@
     const printProfiles = PRODUCT_DATA.config.version === 'pico-lockbox-pcb'
       ? {PLA: picoPlaPrintTimes, PETG: picoPrintTimes} : null;
     const timeCards = new Map();
-    let refreshPrintMaterial;
+    const catalogPreviews = createPrintCatalogPreview(make, setViewLink, new URL(document.currentScript.src).search);
+    const grid = make('div');
+    let refreshPrintMaterial, instructions = printList;
     function printDuration(seconds) {
       if (seconds < 60) return seconds + ' s';
       if (seconds < 120 && seconds % 60) return '1 min ' + (seconds % 60) + ' s';
       const minutes = Math.round(seconds / 60);
       if (minutes < 60) return minutes + ' min';
-      const hours = Math.floor(minutes / 60) + ' h';
-      return minutes % 60 ? hours + ' ' + (minutes % 60) + ' min' : hours;
+      const hours = Math.floor(minutes / 60);
+      return minutes % 60 ? hours + ' h ' + (minutes % 60) + ' min' : hours + ' h';
     }
     if (printProfiles) {
-      const materialKey = 'phone-lock.pico-drawer.indx-8t.filament';
-      let material = read(materialKey) === 'PETG' ? 'PETG' : 'PLA';
-      const materials = make('fieldset');
-      materials.className = 'latch-choices print-material';
-      materials.append(make('legend', 'Prusa CORE One+ (Gen. 2) INDX 8T · Filament'));
-      for (const name of Object.keys(printProfiles)) {
-        const label = make('label'), radio = make('input');
-        radio.type = 'radio';
-        radio.name = 'pico-print-material';
-        radio.value = name;
-        radio.checked = name === material;
-        radio.onchange = () => {
-          material = name;
-          try { localStorage.setItem(materialKey, JSON.stringify(name)); } catch {}
-          refreshPrintMaterial();
-        };
-        label.append(radio, name);
-        materials.append(label);
-      }
-      printList.append(materials);
-      const sample = make('section'), sampleBody = make('div');
-      const sampleTitle = make('h2', 'Print first · Drawer latch test');
-      sampleTitle.id = 'latch-sample-title';
-      sample.className = 'latch-sample';
-      sample.setAttribute('aria-labelledby', sampleTitle.id);
-      const sampleImage = make('img');
-      const tests = [
-        {
-          name: 'Mini', project: 'Latch-Feel-Test',
-          mesh: 'Latch-Sample', housingLabel: 'Spring carrier STL',
-          image: 'pico-latch-feel-test.png', alt: 'The slider fits over a short guide beside the exposed spring. The ribbed thumb tab stays outside.',
-          description: 'Try the click and pull-out feel with just a spring carrier and a thumb slider.',
-          handling: 'Hold the flat pad. Feed the open groove onto the guide with the ramp facing the spring and the ribbed tab toward you.'
-        },
-        {
-          name: 'Guided', project: 'Latch-Guided-Test',
-          mesh: 'Latch-Guided', housingLabel: 'Guide housing STL',
-          image: 'pico-latch-guided-test.png', alt: 'The larger guide housing and its matching slider with a perforated pull tab.',
-          description: 'Try the same catch in a larger housing to feel how the drawer slides on the guides.',
-          handling: 'Hold the housing. Start the raised ramp end between the guide rails with the perforated pull tab toward you.'
-        }
-      ];
-      const choices = make('fieldset');
-      choices.className = 'latch-choices';
-      choices.append(make('legend', 'Choose a test print'));
-      const description = make('p'), handling = make('li'), estimate = make('p');
-      estimate.className = 'latch-estimate';
-      estimate.setAttribute('aria-live', 'polite');
-      const sampleSteps = make('ol'), sampleLinks = make('div');
-      sampleSteps.append(handling, make('li', 'Push to the stop and feel for the click. Pull the tab straight back to test the release.'));
-      sampleLinks.className = 'latch-sample-links';
-      let activeTest = tests[0];
-      function selectTest(test) {
-        activeTest = test;
-        const plate = printProfiles[material].plates[test.project];
-        sampleImage.src = 'assets/products/' + test.image;
-        sampleImage.alt = test.alt;
-        description.textContent = test.description;
-        estimate.textContent = 'Both pieces · ' + printDuration(plate.seconds) + ' · ' + plate.grams.toFixed(2) + ' g ' + material;
-        handling.textContent = test.handling;
-        sampleLinks.replaceChildren();
-        for (const [label, file] of [
-          ['Download ' + material + ' ' + test.name.toLowerCase() + ' test (3MF)', test.project + '-INDX-8T-' + material + '.3mf'],
-          [test.housingLabel, test.mesh + '-Housing.stl'],
-          ['Slider STL', test.mesh + '-Slider.stl']
-        ]) {
-          const link = make('a', label);
-          link.href = cadDirectory + 'fit-check/' + file;
-          link.download = file;
-          sampleLinks.append(link);
-        }
-      }
-      const testLabels = new Map();
-      for (const test of tests) {
-        const label = make('label'), radio = make('input');
-        radio.type = 'radio';
-        radio.name = 'pico-latch-test';
-        radio.value = test.name.toLowerCase();
-        radio.checked = test === tests[0];
-        radio.onchange = () => selectTest(test);
-        const text = make('span');
-        testLabels.set(test, text);
-        label.append(radio, text);
-        choices.append(label);
-      }
-      const mechanism = make('section'), diagram = make('details'), drawing = make('img');
-      mechanism.className = 'latch-mechanism';
-      drawing.src = 'assets/products/pico-latch-click.svg';
-      drawing.alt = 'Three stages of closing: the ramp approaches the rounded spring tip, pushes it sideways at the crest, then clears the tip at the stop.';
-      const cutaway = make('a', 'Open the full drawer cutaway');
-      cutaway.href = '../output/render/pico-drawer-snap-latch.png';
-      const printDetail = make('a', 'See the marked tip on the mini carrier');
-      printDetail.href = 'assets/products/pico-fixed-spring-tip.png';
-      diagram.append(make('summary', 'See the three latch positions'), drawing, cutaway);
-      mechanism.append(make('h3', 'Why it clicks'), springTipButton(),
-        make('p', 'In the last 4 mm of travel, the slider’s ramp pushes the rounded tip of the fixed spring about 0.6 mm sideways. As the crest passes, the spring snaps back behind it. That’s the click you feel. Pulling the tab makes the tip ride back over the slope and releases the slider.'),
-        make('p', 'On the full drawer, the tapered fin enters a matching socket to align the drawer. The two marks meet at the seam when the drawer is fully seated.'), printDetail, diagram);
-      sampleBody.append(sampleTitle, choices, description, estimate, sampleLinks,
-        make('p', 'Print both pieces together at 100% in the supplied orientation.'), sampleSteps);
-      sample.append(sampleImage, sampleBody, mechanism);
-      printList.append(sample);
-      const section = make('section'), heading = make('div');
-      const title = make('h2', 'INDX 8T print projects');
-      const link = make('a');
-      section.className = 'core-one-print';
-      title.id = 'core-one-print-title';
-      section.setAttribute('aria-labelledby', title.id);
-      heading.className = 'print-list-heading';
-      heading.append(title, link);
-      section.append(heading,
-        make('p', 'Open a 3MF from the ZIP as a project in PrusaSlicer. The projects use the stock 0.4 mm high-flow tools, the 0.20 mm Balanced profile and 100% scale. Fit-Checks.3mf prints the four electronics gauges together. The housing and USB jig projects keep supports out of the cable-tie slot.'),
-        make('p', 'For multicolor parts, load tool 1 with dark filament, tool 2 with blue and tool 3 with white, all in the selected material. The project selects the tools for each color.'));
-      const table = make('table');
-      table.className = 'print-time-table';
-      const caption = make('caption');
-      table.append(caption);
-      const columns = table.createTHead().insertRow();
-      for (const label of ['3MF project', 'Parts printed individually', 'Whole plate']) {
-        const header = make('th', label);
-        header.scope = 'col';
-        columns.append(header);
-      }
-      const rows = table.createTBody();
-      const labels = new Map([...lockboxPrintList, ...fitChecks].map(item => [
+      detailTools.append(inspectPeg);
+      inspectPeg.onclick = () => catalogPreviews.openHatSocketFrom(meshes.get('Cap' + controlKeys.get(current.id)), inspectPeg);
+      const partNames = new Map([...lockboxPrintList, ...fitChecks].map(item => [
         (item.file || item.id).replace(/\.stl$/i, ''), item.label
       ]));
-      refreshPrintMaterial = () => {
-        const times = printProfiles[material];
-        for (const [test, label] of testLabels) {
-          label.textContent = test.name + ' · ' + printDuration(times.plates[test.project].seconds);
-        }
-        selectTest(activeTest);
-        caption.textContent = material + ' · Estimated print times';
-        link.textContent = 'Download ' + material + ' projects (3MF ZIP)';
-        link.download = 'Pico-Drawer-INDX-8T-' + material + '.zip';
-        link.href = cadDirectory + link.download;
-        rows.replaceChildren();
-        for (const [project, plate] of Object.entries(times.plates)) {
-          const row = rows.insertRow();
-          const projectName = make('th', project + '.3mf');
-          projectName.scope = 'row';
-          row.append(projectName);
-          const individual = row.insertCell();
-          for (const part of plate.parts) {
-            const label = labels.get(part) || part.replaceAll('-', ' ');
-            individual.append(make('div', label + ' · ' + printDuration(times.parts[part])));
-          }
-          row.insertCell().textContent = printDuration(plate.seconds);
-        }
-        for (const [part, time] of timeCards) {
-          time.textContent = material + ' · ' + printDuration(times.parts[part]) + ' printed alone';
-        }
-      };
-      section.append(table, make('p', 'Estimates use the INDX 8T projects in PrusaSlicer’s normal mode.'));
-      printList.append(section);
+      const catalog = createPrintCatalog({
+        make, list:printList, grid, previews:catalogPreviews, directory:cadDirectory, fabricationBoard,
+        profiles:printProfiles, timeCards, printDuration, partNames, phoneLimit:PRODUCT_DATA.config.phoneLimit, springTipButton,
+        materialPreference:read('phone-lock.pico-drawer.indx-8t.filament'),
+        onFilter:() => showPrintPreviews?.()
+      });
+      gripPreviewButton = catalog.gripPreviewButton;
+      boardPreviewButton = catalog.boardPreviewButton;
+      refreshPrintMaterial = catalog.refresh;
+      instructions = catalog.assembly;
+    } else {
+      const heading = make('div'), bundle = make('a', 'Download all STLs (ZIP) · reference layout');
+      heading.className = 'print-list-heading';
+      bundle.download = 'Pico-Lock-Box-Print-Files.zip';
+      bundle.href = cadDirectory + bundle.download;
+      heading.append(make('h2', nodes.get('lockbox').name + ' · ' + lockboxPrintList.length + ' printed parts'), bundle);
+      grid.className = 'print-grid';
+      printList.append(heading, grid);
     }
-    const fitGrid = make('div');
-    if (fitChecks.length) {
-      const section = make('section'), title = make('h2', 'Electronics fit checks');
-      title.id = 'fit-check-title';
-      section.className = 'electronics-fit-checks';
-      section.setAttribute('aria-labelledby', title.id);
-      const bar = make('div'), zip = make('a', 'Download fit-check kit (ZIP)');
-      bar.className = 'print-list-heading';
-      zip.download = 'Pico-Electronics-Fit-Checks.zip';
-      zip.href = cadDirectory + zip.download;
-      bar.append(title, zip);
-      fitGrid.className = 'print-grid';
-      section.append(bar, make('p', 'Print at 100% in the supplied orientation. For the switch and USB tests, also print one B1 hat and one cable outlet clip. Their STLs are in the fit-check ZIP. On the CORE One, use the button-hat and cable-clip projects.'), fitGrid);
-      printList.append(section);
-    }
-    const grid = make('div');
-    grid.className = 'print-grid';
-    const bundle = make('a', fitChecks.length ? 'Download drawer parts (ZIP)' : 'Download all STLs (ZIP) · reference layout');
-    bundle.download = 'Pico-Lock-Box-Print-Files.zip';
-    bundle.href = PRODUCT_DATA.config.cadDirectory + bundle.download;
-    const heading = make('div');
-    heading.className = 'print-list-heading';
-    heading.append(make('h2', nodes.get('lockbox').name + ' · ' + lockboxPrintList.length + ' printed parts'), bundle);
-    if (boardIds.length) {
-      const files = [
-        ['Rectangular mainboard (KiCad)', 'Pico-Drawer-Mainboard.kicad_pcb'],
-        ['Mainboard mounting template (1:1 SVG)', 'Pico-Drawer-PCB-Template.svg'],
-        ['Mainboard pinout', 'Pico-Drawer-PCB-Pinout.txt']
-      ];
-      for (const [label,name] of files) {
-        const link = make('a',label);
-        link.download = name;
-        link.href = PRODUCT_DATA.config.cadDirectory + name;
-        heading.append(link);
-      }
-    }
-    printList.append(heading);
     if (boardIds.length) {
       const switchNote = make('p', 'B1–B4 use the ');
       const switchSource = make('a', 'Adafruit #1009 switch model');
       switchSource.href = 'https://www.thingiverse.com/thing:493721';
       const license = make('a', 'CC BY-SA 3.0');
       license.href = 'https://creativecommons.org/licenses/by-sa/3.0/';
-      switchNote.append(switchSource, ' by Sergey Chernyshev (', license, '). Print one hat first, with its socket opening on the bed and its icon facing up. The two retaining lips in the 4.1 mm square socket should clip under the stem head.');
-      printList.append(switchNote);
+      switchNote.append(switchSource, ' by Sergey Chernyshev (', license, '). Print one hat first, with the icon and rim on the bed and the socket facing up. Align the center peg with the round hole in the stem, then press straight down. The two lips inside the square socket catch under the stem head. Check the fit with a light tug and a full press and release.');
+      instructions.append(switchNote);
       const steps = make('ol');
       const rearCableRun = Math.round((lid.bounds[4]-meshes.get('UsbCable').bounds[1])*10)/10;
       const {width:boardWidth,length:boardLength} = lockboxPCBSpec.boards[0];
@@ -1424,109 +1269,116 @@
         'Test with the drawer empty and the servo horn at 0°. Push past the click to the stop, then pull straight out using the finger recess. The catch should release in one smooth pull. Repeat several times before loading a phone.',
         'Seat the drawer again and turn the horn to 90°. A gentle pull should meet a firm stop at the keeper. Return the horn to 0° before pulling the drawer out.'
       ]) steps.append(make('li',instruction));
-      printList.append(steps);
+      instructions.append(steps);
     }
-    printList.append(grid);
+
     const printLid = lidDownload('Download STL');
-    const previews = [];
+    const badgeItems = [
+      ['Badge-USB', 'USB badge'], ['Badge-POWER', 'Power badge'], ['Badge-LOCK', 'Lock badge'],
+      ['Badge-Dial', 'Lock dial'], ['Badge-Blank', 'Blank cover']
+    ].map(([id, label]) => ({id, label}));
+    const productionNotes = {
+      ReceiverBase:'Print floor down. The small ramp at the inner end engages the spring in the matching shell. Insert the drawer from the right with the finger recess facing out.',
+      LiftOffLid:'Print roof down. The rails, cable saddle and spring catch print with the shell. Clear any strings around the spring before inserting the drawer.',
+      UsbCableGate:'Print the flat exterior face on the bed using the same filament as the shell. The integral fork fits behind the molded Micro-B plug. Its retaining shoulders seat inside the rear wall.'
+    };
     function printCard(item, directory) {
-      const gauge = directory === 'fit-check/';
-      const card = make('article'), canvas = make('canvas'), body = make('div'), actions = make('div');
+      const gauge = directory === 'fit-check/', badge = directory === 'print-badges/';
+      const card = make('article'), body = make('div'), actions = make('div');
       card.className = 'purchase-tile';
+      card.setAttribute('aria-label', item.label);
+      card.dataset.category = gauge ? 'fit' : badge ? 'badges' : 'parts';
       body.className = 'purchase-body';
       actions.className = 'purchase-actions';
-      canvas.id = 'print-preview-' + item.id;
-      canvas.tabIndex = 0;
-      canvas.setAttribute('aria-label', item.label + ' 3D preview. Drag or use arrow keys to rotate.');
-      previews.push({canvas, id:item.id, part:meshes.get(item.id), gauge});
+      const category = make('span', gauge ? 'Fit check' : badge ? 'Badge & dial' : 'Drawer part');
+      category.className = 'catalog-category';
+      body.append(category, make('h3', item.label));
+      const projectLink = item.materialProject ? make('a', 'Download 3MF') : null;
+      if (printProfiles) {
+        const part = (item.file || item.id).replace(/\.stl$/i, '');
+        const time = make('p');
+        timeCards.set(part, {time, projectLink});
+        time.className = 'part-print-time';
+        body.append(time);
+      }
+      const details = make('details');
+      details.className = 'catalog-card-details';
+      details.append(make('summary', gauge ? 'How to check the fit' : 'Print and fit'));
+      let media;
+      if (gauge) {
+        media = catalogPreviews.gauge(item.id, item.label);
+        if (item.description) body.append(make('p', item.description));
+        body.append(make('small', 'Print orientation · ' + item.orientation));
+        details.append(make('p', item.check));
+        if (item.boardFile && !printProfiles) {
+          const boardLink = make('a', 'Download KiCad PCB');
+          boardLink.href = cadDirectory + item.boardFile;
+          boardLink.download = item.boardFile;
+          details.append(boardLink);
+        }
+        if (item.companion) {
+          const companion = lockboxPrintList.find(part => part.id === item.companion);
+          const link = make('a', item.companion === 'Cap1' ? 'B1 hat STL' : 'USB outlet clip STL');
+          link.download = companion.file;
+          link.href = cadDirectory + 'print/' + link.download;
+          details.append(link);
+        }
+        if (item.id === 'Switch-Fit-Jig' && gripPreviewButton) {
+          const related = make('button', 'View button grips in 3D');
+          related.setAttribute('aria-haspopup','dialog');
+          related.onclick = () => catalogPreviews.openGripFrom(related);
+          details.append(make('p', 'If the hat slips off the bare switch, try the button grip samples.'), related);
+        }
+        body.append(details);
+      } else if (badge) {
+        media = catalogPreviews.badge(item.id, item.label);
+        body.append(make('small', 'Print orientation · Flat back on the bed'));
+      } else {
+        const eye = item.id === 'LiftOffLid' ? [.45,-.65,-.85] :
+          fixedShell && item.id === 'ReceiverBase' ? [1,.75,.9] : undefined;
+        media = printProfiles ? catalogPreviews.printable(item) : catalogPreviews.part(item.id, item.label, () => {
+          const part = meshes.get(item.id);
+          if (item.id === 'LiftOffLid') return [part, ...dialParts, ...badgePaint];
+          if (item.id === 'Cap4') return [part, ...capPaint];
+          return [part];
+        }, eye);
+        const orientation = {ReceiverBase:'Floor down', LiftOffLid:'Roof down', UsbCableGate:'Flat exterior face down'};
+        body.append(make('small', 'Print orientation · ' + (orientation[item.id] || (printProfiles ? 'Icon and rim down, socket up' : 'Icon up, socket on the bed'))));
+        if (productionNotes[item.id]) {
+          details.append(make('p', productionNotes[item.id]));
+          if (item.id === 'LiftOffLid' && fixedShell) {
+            const heights = new Set(lockboxPCBSpec.boards.map(b => Number((lockboxWindow.z[0]-b.topZ).toFixed(2))));
+            details.append(make('p', `The board mounting bosses extend ${[...heights].join(' and ')} mm below the inner roof.`));
+          }
+          body.append(details);
+        }
+        const suggestion = !printProfiles && suggestPartMaterial(item.id);
+        if (suggestion) body.append(make('p', 'Suggested material · ' + suggestion.material));
+      }
       const action = item.id === 'LiftOffLid' ? printLid : make('a', 'Download STL');
       if (action !== printLid) {
         action.download = item.file || item.id + '.stl';
         action.href = cadDirectory + directory + action.download;
       }
       action.setAttribute('aria-label', 'Download STL for ' + item.label);
-      actions.append(make('span', 'Qty 1'), action);
-      body.append(make('h3', item.label));
-      if (printProfiles) {
-        const part = (item.file || item.id).replace(/\.stl$/i, '');
-        const time = make('p');
-        timeCards.set(part, time);
-        time.className = 'part-print-time';
-        body.append(time);
-      }
-      if (gauge) {
-        body.append(make('small', 'Print orientation · ' + item.orientation), make('p', item.check));
-        if (item.companion) {
-          const companion = lockboxPrintList.find(part => part.id === item.companion);
-          const companionLink = make('a', item.companion === 'Cap1' ? 'B1 hat STL' : 'USB outlet clip STL');
-          companionLink.download = companion.file;
-          companionLink.href = cadDirectory + 'print/' + companion.file;
-          body.append(companionLink);
-        }
-      }
-      const suggestion = !gauge && suggestPartMaterial(item.id);
-      if (!printProfiles && suggestion) body.append(make('p', 'Suggested material · ' + suggestion.material));
-      if (sliding && item.id === 'ReceiverBase') {
-        body.append(make('p', 'Print floor down. The small ramp at the inner end engages the spring in the matching shell. Insert the drawer from the right with the finger recess facing out.'));
-      }
-      if (sliding && item.id === 'LiftOffLid') {
-        const heights = new Set(lockboxPCBSpec.boards.map(b=>Number((lockboxWindow.z[0]-b.topZ).toFixed(2))));
-        body.append(make('p', `Print roof down. The board mounting bosses extend ${[...heights].join(' and ')} mm below the inner roof. The rails, cable saddle and spring catch print with the shell. Clear any strings around the spring before inserting the drawer.`));
-      }
-      if (item.id === 'UsbCableGate') {
-        body.append(make('p', 'Print the flat exterior face on the bed using the same filament as the shell. The integral fork fits behind the molded Micro-B plug. Its retaining shoulders seat inside the rear wall.'));
-      }
+      actions.append(make('span', 'Qty 1'));
+      if (projectLink) {
+        const files = make('div');
+        files.className = 'catalog-download-buttons';
+        files.append(action, projectLink);
+        actions.append(files);
+      } else actions.append(action);
       body.append(actions);
-      card.append(canvas, body);
+      card.append(media, body);
       return card;
     }
-    for (const item of fitChecks) fitGrid.append(printCard(item, 'fit-check/'));
+    for (const item of fitChecks) grid.append(printCard(item, 'fit-check/'));
     for (const item of lockboxPrintList) grid.append(printCard(item, 'print/'));
+    if (printProfiles) {
+      for (const item of badgeItems) grid.append(printCard(item, 'print-badges/'));
+    }
     refreshPrintMaterial?.();
-    let loadingFitMeshes = false;
-    const fitMeshUrl = 'versions/pico-lockbox-pcb-fit-checks.js' + new URL(document.currentScript.src).search;
-    const previewError = make('p', 'Fit-check previews could not load. The STL downloads are available below.');
-    showPrintPreviews = () => {
-      if (fitChecks.length && !loadingFitMeshes && typeof lockboxFitMeshes === 'undefined') {
-        loadingFitMeshes = true;
-        const script = document.createElement('script');
-        script.src = fitMeshUrl;
-        script.onload = () => {
-          previewError.remove();
-          if (!printList.hidden) showPrintPreviews();
-        };
-        script.onerror = () => {
-          loadingFitMeshes = false;
-          fitGrid.before(previewError);
-          script.remove();
-        };
-        document.head.append(script);
-      }
-      for (const preview of previews) {
-        if (preview.gauge && !preview.part) {
-          if (typeof lockboxFitMeshes === 'undefined') continue;
-          const mesh = lockboxFitMeshes[preview.id];
-          preview.part = {...mesh, id:preview.id, name:preview.id, colors:Array(mesh.faces.length).fill([.31,.53,.44])};
-        }
-        if (!preview.view) {
-          const view = new KitModelView(preview.canvas.id, 'print', null);
-          if (preview.part.id === 'LiftOffLid') view.tilt = -.85;
-          if (fixedShell && [caseBody, 'ReceiverBase'].includes(preview.part.id)) view.yaw = -2.25;
-          preview.canvas.onkeydown = event => {
-            const delta = {ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1]}[event.key];
-            if (!delta) return;
-            event.preventDefault();
-            orbitCadView(view, ...delta, .16);
-            view.fit(false);
-          };
-          preview.view = view;
-        }
-        preview.view.studyParts = preview.part.id === 'LiftOffLid'
-          ? [preview.part, ...dialParts, ...badgePaint]
-          : preview.part.id==='Cap4' ? [preview.part,...capPaint] : [preview.part];
-        preview.view.fit(false);
-      }
-    };
+    showPrintPreviews = () => catalogPreviews.refresh();
     const warning = make('output');
     warning.setAttribute('aria-live', 'polite');
     modes.append(warning);
@@ -1977,6 +1829,7 @@
     editor.hidden = !editing;
     detailTools.hidden = editing || designing;
     hatControl.hidden = !boardIds.length || !/^button-[1-4]$/.test(node.id);
+    inspectPeg.hidden = hatControl.hidden;
     const inspecting = !$('model-parts-sidebar').hidden;
     if (mode === 'model' && inspecting) inspectedNode = node;
     const activeMode = printing ? printMode : designing ? surfaceMode : editing ? editMode :
@@ -2049,9 +1902,11 @@
   const linkedPart = lockbox && (!initialMode || ['transparent','parts-inspector'].includes(initialMode)) && nodes.get(replacement || requestedPart);
   if (lockbox) setCadView(detail, linkedPart ? assemblyViewDirection : CAD_VIEWS.top.direction);
   const initialNode = linkedPart || (['layout','parts-inspector'].includes(initialMode) ? layoutRoot : current);
+  const linkedPreview = new Map([['mainboard', boardPreviewButton], ['button-grip', gripPreviewButton]]).get(initialMode);
   select(initialNode,
     initialMode === 'layout' ? 'layout' : lockbox && initialMode === 'surface-design' ? 'surface' :
-    lockbox && initialMode === 'print-list' ? 'print' : 'model');
+    lockbox && (initialMode === 'print-list' || linkedPreview) ? 'print' : 'model');
+  linkedPreview?.click();
   if (PRODUCT_DATA.config.version === 'pico-lockbox-pcb' && initialMode === 'spring-tip') {
     card.querySelector('button[aria-haspopup="dialog"]').click();
   }
