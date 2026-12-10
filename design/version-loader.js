@@ -34,7 +34,7 @@ picker.onchange=()=>{
 };
 const englishPage = document.documentElement.lang === 'en';
 document.getElementById('versionSummary').textContent=(englishPage ? 'Loading ' : 'Loading ')+versions[version]+'…';
-const script=document.createElement('script');script.src='versions/'+(picoBox ? 'pico-lockbox' : version)+'.js?v=b64a59151d82';
+const script=document.createElement('script');script.src='versions/'+(picoBox ? 'pico-lockbox' : version)+'.js?v=0b3b63753dba';
 script.onerror=()=>{document.getElementById('versionSummary').textContent=englishPage ? 'Could not load the model. Reload to try again.' : 'Model failed to load. Check the versions folder. ';};
 let rearPrintLoading;
 window.ensureRearPrint=()=>{
@@ -55,7 +55,7 @@ script.onload=()=>{
  const viewer=document.createElement('script');viewer.src='viewer.js?v=b64a59151d82';
  viewer.onload=()=>{
   if(CONFIG.viewerOnly){
-   const mailbox=document.createElement('script');mailbox.src=hierarchyView?'main-view.js?v=b64a59151d82':'mailbox-view.js?v=b64a59151d82';
+   const mailbox=document.createElement('script');mailbox.src=hierarchyView?'main-view.js?v=0b3b63753dba':'mailbox-view.js?v=b64a59151d82';
    mailbox.onerror=()=>{document.querySelector('.viewerPanel h2').textContent=englishPage ? 'Could not load the 3D viewer.' : 'Mailbox viewer failed to load';};
    document.body.appendChild(mailbox);return;
   }
@@ -81,8 +81,8 @@ async function loadModel() {
  if (picoBox) {
   const dependencies = ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
     'button-window', 'surface-defaults', 'surface-design', 'pico-latch-tip', 'pico-spring-inspection', 'pico-print-times']
-    .map(file => 'versions/' + file + '.js?v=b64a59151d82');
-  dependencies.push('print-catalog.js?v=b64a59151d82', 'print-catalog-preview.js?v=b64a59151d82');
+    .map(file => 'versions/' + file + '.js?v=0b3b63753dba');
+  dependencies.push('print-catalog.js?v=0b3b63753dba', 'print-catalog-preview.js?v=0b3b63753dba');
   // Fetch in parallel while preserving execution order for the shared CAD globals.
   await Promise.all(dependencies.map(src => new Promise((resolve,reject) => {
    const dependency = document.createElement('script');

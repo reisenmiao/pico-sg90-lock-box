@@ -1165,7 +1165,7 @@
     for (const node of nodes.values()) updateTransform(node);
   }
   let refreshButtonWindow = () => {};
-  let showPrintPreviews, gripPreviewButton, boardPreviewButton;
+  let showPrintPreviews, printViewButtons;
   if (lockbox) {
     const lidNode = nodes.get('LiftOffLid'), lid = meshes.get('LiftOffLid');
     const frameMesh = {vertices: lid.vertices, faces: lid.faces};
@@ -1209,7 +1209,7 @@
     const timeCards = new Map();
     const catalogPreviews = createPrintCatalogPreview(make, setViewLink, new URL(document.currentScript.src).search);
     const grid = make('div');
-    let refreshPrintMaterial, instructions = printList;
+    let refreshPrintMaterial, instructions = printList, hatCards = [];
     function printDuration(seconds) {
       if (seconds < 60) return seconds + ' s';
       if (seconds < 120 && seconds % 60) return '1 min ' + (seconds % 60) + ' s';
@@ -1230,8 +1230,8 @@
         materialPreference:read('phone-lock.pico-drawer.indx-8t.filament'),
         onFilter:() => showPrintPreviews?.()
       });
-      gripPreviewButton = catalog.gripPreviewButton;
-      boardPreviewButton = catalog.boardPreviewButton;
+      printViewButtons = catalog.viewButtons;
+      hatCards = catalog.hatCards;
       refreshPrintMaterial = catalog.refresh;
       instructions = catalog.assembly;
     } else {
@@ -1323,7 +1323,7 @@
           link.href = cadDirectory + 'print/' + link.download;
           details.append(link);
         }
-        if (item.id === 'Switch-Fit-Jig' && gripPreviewButton) {
+        if (item.id === 'Switch-Fit-Jig' && printViewButtons?.has('button-grip')) {
           const related = make('button', 'View button grips in 3D');
           related.setAttribute('aria-haspopup','dialog');
           related.onclick = () => catalogPreviews.openGripFrom(related);
@@ -1375,6 +1375,7 @@
     for (const item of fitChecks) grid.append(printCard(item, 'fit-check/'));
     for (const item of lockboxPrintList) grid.append(printCard(item, 'print/'));
     if (printProfiles) {
+      grid.append(...hatCards);
       for (const item of badgeItems) grid.append(printCard(item, 'print-badges/'));
     }
     refreshPrintMaterial?.();
@@ -1902,7 +1903,7 @@
   const linkedPart = lockbox && (!initialMode || ['transparent','parts-inspector'].includes(initialMode)) && nodes.get(replacement || requestedPart);
   if (lockbox) setCadView(detail, linkedPart ? assemblyViewDirection : CAD_VIEWS.top.direction);
   const initialNode = linkedPart || (['layout','parts-inspector'].includes(initialMode) ? layoutRoot : current);
-  const linkedPreview = new Map([['mainboard', boardPreviewButton], ['button-grip', gripPreviewButton]]).get(initialMode);
+  const linkedPreview = printViewButtons?.get(initialMode);
   select(initialNode,
     initialMode === 'layout' ? 'layout' : lockbox && initialMode === 'surface-design' ? 'surface' :
     lockbox && (initialMode === 'print-list' || linkedPreview) ? 'print' : 'model');

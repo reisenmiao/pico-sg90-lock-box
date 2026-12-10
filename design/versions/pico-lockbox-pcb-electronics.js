@@ -164,50 +164,51 @@ function addLockboxPCB(parts, objects, spec) {
         lead.vertices = []; lead.faces = []; lead.colors = [];
         for (const dims of socketBoxes) box(lead,...dims,housing);
         for (const {path,radius,color} of wires)
-          cable(lead,path,radius,[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255));
+          appendBoardWire(lead,path,radius,[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255));
       };
       lead.drawHarness(harness);
     }
   }
+}
 
-  // Round each polyline corner without overshooting its enclosure clearance.
-  function cable(mesh, path, radius, color) {
-    const mix = (a,b,t) => a.map((v,k) => v + (b[k] - v) * t);
-    const delta = (a,b) => a.map((v,i) => v-b[i]);
-    const unit = a => a.map(v => v/Math.hypot(...a));
-    const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-    path = path.filter((p, i) => !i || Math.hypot(...delta(p,path[i-1])) > 1e-6);
-    if (path.length < 2) return;
-    const centers = [path[0]];
-    for (let i = 1; i < path.length - 1; i++) {
-      const before = path[i-1], p = path[i], after = path[i+1];
-      const bend = Math.min(2.3, .35 * Math.hypot(...delta(before,p)), .35 * Math.hypot(...delta(after,p)));
-      const a = mix(p, before, bend / Math.hypot(...delta(before,p)));
-      const b = mix(p, after, bend / Math.hypot(...delta(after,p)));
-      for (let j = 0; j <= 4; j++) centers.push(mix(mix(a,p,j/4), mix(p,b,j/4), j/4));
-    }
-    centers.push(path.at(-1));
-    const first = unit(delta(centers[1],centers[0]));
-    let up = Math.abs(first[0]) < .9 ? [1,0,0] : [0,1,0];
-    const sides = 8;
-    centers.forEach((point, i) => {
-      let tangent = delta(centers[Math.min(i+1,centers.length-1)], centers[Math.max(0,i-1)]);
-      if (Math.hypot(...tangent) < 1e-8) tangent = delta(point, centers[i-1] || point);
-      const direction = Math.hypot(...tangent) > 1e-8 ? unit(tangent) : first;
-      if (Math.hypot(...cross(direction,up)) < 1e-6)
-        up = Math.abs(direction[0]) < .9 ? [1,0,0] : [0,1,0];
-      const side = unit(cross(direction,up));
-      up = unit(cross(side,direction));
-      const start = mesh.vertices.length;
-      for (let j = 0; j < sides; j++) {
-        const a = j * 2 * Math.PI / sides;
-        mesh.vertices.push(point.map((v,k) => v + radius * (up[k]*Math.cos(a) + side[k]*Math.sin(a))));
-      }
-      if (i) for (let j = 0; j < sides; j++) {
-        const a = start + j, b = start + (j + 1) % sides;
-        mesh.faces.push([a-sides,b-sides,b], [a-sides,b,a]);
-        mesh.colors.push(color,color);
-      }
-    });
+// Round each polyline corner without overshooting its enclosure clearance.
+function appendBoardWire(mesh, path, radius, color, maxBend = 2.3) {
+  const mix = (a,b,t) => a.map((v,k) => v + (b[k] - v) * t);
+  const delta = (a,b) => a.map((v,i) => v-b[i]);
+  const unit = a => a.map(v => v/Math.hypot(...a));
+  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  path = path.filter((p, i) => !i || Math.hypot(...delta(p,path[i-1])) > 1e-6);
+  if (path.length < 2) return;
+  const centers = [path[0]];
+  for (let i = 1; i < path.length - 1; i++) {
+    const before = path[i-1], p = path[i], after = path[i+1];
+    if (!maxBend) { centers.push(p); continue; }
+    const bend = Math.min(maxBend, .35 * Math.hypot(...delta(before,p)), .35 * Math.hypot(...delta(after,p)));
+    const a = mix(p, before, bend / Math.hypot(...delta(before,p)));
+    const b = mix(p, after, bend / Math.hypot(...delta(after,p)));
+    for (let j = 0; j <= 4; j++) centers.push(mix(mix(a,p,j/4), mix(p,b,j/4), j/4));
   }
+  centers.push(path.at(-1));
+  const first = unit(delta(centers[1],centers[0]));
+  let up = Math.abs(first[0]) < .9 ? [1,0,0] : [0,1,0];
+  const sides = 8;
+  centers.forEach((point, i) => {
+    let tangent = delta(centers[Math.min(i+1,centers.length-1)], centers[Math.max(0,i-1)]);
+    if (Math.hypot(...tangent) < 1e-8) tangent = delta(point, centers[i-1] || point);
+    const direction = Math.hypot(...tangent) > 1e-8 ? unit(tangent) : first;
+    if (Math.hypot(...cross(direction,up)) < 1e-6)
+      up = Math.abs(direction[0]) < .9 ? [1,0,0] : [0,1,0];
+    const side = unit(cross(direction,up));
+    up = unit(cross(side,direction));
+    const start = mesh.vertices.length;
+    for (let j = 0; j < sides; j++) {
+      const a = j * 2 * Math.PI / sides;
+      mesh.vertices.push(point.map((v,k) => v + radius * (up[k]*Math.cos(a) + side[k]*Math.sin(a))));
+    }
+    if (i) for (let j = 0; j < sides; j++) {
+      const a = start + j, b = start + (j + 1) % sides;
+      mesh.faces.push([a-sides,b-sides,b], [a-sides,b,a]);
+      mesh.colors.push(color,color);
+    }
+  });
 }

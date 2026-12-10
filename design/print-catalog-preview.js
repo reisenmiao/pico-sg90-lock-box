@@ -8,12 +8,15 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
       scripts.set(name, new Promise((resolve, reject) => {
         const script = make('script');
         script.src = 'versions/' + name + '.js' + revision;
-        script.onload = () => resolve(read());
-        script.onerror = () => {
+        function failed(error) {
           scripts.delete(name);
           script.remove();
-          reject(new Error('Could not load ' + name));
+          reject(error);
+        }
+        script.onload = () => {
+          try { resolve(read()); } catch (error) { failed(error); }
         };
+        script.onerror = () => failed(new Error('Could not load ' + name));
         document.head.append(script);
       }));
     }
@@ -22,6 +25,14 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
   const extras = () => load('pico-print-catalog-meshes', () => picoPrintCatalogMeshes);
   function colored(mesh, id, name, color) {
     return {...mesh, id, name, colors:typeof color === 'function' ? mesh.faces.map(color) : Array(mesh.faces.length).fill(color)};
+  }
+  function mountedComponents(board, offsets) {
+    return board.assembled.filter(part => !board.bare.includes(part)).map(part => {
+      const shift = offsets[part.id === 'pico-headers' ? 'pico' : part.id];
+      if (!shift?.some(Boolean)) return part;
+      return {...part, bounds:part.bounds.map((v,i) => v+shift[i%3]),
+        vertices:part.vertices.map(point => point.map((v,i) => v+shift[i]))};
+    });
   }
   function highlightHatPeg(part) {
     // On the installed hat the socket opens toward -Z. Only the pilot lies
@@ -61,7 +72,7 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
     sheet.append(image);
     viewport.append(sheet);
 
-    let scale = 1, side = 'top', drag = null;
+    let scale = 1, side = 'top', drag = null, drawingBoard;
     function pointAt(x, y) {
       const box = image.getBoundingClientRect();
       return box.width ? [(x-box.left)/box.width,(y-box.top)/box.height] : [.5,.5];
@@ -93,7 +104,8 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
       let [x1,y1,,x2,y2] = detail.bounds;
       const header = board.connectors.find(item => item.id === detail.id);
       if (header) {
-        const xs = header.pins.map(([x]) => x), ys = header.pins.map(([,y]) => y);
+        const [dx,dy] = drawingBoard?.offsets?.[detail.id] || [0,0];
+        const xs = header.pins.map(([x]) => x+dx), ys = header.pins.map(([,y]) => y+dy);
         x1 = Math.min(...xs); x2 = Math.max(...xs);
         y1 = Math.min(...ys); y2 = Math.max(...ys);
       }
@@ -133,14 +145,16 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
     new ResizeObserver(() => {
       if (viewport.clientWidth && !viewport.hidden && scale === 1) showAt(1);
     }).observe(viewport);
-    return {viewport, image, zoom, locate, change(nextSide, keepPosition, detail) {
+    return {viewport, image, zoom, locate, change(nextSide, keepPosition, detail, board) {
+      drawingBoard = board;
       const box = viewport.getBoundingClientRect();
       const point = pointAt(box.left+viewport.clientWidth/2,box.top+viewport.clientHeight/2);
       if (side !== nextSide) point[1] = 1-point[1];
       side = nextSide;
-      image.alt = (side === 'top' ? 'Component' : 'Solder') + ' side of the Pico mainboard, USB end on the left';
+      const face = side === 'top' ? 'Component side' : 'Solder side';
+      image.alt = face + ' of the ' + (board.sheetName || 'Pico mainboard') + ', USB end on the left';
       viewport.setAttribute('aria-label',image.alt + '. Arrow keys pan, plus and minus zoom, Home fits the board.');
-      image.src = 'assets/products/pico-mainboard-' + side + '.svg' + revision;
+      image.src = 'assets/products/pico-mainboard-' + (board.sheetPrefix || '') + side + '.svg' + revision;
       if (keepPosition) showAt(scale,point); else locate(detail);
     }};
   }
@@ -155,6 +169,19 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
     close.onclick = () => dialog.close();
     const tools = make('div'), label = make('label'), picker = make('select');
     const boardViews = make('div'), copper = makeCopperView(), focus = make('select'), focusLabel = make('label','Focus on ');
+    const gripViews = make('div');
+    gripViews.className = 'catalog-board-views';
+    gripViews.setAttribute('role','group');
+    gripViews.setAttribute('aria-label','Grip test design');
+    for (const [id, name] of [['Button-Grip-Test','Four jaws'],['Square-Grip-Test','Two-rib socket'],
+      ['Square-Grip-Four-Sided','Four-sided lip']]) {
+      const button = make('button',name);
+      button.dataset.design = id;
+      button.onclick = () => {
+        if (active.id !== id) show(cards.get('print-preview-' + id), opener);
+      };
+      gripViews.append(button);
+    }
     focusLabel.append(focus);
     for (const [ref, name, mesh] of [['','Whole board',''],['U1','U1 · Pico','pico'],['J1','J1 · LCD','j1'],['J2','J2 · SG90','j2'],
       ['B1','B1 · Unit','button-1'],['B2','B2 · Increase','button-2'],['B3','B3 · Decrease','button-3'],['B4','B4 · Start','button-4']]) {
@@ -163,6 +190,8 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
       option.dataset.mesh = mesh;
       focus.append(option);
     }
+    const wireOptions = make('optgroup');
+    wireOptions.label = 'Perfboard wires';
     boardViews.className = 'catalog-board-views';
     boardViews.setAttribute('role','group');
     boardViews.setAttribute('aria-label','Mainboard view');
@@ -173,8 +202,9 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
       boardViews.append(button);
     }
     const reset = make('button', 'Reset view'), smaller = make('button', 'Zoom out'), larger = make('button', 'Zoom in');
+    const hatSide = make('button','Show socket side');
     tools.className = 'spring-inspection-tools';
-    tools.append(label, focusLabel, smaller, larger, reset);
+    tools.append(label, focusLabel, hatSide, smaller, larger, reset);
     const stage = make('div'), regularCanvas = canvasFor('catalog-preview-canvas', 'Enlarged model');
     const boardCanvas = canvasFor('catalog-mainboard-canvas','Mainboard');
     stage.className = 'spring-inspection-stage';
@@ -182,15 +212,16 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
     tag.id = 'catalog-preview-camera-tag';
     tag.hidden = true;
     stage.append(regularCanvas,boardCanvas,copper.viewport,tag);
-    const note = make('p'), status = make('p');
+    const note = make('p'), status = make('p'), downloads = make('div');
+    downloads.className = 'catalog-preview-downloads';
     status.setAttribute('role','status');
-    dialog.append(header, boardViews, tools, stage, note, status);
+    dialog.append(header, boardViews, gripViews, tools, stage, note, downloads, status);
     document.body.append(dialog);
-    let active, opener, camera, parts, mode, regularCamera, boardCamera;
+    let active, opener, camera, parts, mode, regularCamera, boardCamera, socketSide;
     const isCopper = () => mode === 'top' || mode === 'bottom';
     const focusedMesh = () => active.board?.assembled.find(part => part.id === focus.selectedOptions[0].dataset.mesh);
     copper.image.onerror = () => {
-      if (isCopper()) status.textContent = 'Could not load the copper artwork. Select the layer again to retry.';
+      if (isCopper()) status.textContent = 'Could not load the board diagram. Select the view again to retry.';
     };
     function frame() {
       if (isCopper()) { copper.locate(focusedMesh()); return; }
@@ -199,11 +230,19 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
         const detail = focusedMesh();
         camera.framingParts = detail ? [detail] : null;
       } else camera.studyParts = !active.inspectPieces || picker.value === 'all' ? parts : [parts[Number(picker.value)]];
-      setCadView(camera, active.eye || defaultEye);
+      if (active.socketEye) {
+        note.textContent = socketSide ? active.note : (active.iconNote || 'The round face is 14.4 mm across. Turn the hat over to inspect its grip.');
+        note.hidden = false;
+      }
+      setCadView(camera, (mode === 'bare' && active.bareEye) || (socketSide && active.socketEye) || active.eye || defaultEye);
+      if (socketSide && active.showSocketFirst && picker.value !== 'all') {
+        camera.zoom = 1.4;
+        camera.draw();
+      }
     }
     function chooseView(nextMode) {
       const keepPosition = isCopper();
-      const keepCamera = ['assembled','bare'].includes(mode) && ['assembled','bare'].includes(nextMode);
+      const keepCamera = !active.bareEye && ['assembled','bare'].includes(mode) && ['assembled','bare'].includes(nextMode);
       mode = nextMode;
       for (const button of boardViews.children) button.setAttribute('aria-pressed',String(button.dataset.mode === mode));
       regularCanvas.hidden = !!active.board;
@@ -216,10 +255,10 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
         top:'Component side · USB end on the left. Teal lines show copper traces, gold marks exposed pads and ivory marks silkscreen.',
         bottom:'Solder side · USB end on the left. Teal lines show copper traces and gold marks exposed pads.'
       };
-      note.textContent = descriptions[mode] || active.note || '';
+      note.textContent = active.board?.descriptions?.[mode] || descriptions[mode] || active.note || '';
       note.hidden = !note.textContent;
       if (isCopper()) {
-        copper.change(mode,keepPosition,focusedMesh());
+        copper.change(mode,keepPosition,focusedMesh(),active.board);
         status.textContent = 'Scroll to zoom. Drag, swipe or use the arrow keys to pan.';
       } else {
         if (keepCamera) {
@@ -229,7 +268,19 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
         status.textContent = 'Drag to rotate. Scroll to zoom.';
       }
     }
-    picker.onchange = focus.onchange = frame;
+    function showDownloads() {
+      const index = !active.inspectPieces ? 0 : picker.value === 'all' ? null : Number(picker.value);
+      const links = active.previewLinks?.(index) || [];
+      downloads.replaceChildren(...links);
+      downloads.hidden = !links.length;
+    }
+    picker.onchange = () => { frame(); showDownloads(); };
+    focus.onchange = frame;
+    hatSide.onclick = () => {
+      socketSide = !socketSide;
+      hatSide.textContent = socketSide ? 'Show icon face' : 'Show socket side';
+      frame();
+    };
     reset.onclick = () => { focus.value = ''; frame(); };
     copper.viewport.addEventListener('keydown',event => {
       if (event.key === 'Home') { event.preventDefault(); reset.click(); }
@@ -242,25 +293,30 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
       };
     }
     dialog.onclose = () => {
-      if (active.grip || active.board) setViewLink('print-list');
+      if (active.route) setViewLink('print-list');
       opener.focus({preventScroll:true});
       active = null;
     };
-    return async function show(card, trigger = card.button) {
+    async function show(card, trigger = card.button) {
       active = card;
       opener = trigger;
       mode = null;
+      socketSide = !!card.showSocketFirst;
+      hatSide.hidden = !card.socketEye;
+      hatSide.textContent = socketSide ? 'Show icon face' : 'Show socket side';
       dialog.classList.toggle('catalog-board-dialog',!!card.board);
-      if (card.grip) setViewLink('button-grip');
-      if (card.board) setViewLink('mainboard');
+      dialog.classList.toggle('catalog-socket-dialog',!!card.previewLinks);
+      if (card.route) setViewLink(card.route);
       title.textContent = card.title;
-      note.hidden = boardViews.hidden = stage.hidden = tools.hidden = true;
+      note.hidden = boardViews.hidden = stage.hidden = tools.hidden = downloads.hidden = true;
+      gripViews.hidden = !card.grip;
+      for (const button of gripViews.children) button.setAttribute('aria-pressed',String(button.dataset.design === card.id));
       regularCanvas.hidden = !!card.board;
       boardCanvas.hidden = !card.board;
       focus.value = '';
       copper.viewport.hidden = focusLabel.hidden = true;
       status.textContent = 'Loading 3D preview…';
-      dialog.showModal();
+      if (!dialog.open) dialog.showModal();
       let loaded;
       try { loaded = await readParts(card); }
       catch {
@@ -278,18 +334,35 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
           item.value = value;
           picker.append(item);
         };
-        if (!card.grip) option('all', 'Both pieces');
+        if (!card.grip) option('all', card.allLabel || 'Both pieces');
         parts.forEach((part, i) => option(i, part.name));
-        if (card.grip) option('all', 'All four samples');
+        if (card.grip) option('all', card.allLabel || 'All four samples');
+        if (card.showSocketFirst) picker.value = '0';
       }
       const canvas = card.board ? boardCanvas : regularCanvas;
       canvas.setAttribute('aria-label', card.title + ' in 3D. Drag or use arrow keys to rotate. Scroll to zoom.');
       tools.hidden = stage.hidden = false;
       boardViews.hidden = !card.board;
+      if (card.board) {
+        boardViews.querySelector('[data-mode="top"]').textContent = card.board.topLabel || 'Top copper';
+        boardViews.querySelector('[data-mode="bottom"]').textContent = card.board.bottomLabel || 'Bottom copper';
+        wireOptions.remove();
+        if (card.board.wires?.length) {
+          wireOptions.replaceChildren();
+          for (const mesh of card.board.wires) {
+            const option = make('option',mesh.name);
+            option.value = option.dataset.mesh = mesh.id;
+            wireOptions.append(option);
+          }
+          focus.append(wireOptions);
+        }
+      }
       if (card.board) camera = boardCamera ||= cameraFor(boardCanvas,tag);
       else camera = regularCamera ||= cameraFor(regularCanvas);
-      chooseView(card.board ? 'assembled' : null);
-    };
+      chooseView(card.board ? (card.board.singleSided ? 'bare' : 'assembled') : null);
+      showDownloads();
+    }
+    return show;
   }
   function readParts(card) {
     // Thumbnails and enlarged views of released prints share immutable geometry.
@@ -316,7 +389,7 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
           card.view = cameraFor(card.canvas,tag);
         } else card.view = cameraFor(card.canvas);
         card.view.studyParts = parts;
-        setCadView(card.view, card.eye || defaultEye);
+        setCadView(card.view, card.bareEye || (card.showSocketFirst && card.socketEye) || card.eye || defaultEye);
       } else {
         card.view.studyParts = parts;
         card.view.fit(false);
@@ -357,8 +430,44 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
   }
   return {
     part(id, title, read, eye) { return media({id, title, read, eye, live:true}); },
-    mainboard(board) {
-      return media({id:'copper-mainboard', title:'Pico drawer mainboard PCB', eye:[-.85,-.16,1.3],
+    mainboard(board, info) {
+      if (info.perfboard) {
+        const layout = {sheetPrefix:'perfboard-', sheetName:'R2 hand-wired perfboard',
+          topLabel:'Component placement', bottomLabel:'Solder-side wiring',
+          descriptions:{
+            assembled:'All 15 insulated wires lie flat on the solder side. The two ground wires for J1 and J2 meet at Pico pin 23. Rotate the board to see the components. ' + info.pinout,
+            bare:'Each copper pad is isolated. The larger holes locate the switches and the four M2.5 mounts.',
+            top:'Component placement. Use the hole addresses to locate the Pico, headers and four switches.',
+            bottom:'Solder-side wiring, with the USB end on the left. Match the wire endpoints to the hole addresses in the build pack.'
+          }};
+        return media({id:info.route, route:info.route, title:info.name,
+          eye:[-.85,.16,-1.3], board:layout, read:async () => {
+            const data = await load('pico-perfboard', () => picoPerfboard);
+            layout.bare = [data.bare];
+            layout.wires = data.wires;
+            layout.offsets = data.offsets;
+            layout.assembled = [data.bare, ...mountedComponents(board,data.offsets), ...data.wires];
+            return layout.assembled;
+          }});
+      }
+      if (info.singleSided) {
+        const prototype = {singleSided:true, sheetPrefix:'single-sided-', sheetName:'R2 single-sided prototype', topLabel:'Component guide', descriptions:{
+          assembled:'All electrical connections run on the bottom copper layer. ' + info.pinout,
+          bare:'The prototype carries its traces and solder pads on the bottom face. Rotate the board to see the drilled component side.',
+          bottom:'Solder-side copper and drill openings, viewed from below with the USB end on the left.',
+          top:'Component placement, with the USB end on the left. Match the Pico and both connector pin 1 marks to the guide before soldering.'
+        }};
+        return media({id:info.route, route:info.route, title:info.name,
+          eye:[-.85,-.16,1.3], bareEye:[-.85,.16,-1.3], board:prototype,
+          read:async () => {
+            const [mesh, offsets] = await load('pico-single-sided-board', () => [picoSingleSidedBoardMesh,picoSingleSidedOffsets]);
+            prototype.offsets = offsets;
+            prototype.bare = [mesh];
+            prototype.assembled = [mesh, ...mountedComponents(board,offsets)];
+            return prototype.bare;
+          }});
+      }
+      return media({id:'copper-mainboard', route:'mainboard', title:'Pico drawer mainboard PCB', eye:[-.85,-.16,1.3],
         board, read:async () => board.assembled});
     },
     printable(item) {
@@ -366,7 +475,7 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
       const hat = /^Cap[1-4]$/.test(id);
       const eye = hat ? [.55,1,-.85] : ['LiftOffLid','ReceiverBase'].includes(id) ? [1,.75,.9] : defaultEye;
       const note = hat ? 'The tapered center peg enters the round hole in the switch stem. The two side lips catch under the square head.' : '';
-      return media({id, title, eye, note, read:async () => {
+      return media({id, title, eye, note, socketEye:hat ? [.20,-.70,1.8] : undefined, read:async () => {
         const data = await load('pico-print-production-meshes', () => picoPrintProductionMeshes);
         const mesh = data[file.replace(/\.stl$/i,'')];
         const lastHat = id === 'Cap4';
@@ -393,8 +502,8 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
           colored(data[slider], slider, 'Slider', [.96,.64,.37])];
       }});
     },
-    grips() {
-      return media({id:'Button-Grip-Test', title:'Button grip test', grip:true, inspectPieces:true, eye:[.55,-1,1.15],
+    grips(previewLinks, grip) {
+      return media({id:'Button-Grip-Test', title:'Button grip test', grip:true, route:grip, inspectPieces:true, previewLinks, eye:[.55,-1,1.15],
         note:'The center peg enters the round hole and the shoulder rests on top of the stem. The four amber faces grip the sides of the square head.',
         read:async () => {
           const data = await load('pico-button-grip-preview', () => lockboxGripMeshes);
@@ -402,6 +511,32 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
             const faces = new Set(mesh.gripFaces);
             const name = mesh.notches + (mesh.notches === 1 ? ' notch' : ' notches') + ' · ' + mesh.gap.toFixed(2) + ' mm gap';
             return colored(mesh, mesh.id, name, (_, i) => faces.has(i) ? [1,.60,.14] : [.31,.57,.53]);
+          });
+        }});
+    },
+    squareSockets(item, previewLinks) {
+      const {key:id, name:title, view:route} = item;
+      const grip = !item.fit, lowProfile = id === 'Low-Profile-Hats';
+      const fourSides = id.endsWith('Four-Sided') || lowProfile;
+      const socketEye = item.showSocketFirst ? [.72,-.28,1.8] : [.20,-.70,1.8];
+      return media({id, title, grip, route, showSocketFirst:item.showSocketFirst, inspectPieces:item.stls.length > 1, previewLinks,
+        eye:grip ? socketEye : [.25,.55,-1.7], socketEye:grip ? undefined : socketEye,
+        allLabel:grip ? 'Both square samples' : 'All four hats',
+        iconNote:lowProfile ? 'The rim stands 0.60 mm above the drawer roof at rest and 0.20 mm above it at full press in the model.' : undefined,
+        note:item.socketNote || (lowProfile ? 'Four braces join the 0.80 mm face to the square socket. The center peg aligns the hat. The lip highlighted in amber catches under all four edges of the stem head and prints in the body color.' :
+          fourSides ? 'The amber highlight marks the lip on all four inside walls. The lip sits beneath the square stem head when the socket is seated. It prints in the body color.' :
+          'Two broad ribs inside the continuous square wall catch beneath the stem head. The amber highlight marks those ribs. They print in the socket’s body color.'),
+        read:async () => {
+          const data = await load('pico-square-grip-meshes', () => picoSquareGripMeshes);
+          return data[id].map((mesh,index) => {
+            const ridge = new Set(mesh.gripFaces);
+            const label = grip && !fourSides ? ['Light · 1 notch · 3.65 mm','Firm · 2 notches · 3.45 mm'][index] : item.stls[index][0];
+            return colored(mesh,mesh.id,label,(face,i) => {
+              if (ridge.has(i)) return [1,.60,.14];
+              if (grip) return [.31,.57,.53];
+              const icon = face.some(v => mesh.vertices[v][2] < .39);
+              return index === 3 ? (icon ? white : blue) : (icon ? blue : dark);
+            });
           });
         }});
     },

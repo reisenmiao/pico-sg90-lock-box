@@ -139,32 +139,59 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
     link.href = directory + file;
     return link;
   }
-  const fabrication = make('article'), fabricationText = make('div'), fabricationLinks = make('div');
-  fabrication.className = 'purchase-tile catalog-fabrication';
-  fabrication.dataset.category = 'electronics';
-  fabricationText.className = 'purchase-body';
-  const fabricationTitle = make('h3', 'Mainboard PCB fabrication');
-  fabricationTitle.id = 'mainboard-fabrication-title';
-  fabrication.setAttribute('aria-labelledby', fabricationTitle.id);
-  const setup = disclosure('CircuitPro setup', 'catalog-card-details'), guide = make('a', 'RWTH ProtoMat milling guide');
-  guide.href = 'https://hci.rwth-aachen.de/protomat-milling-tutorial';
-  setup.append(make('p', 'Extract the ZIP. In the DoubleSided template, import the top and bottom copper, board outline and both Excellon drill files. The 17 vias need electrical connections between the two faces.'), guide);
-  const boardCategory = make('span', 'Electronics');
-  boardCategory.className = 'catalog-category';
-  const boardSpec = make('p', 'FR-4 · 146.5 × 30 × 1.6 mm · Two copper layers');
-  boardSpec.className = 'part-print-time';
-  fabricationLinks.className = 'purchase-actions';
-  const boardFiles = make('div'), sourceFile = downloadLink('KiCad PCB', 'Pico-Drawer-Mainboard.kicad_pcb');
-  const drillZip = downloadLink('Gerber & drill ZIP', 'Pico-Drawer-Mainboard-Gerbers.zip');
-  sourceFile.setAttribute('aria-label', 'Editable KiCad PCB');
-  drillZip.setAttribute('aria-label', 'Download Gerber & drill ZIP');
-  boardFiles.className = 'catalog-download-buttons';
-  boardFiles.append(sourceFile, drillZip);
-  fabricationLinks.append(make('span', 'Qty 1'), boardFiles);
-  const boardMedia = previews.mainboard(fabricationBoard);
-  fabricationText.append(boardCategory, fabricationTitle, boardSpec,
-    make('small', 'RWTH Fab Lab Aachen · LPKF ProtoMat S104'), setup, fabricationLinks);
-  fabrication.append(boardMedia, fabricationText);
+  const viewButtons = new Map();
+  const prototypePins = 'On R2, B1–B4 use GP12, GP13, GP14 and GP15 in order. J1 uses GP16 for SDA and GP17 for SCL (I²C0). J2 uses GP18 for the servo signal.';
+  const boards = [
+    {name:'Hand-wired perfboard', route:'mainboard-perfboard', perfboard:true, pinout:prototypePins,
+      layers:'R2 · 2.54 mm pitch · Isolated pads',
+      setup:'Use the 1:1 perfboard template in the build pack to cut and drill the board. Dry-fit the Pico, USB plug, buttons and both headers before soldering. Follow the hole addresses on the solder-side diagram and check each connection against the wire list. Earlier perfboards wired to GP0 and GP1 for the LCD use the original firmware.'},
+    {name:'Single-sided prototype PCB', route:'mainboard-single-sided', singleSided:true, pinout:prototypePins,
+      file:'Pico-Drawer-Mainboard-Single-Sided', layers:'R2 · One copper layer · Jumper-free',
+      setup:'Use single-sided 1.6 mm FR-4 and the SingleSidedBottom template. Import the B_Cu, Edge_Cuts and NPTH drill files at 1:1 with their shared origin. The R2 component guide shows J1 one pitch (2.54 mm) farther inboard than on the two-layer board. All connections run on the solder side. An earlier board with a W1 ground jumper uses the original two-layer pin map and firmware.'},
+    {name:'Mainboard PCB fabrication', route:'mainboard', file:'Pico-Drawer-Mainboard', layers:'Two copper layers',
+      setup:'Extract the ZIP. In the DoubleSided template, import the top and bottom copper, board outline and both Excellon drill files. The 17 vias need electrical connections between the two faces.'}
+  ];
+  function fabricationCard(info) {
+    const card = make('article'), body = make('div'), actions = make('div');
+    card.className = 'purchase-tile catalog-fabrication';
+    card.dataset.category = 'electronics';
+    body.className = 'purchase-body';
+    const title = make('h3', info.name);
+    title.id = info.route + '-fabrication-title';
+    card.setAttribute('aria-labelledby', title.id);
+    const setup = disclosure(info.perfboard ? 'How to build' : 'CircuitPro setup', 'catalog-card-details');
+    setup.append(make('p', info.setup));
+    if (info.pinout) setup.append(make('p', info.pinout + ' The R2 firmware ZIP includes the ready-to-load UF2 and the Arduino sketch.'));
+    const category = make('span', 'Electronics'), spec = make('p', 'FR-4 · 146.5 × 30 × 1.6 mm · ' + info.layers);
+    category.className = 'catalog-category';
+    spec.className = 'part-print-time';
+    actions.className = 'purchase-actions';
+    const files = make('div');
+    files.className = 'catalog-download-buttons';
+    const pinoutLink = info.pinout
+      ? downloadLink('R2 firmware & pinout', 'Pico-Drawer-Prototype-R2-Firmware.zip')
+      : downloadLink('Two-layer pinout', 'Pico-Drawer-PCB-Pinout.txt');
+    files.append(pinoutLink);
+    if (info.perfboard) {
+      files.append(downloadLink('Download build pack (ZIP)', 'Pico-Drawer-Perfboard-Build-Pack.zip'));
+    } else {
+      const guide = make('a', 'RWTH ProtoMat milling guide');
+      guide.href = 'https://hci.rwth-aachen.de/protomat-milling-tutorial';
+      setup.append(guide);
+      const source = downloadLink('KiCad PCB', info.file + '.kicad_pcb');
+      const gerbers = downloadLink('Gerber & drill ZIP', info.file + '-Gerbers.zip');
+      source.setAttribute('aria-label', 'Editable KiCad PCB');
+      gerbers.setAttribute('aria-label', 'Download Gerber & drill ZIP');
+      files.append(source, gerbers);
+    }
+    actions.append(make('span', 'Qty 1'), files);
+    const media = previews.mainboard(fabricationBoard,info);
+    const method = info.perfboard ? 'Hand soldering · Point-to-point wiring' : 'RWTH Fab Lab Aachen · LPKF ProtoMat S104';
+    body.append(category, title, spec, make('small', method), setup, actions);
+    card.append(media, body);
+    viewButtons.set(info.route,media.querySelector('button'));
+    return card;
+  }
   const tests = [
     {name:'Mini latch test', key:'Latch-Feel-Test', mesh:'Latch-Sample', qty:'2 pieces',
       description:'Check the drawer click and release with a short spring carrier and slider.',
@@ -174,26 +201,110 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
       description:'Feel the same catch as the drawer moves between two guide rails.',
       instruction:'Hold the housing and insert the raised ramp end between the rails. Keep the perforated pull tab outside.',
       housing:'Guide housing STL'},
-    {name:'Button grip test', key:'Button-Grip-Test', qty:'4 samples',
+    {name:'Button grip test', key:'Button-Grip-Test', view:'button-grip', qty:'4 samples',
       description:'Check the center peg in your switch and find the jaw spacing that holds the hat.',
-      instruction:'Print the flat pads on the bed with the jaws facing up. Start with one notch. Align the peg with the round hole and press straight down. If the seated sample slips off, try the next notch count. Choose the first that holds under a light tug and lets the switch spring back.'}
+      instruction:'Print the flat pads on the bed with the jaws facing up. Start with one notch. Align the peg with the round hole and press straight down. If the seated sample slips off, try the next notch count. Choose the first that holds under a light tug and lets the switch spring back.'},
+    {name:'Square socket grip test', key:'Square-Grip-Test', view:'square-grip', qty:'2 samples',
+      description:'Compare two fits with broad retaining ribs inside a continuous square socket.',
+      instruction:'Print flat side down. Start with Light (one notch, 3.65 mm between ribs). Align the center peg and seat it gently. Try Firm (two notches, 3.45 mm) only if Light slips off. Stop if seating takes force or the switch sticks on release.',
+      stls:[['Light','Square-Grip-Light'],['Firm','Square-Grip-Firm']]},
+    {name:'Four-sided lip grip test', key:'Square-Grip-Four-Sided', view:'square-lip', qty:'1 sample',
+      description:'The three-notch sample has a retaining lip on all four inside walls, with a 3.75 mm opening.',
+      instruction:'Print flat side down. Align the center peg with the hole in the bare switch and gently push the socket onto the stem. Check that the sample holds under a light tug and the switch springs back fully before printing the matching hats.',
+      stls:[['Four-sided lip','Square-Grip-Four-Sided']]}
   ];
-  let gripPreviewButton;
-  for (const test of tests) {
+  const hatStems = ['B1-Unit','B2-Increase','B3-Decrease','B4-Start'];
+  const referenceCapTitle = '12mm x 12mm Low Profile Tactile Switch Button Cap by Aizat F';
+  const referenceCapUrl = 'https://makerworld.com/en/models/1510761-12mm-x-12mm-low-profile-tactile-switch-button-cap#profileId-1581731';
+  const hatSets = [['Light','Light'],['Firm','Firm'],['Four-Sided','Four-sided lip']].map(([suffix,fit]) => ({
+    key:'Square-Hats-' + suffix, name:'Square socket button hats · ' + fit, fit, qty:'4 hats',
+    description:'B1 Unit, B2 Increase, B3 Decrease and B4 Start with ' +
+      (suffix === 'Four-Sided' ? 'a retaining lip on all four inside walls.' : 'the ' + fit + ' square socket.'),
+    instruction:'Use the socket that held on your switch in the grip test. The round outer hat and raised icon match the original. Print icon side down. Align the peg, seat the hat and check a full press and release.',
+    stls:hatStems.map(stem => [stem.replace('-',' '),stem + '-Square-' + suffix])
+  }));
+  hatSets.push({
+    key:'Low-Profile-Hats', name:'Low-profile button hats', fit:'Low profile', view:'low-profile-hats', qty:'4 hats',
+    description:'The B1–B4 faces sit 0.40 mm lower and keep their original 14.4 mm diameter. Print B1 first to check the fit.',
+    instruction:'Print icon side down at 100%. Fit B1 to the Unit switch, then press and release it through the drawer roof. Check that it holds under a light tug and springs back freely before printing B2–B4.',
+    firstFit:'Print B1 first (STL)',
+    creditIntro:'The drawer socket and icon faces were designed for this lock. The low-profile cap was inspired by ',
+    credit:referenceCapTitle, source:referenceCapUrl,
+    stls:hatStems.map(stem => [stem.replace('-',' '),stem + '-Low-Profile'])
+  });
+  if (Object.values(profiles).every(profile => profile.plates['Reference-Grip-Hats'])) {
+    hatSets.push({
+      key:'Reference-Grip-Hats', name:'Reference-grip button hats', fit:'Reference grip', view:'reference-grip-hats', qty:'4 hats',
+      description:'The B1–B4 icon hats use the original FreeCAD cap’s flat-bottomed socket and two snap lips.',
+      instruction:'Print B1 icon side down at 100%. Support the switch, line up its square stem with the socket and press straight on. Give the hat a light tug, then check that the switch returns freely after a full press before printing B2–B4.',
+      showSocketFirst:true,
+      socketNote:'The two amber lips are 3.60 mm apart and catch beneath the square switch head. The other two walls guide the stem into the flat-bottomed socket. The ribs at the bases of the walls come from the reference cap.',
+      comparison:'assets/products/pico-reference-grip-comparison.png',
+      firstFit:'Print B1 first (STL)',
+      creditIntro:'Each hat uses the stem socket from ',
+      credit:referenceCapTitle, source:referenceCapUrl, license:'https://creativecommons.org/licenses/by/4.0/',
+      stls:hatStems.map(stem => [stem.replace('-',' '),stem + '-Reference-Grip'])
+    });
+  }
+  function projectFile(item) {
+    return (item.fit ? 'print/' : 'fit-check/') + item.key + '-INDX-8T-' + material + '.3mf';
+  }
+  function previewLinks(item, index) {
+    const links = [downloadLink('Download ' + material + (item.fit ? ' hat set' : ' grip test') + ' (3MF)', projectFile(item))];
+    if (!item.fit && item.view && item.stls && index !== null) {
+      const hats = hatSets.find(set => set.fit === item.stls[index][0]);
+      links.push(downloadLink('Matching ' + hats.fit + ' hats (3MF)', projectFile(hats)));
+    }
+    if (item.stls && index !== null) links.push(stlLink(item,item.stls[index]));
+    else if (item.firstFit) links.push(stlLink(item,item.stls[0],item.firstFit));
+    return links;
+  }
+  function stlLink(item, [label,stem], linkText = label + ' STL') {
+    return downloadLink(linkText, (item.fit ? 'print/' : 'fit-check/') + stem + '.stl');
+  }
+  function projectCard(test) {
     const card = make('article'), body = make('div'), actions = make('div');
     card.className = 'purchase-tile';
-    card.dataset.category = 'test';
+    card.dataset.category = test.fit ? 'parts' : 'test';
+    card.dataset.plate = test.key;
+    card.setAttribute('aria-label',test.name);
     body.className = 'purchase-body';
     actions.className = 'purchase-actions';
-    const tag = make('small', 'Test print');
+    const tag = make('small', test.fit ? 'Drawer part' : 'Test print');
     tag.className = 'catalog-category';
     test.time = make('p');
     test.time.className = 'part-print-time';
     test.download = make('a');
-    const media = test.mesh ? previews.latch(test.mesh) : previews.grips();
-    if (!test.mesh) gripPreviewButton = media.querySelector('button');
-    const details = disclosure('How to test', 'catalog-card-details');
+    const linksFor = index => previewLinks(test,index);
+    let media;
+    if (test.mesh) {
+      media = previews.latch(test.mesh);
+    } else if (test.key === 'Button-Grip-Test') {
+      media = previews.grips(linksFor,test.view);
+    } else {
+      media = previews.squareSockets(test,linksFor);
+    }
+    if (test.view) viewButtons.set(test.view,media.querySelector('button'));
+    const details = disclosure(test.fit ? 'Print and fit' : 'How to test', 'catalog-card-details');
     details.append(make('p', test.instruction));
+    if (test.source) {
+      const citation = make('a', test.credit);
+      citation.href = test.source;
+      const credit = make('p', test.creditIntro);
+      credit.append(citation);
+      if (test.license) {
+        const license = make('a', 'CC BY 4.0');
+        license.href = test.license;
+        credit.append(' under ', license);
+      }
+      credit.append('.');
+      details.append(credit);
+    }
+    if (test.comparison) {
+      const link = make('a', 'Compare the B1 STL with the reference socket');
+      link.href = test.comparison;
+      details.append(link);
+    }
     if (test.mesh) {
       const links = make('div');
       links.className = 'catalog-files';
@@ -201,13 +312,25 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
         downloadLink('Slider STL', 'fit-check/' + test.mesh + '-Slider.stl'));
       details.append(make('p', 'Print both pieces at 100%. Push to the stop and feel for the click, then pull the slider straight back.'), links);
     }
-    actions.append(make('span', test.qty), test.download);
+    if (test.stls) {
+      const links = make('div');
+      links.className = 'catalog-files';
+      links.append(...test.stls.map(stl => stlLink(test,stl)));
+      details.append(links);
+    }
+    actions.append(make('span', test.qty));
+    if (test.firstFit) {
+      const buttons = make('div');
+      buttons.className = 'catalog-download-buttons';
+      buttons.append(stlLink(test,test.stls[0],test.firstFit),test.download);
+      actions.append(buttons);
+    } else actions.append(test.download);
     body.append(tag, make('h3', test.name), test.time, make('p', test.description), details, actions);
     card.append(media, body);
-    grid.append(card);
+    return card;
   }
-
-  grid.append(fabrication);
+  grid.append(...tests.map(projectCard), ...boards.map(fabricationCard));
+  const hatCards = hatSets.map(projectCard);
 
   const resources = make('section'), printer = disclosure('Printer setup & plate estimates');
   const assembly = disclosure('Assembly instructions & board files'), latch = disclosure('How the drawer latch clicks');
@@ -218,9 +341,9 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
   for (const [label, file] of [
     ['Drawer parts (STL ZIP)', 'Pico-Lock-Box-Print-Files.zip'],
     ['Electronics fit-check kit (ZIP)', 'Pico-Electronics-Fit-Checks.zip'],
-    ['Rectangular mainboard (KiCad)', 'Pico-Drawer-Mainboard.kicad_pcb'],
-    ['Mainboard mounting template (1:1 SVG)', 'Pico-Drawer-PCB-Template.svg'],
-    ['Mainboard pinout', 'Pico-Drawer-PCB-Pinout.txt']
+    ['Two-layer mainboard (KiCad)', 'Pico-Drawer-Mainboard.kicad_pcb'],
+    ['Two-layer mounting template (1:1 SVG)', 'Pico-Drawer-PCB-Template.svg'],
+    ['Two-layer and legacy W1 pinout', 'Pico-Drawer-PCB-Pinout.txt']
   ]) files.append(downloadLink(label, file));
   assembly.append(files);
   if (phoneLimit) assembly.append(make('p', 'Maximum phone size including case, buttons and camera bump: ' + phoneLimit.join(' × ') + ' mm (L × W × T).'));
@@ -255,14 +378,13 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
     kit.setAttribute('aria-label', kitLabel.textContent);
     kit.download = 'Pico-Drawer-INDX-8T-' + material + '.zip';
     kit.href = directory + kit.download;
-    // The standalone grip plate was sliced separately from the drawer bundle.
-    for (const test of tests) {
-      const plate = test.mesh ? times.plates[test.key] : times.gripPlate;
-      test.time.textContent = material + ' · ' + printDuration(plate.seconds) + ' · ' + plate.grams.toFixed(2) + ' g';
+    for (const test of [...tests,...hatSets]) {
+      const plate = test.key === 'Button-Grip-Test' ? times.gripPlate : times.plates[test.key];
+      test.time.textContent = plate ? material + ' · ' + printDuration(plate.seconds) + ' · ' + plate.grams.toFixed(2) + ' g' : material;
       test.download.textContent = 'Download 3MF';
       test.download.setAttribute('aria-label', 'Download ' + material + ' ' + test.name + ' (3MF)');
       test.download.download = test.key + '-INDX-8T-' + material + '.3mf';
-      test.download.href = directory + 'fit-check/' + test.download.download;
+      test.download.href = directory + projectFile(test);
     }
     for (const [part, {time, projectLink}] of timeCards) {
       time.textContent = material + ' · ' + printDuration(times.parts[part]);
@@ -284,5 +406,5 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
     }
     filterCards();
   }
-  return {assembly, refresh, gripPreviewButton, boardPreviewButton:boardMedia.querySelector('button')};
+  return {assembly, refresh, hatCards, viewButtons};
 }

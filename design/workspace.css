@@ -644,6 +644,15 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 .catalog-board-dialog .spring-inspection-stage canvas {height:100%}
 .catalog-board-views {display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 0}
 .catalog-board-views button[aria-pressed=true] {background:#315e49;border-color:#315e49;color:white}
+.catalog-preview-downloads {display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}
+.catalog-preview-downloads a {color:#295c42;font-size:14px;text-underline-offset:.2em}
+.catalog-preview-downloads a:first-child {padding:7px 12px;border-radius:6px;background:#315e49;color:white;text-decoration:none}
+.catalog-preview-dialog .spring-inspection-tools label {min-width:0;max-width:100%}
+.catalog-preview-dialog .spring-inspection-tools select {max-width:100%}
+.catalog-preview-dialog .spring-inspection-bar > button {flex-shrink:0;white-space:nowrap}
+@media(max-width:600px) {
+ .catalog-socket-dialog .spring-inspection-stage canvas {height:clamp(180px,30dvh,300px)}
+}
 .catalog-board-dialog .spring-inspection-tools {margin-block:8px}
 .catalog-board-dialog .spring-inspection-tools label {display:flex;align-items:center;gap:5px}
 .catalog-board-dialog p {font-size:14px;line-height:1.45}
@@ -837,10 +846,10 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
  display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;
  max-width:100%;margin-inline-start:auto;
 }
-.catalog-grid .catalog-download-buttons a:first-child {
+.catalog-grid .catalog-download-buttons a:not(:last-child) {
  background:#fff;color:var(--catalog-green);box-shadow:inset 0 0 0 1px #b5c6b8;
 }
-.catalog-grid .catalog-download-buttons a:first-child:hover {background:#e8f0e2}
+.catalog-grid .catalog-download-buttons a:not(:last-child):hover {background:#e8f0e2}
 .catalog-resources {
  margin:26px 0 0;padding-top:5px;border-top:1px solid var(--catalog-line);
 }
