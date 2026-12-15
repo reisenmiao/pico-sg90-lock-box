@@ -10,26 +10,26 @@ window.shopScene=(()=>{
   const narrow=matchMedia('(max-width: 950px)');
   const mobileTop={box:[0,0],socket:[-142,-55],phone:[-191,28],state:[-191,151],clock:[12,188],buttons:[-26,-140]};
   const items=[
-    ['box','Smartphone lock box',-105,-24,0,198,97],
-    ['phone','Smartphone',110,118,6,74,152],
-    ['socket','USB socket',-272,-31,0,15,15],
-    ['state','Status note',-285,-92,-7,104,46],
+    ['box','Smartphone lock box',-112,30,0,198,97],
+    ['phone','Smartphone',59,186,6,74,152],
+    ['socket','USB socket',-306,93,0,15,15],
+    ['state','Status note',48,-92,-9,104,46],
     ['arrow','Drawer sign',149,0,-2,70,43,get('funding-drawer-toggle')],
-    ['clock','Clock and time controls',-117,146,2,146,55,root.querySelector('.lock-time')],
+    ['clock','Clock and time controls',-273,203,0,146,55,root.querySelector('.lock-time')],
     // Keep the Period placement key so saved layouts anchor the entire stack here.
-    ['period','Program notes',-318,66,2,162,100,get('lock-programs')],
-    ['buttons','Button notes',-71,-131,-1,268,90,get('lock-button-notes')],
-    ['order','Preorder',428,92,2,271,184,order],
-    ['goals','Preorder goals',428,-84,-1,271,119,goals]
+    ['period','Program notes',-83,177,2,162,100,get('lock-programs')],
+    ['buttons','Button notes',-213,-90,-1,268,90,get('lock-button-notes')],
+    ['order','Preorder',334,116,2,271,184,order],
+    ['goals','Preorder goals',352,-100,-1,271,119,goals]
   ];
   const views=[
-    {id:'composition',name:'Whole table',projection:'perspective'},
+    {id:'composition',name:'Whole table',projection:'orthographic'},
     {id:'box',name:'Lock box',projection:'perspective'},
     {id:'order',name:'Preorder',projection:'orthographic'},
     {id:'top',name:'Overhead view',projection:'orthographic'}
   ];
-  const defaults=()=>({yaw:narrow.matches?0:.035,pitch:narrow.matches?1.4:1.3,zoom:1,panX:0,panY:0,
-    projection:narrow.matches?'orthographic':'perspective',frame:null});
+  const defaults=()=>({yaw:narrow.matches?0:.010,pitch:narrow.matches?1.4:1.56,zoom:1,panX:0,panY:0,
+    projection:'orthographic',frame:null});
   let camera=defaults(), objects=new Map(), selected, callbacks, drag, view, request, editing=false;
   let revision=0, last;
   const refresh=()=>{revision++;request?.();};
