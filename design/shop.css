@@ -1,0 +1,501 @@
+.shop-preview [hidden] {display:none!important}
+#shop {--shade:0;--twilight:0;--paper-shade:0%}
+.shop-stage {
+  position:relative;isolation:isolate;width:100%;flex:1 0 370px;
+  /* Double-clicks and drags on the tabletop are simulator gestures. */
+  -webkit-user-select:none;user-select:none;
+  overflow:hidden;background:radial-gradient(ellipse at 18% 5%,#fffdf4,transparent 70%),linear-gradient(125deg,#f9f5e8,var(--paper) 55%,#e6e1d5);
+}
+.shop-stage :is(input,textarea,[contenteditable="true"]) {
+  -webkit-user-select:text;user-select:text;
+}
+.shop-stage::before,.shop-stage::after {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  transition:opacity .12s linear;
+}
+.shop-stage::before {
+  background:radial-gradient(ellipse at 20% 12%,#334360,transparent 58%),
+    radial-gradient(ellipse at 80% 90%,#202e49,transparent 60%),#121d31;
+  opacity:var(--shade);
+}
+.shop-stage::after {
+  background:radial-gradient(ellipse at 0% 15%,#ffe8aeed,transparent 70%),
+    linear-gradient(116deg,#f6a069aa,#cb85876e 55%,#5f5a8940);
+  opacity:var(--twilight);
+}
+.low-light .lock-foot,#shop.low-light .lock-foot a {color:#f6f4ed}
+#shop #lock-handset {min-height:32px;padding:4px 12px;border-radius:20px;line-height:1.25}
+#shop #lock-handset:disabled {opacity:.78}
+@container (max-width:400px) {
+  #shop #lock-handset {padding-inline:7px}
+  .lock-foot span svg {display:none}
+}
+@container (max-width:335px) {
+  #shop .lock-foot span {display:none}
+  #shop .lock-foot {font-size:12px;left:8px;right:8px}
+
+}
+/* Four CSS pixels represent one mm on the desk. Both layers share the CAD camera. */
+.shop-ground, #lock-table, #shop-overlay {
+  position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;
+  transform:var(--table-view);pointer-events:none;
+}
+.shop-preview:not(.has-paper) :is(.shop-ground,#lock-table,#shop-overlay) {visibility:hidden}
+.ground-grid {
+  position:absolute;left:-4800px;top:-4800px;width:9600px;height:9600px;
+  background-image:linear-gradient(to right,#78715b1a var(--grid-line),transparent var(--grid-line)),
+    linear-gradient(to bottom,#78715b1a var(--grid-line),transparent var(--grid-line));
+  background-size:var(--grid-step) var(--grid-step);background-position:center;
+}
+.case-shadow,.drawer-shadow {
+  position:absolute;background:#30281852;border-radius:32px;
+  box-shadow:12px 21px 30px 2px #40281540,3px 4px 10px #38281952;
+}
+.case-shadow {left:-394px;top:-193px;width:788px;height:386px}
+.drawer-shadow {left:-360px;top:-180px;width:750px;height:362px;transform:translateX(var(--travel))}
+.phone-rest {
+  position:absolute;left:-914px;top:-306px;width:296px;height:608px;border-radius:44px;
+  display:grid;place-content:center;justify-items:center;gap:14px;transform:rotate(-6deg);
+  border:3px dashed #6a6f6755;font:600 36px "Ink Free","Segoe Print",cursive;color:#5a625b;
+  visibility:hidden;
+}
+#shop .phone-rest svg {width:118px;height:110px}
+.has-handset .phone-rest {visibility:visible}
+.low-light .phone-rest {color:#ebecf4;border-color:#eeeeee65}
+#funding-drawer-canvas {
+  z-index:1;pointer-events:none;
+  position:absolute;display:block;left:0;top:0;width:100%;height:calc(100% - 42px);
+  touch-action:none;cursor:grab;filter:drop-shadow(3px 5px 4px #392d1e30) drop-shadow(1px 2px 1px #34251117);
+}
+#funding-drawer-canvas:active {cursor:grabbing}
+#shop #funding-drawer-canvas:focus-visible {outline:1px dashed #79786c;outline-offset:-4px}
+/* Keep the live status readable while loading and available to screen readers
+   after the tabletop paper takes over. */
+#lock-state {position:absolute;top:15px;left:5%;font:600 19px/1.26 "Ink Free","Bradley Hand","Segoe Print",cursive}
+.has-paper #lock-state {width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+#funding-drawer-status {position:absolute;inset:45% 1rem auto;text-align:center;pointer-events:none}
+#funding-drawer-status:empty {display:none}
+#shop .shop-preview button {background:#fffefb;border:1px solid var(--rule);border-radius:6px;color:var(--pen)}
+#shop .shop-preview button:enabled:hover {background:#eceae1;border-color:#aaa797}
+#shop .shop-preview button:disabled {opacity:.5;cursor:default}
+.shop-preview svg {height:18px;width:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.shop-stage {touch-action:none;cursor:grab}
+#shop-overlay,.lock-foot,#funding-drawer-status,#lock-retry {z-index:2}
+.lock-foot {position:absolute;bottom:12px;left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#68685e}
+.lock-foot span,#shop .lock-foot a {display:flex;gap:6px;align-items:center;color:inherit;text-decoration:none}
+#shop .lock-foot a {color:var(--pen);padding:3px 0}
+#shop .lock-foot a:hover {text-decoration:underline}
+.lock-time,#shop #lock-programs li,#lock-tip {
+  position:absolute;display:flex;align-items:center;justify-content:center;gap:12px;
+  background:#fffef7;color:#262825;white-space:nowrap;line-height:1;
+  font-family:"Ink Free","Bradley Hand","Segoe Print",cursive;
+  transform:translate3d(-50%,-50%,var(--height,0px)) rotate(var(--slant,0deg)) scale(var(--note-scale,1));
+  border:2px solid #c9c4b5;border-radius:7px;
+  box-shadow:2px 4px 0 #d9d3c4,5px 13px 15px #39311d2e;
+}
+.lock-time {
+  box-sizing:border-box;width:584px;height:220px;gap:12px;
+}
+.lock-time::before {
+  content:"";position:absolute;width:112px;height:30px;left:37%;top:-18px;
+  background:#e2d7b997;transform:rotate(3deg);border-inline:2px dashed #c9b89566;
+}
+.clock-reading {display:grid;gap:14px;justify-items:center;width:300px}
+#lock-readout {
+  font:600 62px/1 Consolas,"Courier New",monospace;letter-spacing:-.04em;
+  font-variant-numeric:tabular-nums;
+}
+#lock-period {display:flex;align-items:center;gap:10px;font:600 33px/1.1 "Segoe UI",sans-serif;color:#955213}
+#shop #lock-period svg {width:38px;height:38px;stroke-width:2}
+.low-light #lock-period {color:#ffdca6}
+#shop.low-light #clock-face {stroke:#dbe5f6}
+.low-light #lock-second,.low-light #clock-face circle {stroke:#ffcf80;fill:#ffcf80}
+#shop #clock-face {width:118px;height:118px;stroke-width:1.15;stroke:#35372f}
+#lock-hour {stroke-width:2.6}
+#lock-minute {stroke-width:1.9}
+#lock-second,#clock-face circle {stroke:#1865ae}
+#clock-face circle {fill:#1865ae}
+#lock-table button {pointer-events:auto;touch-action:manipulation;-webkit-touch-callout:none}
+#shop #funding-drawer-toggle {
+  position:absolute;width:280px;transform:translate3d(-50%,-50%,var(--height,0px)) rotate(var(--slant,0deg));border:0;
+  font-size:0;background:transparent;color:transparent;box-shadow:none;padding:0;
+}
+#shop #lock-playback {
+  box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:10px;padding-left:20px;
+  height:186px;border-left:3px dashed var(--note-edge);color:var(--forest);
+  font:600 32px/1.1 "Segoe UI",sans-serif;
+}
+#shop #lock-playback button {
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  width:88px;height:88px;padding:0;cursor:pointer;font:inherit;color:inherit;
+  border:3px solid var(--note-edge);border-radius:50%;background:transparent;
+}
+#shop #lock-playback svg {width:45px;height:45px;stroke-width:2}
+/* Keep the touch area generous around the smaller ink outline. */
+#lock-playback button::before {content:"";position:absolute;inset:-5px -15px}
+#lock-skip[data-playing] path {fill:currentColor}
+#shop #lock-playback button:enabled:hover {background:#f7efd3}
+#shop #lock-retry {position:absolute;left:50%;top:58%;transform:translateX(-50%)}
+/* The program stack and button guide share the same ruled stationery. */
+#lock-programs,#lock-button-notes {
+  --guide-ink:var(--contrast,color-mix(in srgb,#174b7f,#b7dcff var(--paper-shade)));
+  --rule-ink:color-mix(in srgb,#8491a722,#adc6f42b var(--paper-shade));
+}
+#shop :is(#lock-programs li,#lock-button-notes .button-guide) {
+  background:repeating-linear-gradient(transparent 0 46px,var(--rule-ink) 46px 48px),var(--note-face);
+  font:500 35px/1.2 "Segoe UI",sans-serif;
+}
+#lock-programs::before,#lock-button-notes .button-guide::before {
+  content:"";position:absolute;top:-16px;left:34%;width:32%;height:39px;
+  transform:rotate(-4deg);background:#d6c49985;border-inline:2px dashed #ac976358;
+}
+#lock-programs b,#lock-button-notes .button-guide b {
+  position:relative;transform:rotate(-3deg);color:var(--guide-ink);
+  font:600 59px/1.1 "Ink Free","Bradley Hand","Segoe Print",cursive;
+}
+#lock-programs b::after,#lock-button-notes .button-guide b::after {
+  content:"";position:absolute;top:106%;left:3%;width:96%;height:12px;
+  border-top:4px solid currentColor;border-radius:50%;
+}
+#lock-programs {
+  position:absolute;list-style:none;padding:0;margin:0;width:648px;height:400px;
+  isolation:isolate;
+}
+#lock-programs::before {top:10px;z-index:4;pointer-events:none}
+#shop #lock-programs li {
+  box-sizing:border-box;flex-direction:column;color:var(--pen);
+  left:34px;top:42px;width:580px;height:316px;padding:22px 30px;gap:30px;white-space:normal;
+  z-index:2;--rest:translate(3%,-5%) rotate(-1deg);transform:var(--rest);
+}
+#shop #lock-programs li[data-depth="1"] {z-index:1;--rest:translate(0,2%) rotate(2deg)}
+#shop #lock-programs li[data-depth="2"] {z-index:0;--rest:translate(-4%,7%) rotate(-4deg)}
+#lock-programs li:not([aria-current])>* {opacity:0}
+#lock-programs span {text-align:center;text-wrap:balance;line-height:48px}
+/* Pull the old sheet clear of the stack before changing its paint order. */
+@media (prefers-reduced-motion:no-preference) {
+  #shop #lock-programs li.tucking {animation:turn-sheet .56s ease-in-out}
+  #lock-programs li.tucking>* {animation:turn-ink .56s ease-in-out}
+  #shop #lock-programs li[aria-current] {transition:transform .32s ease-out}
+}
+@keyframes turn-sheet {
+  0% {z-index:3;transform:translate(3%,-5%) rotate(-1deg)}
+  48% {z-index:3;transform:translate(8%,115%) rotate(5deg);box-shadow:6px 22px 28px #23190945}
+  49% {z-index:0;transform:translate(8%,115%) rotate(5deg)}
+  100% {z-index:0;transform:var(--rest)}
+}
+@keyframes turn-ink {0%,62% {opacity:1} 94%,100% {opacity:0}}
+#lock-programs b {display:flex;align-items:center;gap:16px;white-space:nowrap}
+#shop #lock-programs svg {width:47px;height:47px}
+/* Four rigid index cards sit under a full-size cover. A tab belongs to
+   its sheet, so both travel the same distance along the long edge. */
+#lock-button-notes {
+  position:absolute;isolation:isolate;width:calc(608px + var(--pull-length));height:360px;color:var(--pen);
+  --pull-length:464px;
+}
+#lock-button-notes :is(.button-guide,.button-slip) {
+  position:absolute;width:504px;height:348px;box-sizing:border-box;
+}
+#lock-button-notes .button-slip {
+  left:var(--edge);top:var(--edge);z-index:2;
+  transform:translateX(var(--pull,0px));
+}
+#lock-button-notes .button-slip:nth-child(1) {--tab:12.5%;--edge:12px}
+#lock-button-notes .button-slip:nth-child(2) {--tab:37.5%;--edge:9px}
+#lock-button-notes .button-slip:nth-child(3) {--tab:62.5%;--edge:6px}
+#lock-button-notes .button-slip:nth-child(4) {--tab:87.5%;--edge:3px}
+#lock-button-notes .button-slip:has(.pulling,[aria-expanded=true]) {
+  --pull:var(--pull-length);z-index:1;
+}
+#shop #lock-button-notes :is(.button-guide,p,button) {
+  position:absolute;box-sizing:border-box;border:2px solid var(--note-edge);
+  border-radius:8px;box-shadow:var(--note-shadow);
+}
+#shop #lock-button-notes .button-guide {
+  left:0;top:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:30px;
+}
+#shop #lock-button-notes :is(button,p) {background:var(--note-face);touch-action:none;cursor:grab}
+#shop #lock-button-notes p {
+  inset:0;margin:0;padding:16px 21px 16px 158px;
+  display:grid;align-content:center;
+  font:500 36px/1.22 "Segoe UI",sans-serif;white-space:pre-line;text-wrap:pretty;
+}
+#lock-button-notes p[aria-hidden=false] {pointer-events:auto}
+#shop #lock-button-notes button {
+  z-index:1;left:calc(100% - 3px);top:var(--tab);margin-top:-40px;width:95px;height:80px;
+  padding:0;display:grid;place-items:center;
+  border-left:0;border-radius:0 12px 12px 0;
+}
+#shop #lock-button-notes svg {
+  width:58px;height:58px;border:3px solid #489eea;border-radius:50%;
+  color:#70bcff;background:#262b31;stroke-width:2;
+}
+#shop #lock-button-notes .button-slip:nth-child(4) svg {
+  background:#2788f3;color:white;border-color:white;box-shadow:0 0 0 2px #2788f3;
+}
+#shop #lock-button-notes button:is(:hover,:focus-visible,.pointed,.pulling,[aria-expanded=true]) {
+  border-color:var(--guide-ink);
+  background:color-mix(in srgb,#e2f1ff,#243c59 var(--paper-shade));
+}
+#shop #lock-button-notes .held :is(button,p) {cursor:grabbing}
+@media (prefers-reduced-motion:no-preference) {
+  /* Keep a returning sheet under the other tabs until it is fully tucked. */
+  #lock-button-notes .button-slip:not(.held) {transition:transform .35s cubic-bezier(.27,.67,.29,1),z-index 0s .35s}
+  #lock-button-notes .button-slip:not(.held):has([aria-expanded=true]) {
+    transition:transform .46s cubic-bezier(.2,.8,.29,1);
+  }
+}
+#shop #lock-tip {
+  box-sizing:border-box;pointer-events:none;
+  width:max-content;max-width:736px;min-height:130px;gap:22px;padding:27px 32px 22px;
+  background:var(--note-face);border-color:var(--note-edge);border-radius:5px 8px 12px 4px;
+  box-shadow:var(--note-shadow);color:var(--pen);white-space:pre-line;
+  font:500 36px/1.24 "Segoe UI",sans-serif;
+}
+#lock-tip::before {
+  content:"";position:absolute;top:-16px;left:40%;width:20%;height:34px;
+  background:#d6c49985;border-inline:2px dashed #ac976358;transform:rotate(-3deg);
+}
+#shop #lock-table button:focus-visible {outline-width:6px;outline-offset:7px}
+#lock-guide {box-sizing:border-box;width:min(460px,92vw);max-height:88dvh;overflow:auto;margin:auto;padding:22px 24px;color:var(--pen);background:#fbfaf6;border:1px solid var(--rule);border-radius:12px;font-size:.95rem;line-height:1.5;box-shadow:0 20px 70px #11241833}
+#lock-guide::backdrop {background:#23282273}
+#lock-guide .guide-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#shop #lock-guide p,#lock-guide details,#lock-reset {margin-top:1rem}
+#lock-guide ol {padding-left:1.6rem}
+#lock-guide li+li {margin-top:.4rem}
+#lock-guide summary {color:var(--pen);cursor:pointer;font-weight:600}
+/* Working paper cards. Their sizes and placements use the same mm scale as
+   the simulator. The purchase form remains native HTML at every camera angle. */
+#shop {--forest:#184f3c;--muted:#586760;--rule:#d8d6ca}
+#shop :is(a,button,summary,canvas,input):focus-visible {outline:3px solid #337758;outline-offset:3px}
+#shop :is(h2,h3,p) {margin:0}
+#shop .shop-preview {
+  --paper:#f6f4ed;--pen:#2b302b;position:relative;container-type:inline-size;display:flex;
+  flex:1;min-height:0;flex-direction:column;background:#fbfaf6;color:var(--pen);overflow:hidden;
+}
+#shop .shop-stage {flex:1 1 0;min-height:0}
+#shop .shop-preview :is(.shop-order,.shop-production) {
+  position:absolute;box-sizing:border-box;pointer-events:auto;
+  width:1084px;padding:48px 56px;color:var(--pen);font:32px/1.26 "Segoe UI",sans-serif;
+  background:linear-gradient(112deg,#fffefa,#fffdf5);
+  border:2px solid #cec9b9;border-radius:8px;
+  box-shadow:1px 5px 0 #e7e1d1,8px 17px 26px #4937212b;
+}
+.shop-order {height:736px;display:flex;flex-direction:column;justify-content:center;gap:26px}
+.shop-production {height:476px;display:flex;flex-direction:column;justify-content:center;gap:28px}
+.shop-order::before,.shop-production::before {
+  content:"";position:absolute;top:-20px;left:40%;width:210px;height:53px;
+  background:#ddcca575;transform:rotate(3deg);border-inline:3px dashed #c9b89566;
+}
+.shop-production::before {transform:rotate(-4deg);left:6%;width:165px}
+#shop h2,#shop-production-title {
+  color:#182f27;font:700 81px/1.05 "Ink Free","Bradley Hand","Segoe Print",cursive;
+  letter-spacing:-.03em;
+}
+#shop .shop-description {font-size:34px}
+#shop .shop-price {font-size:33px;display:flex;align-items:baseline;gap:18px}
+#shop-price {font-size:64px;color:#18362a;letter-spacing:-.035em}
+.shop-price,.shop-breakdown,#shop-count,.shop-track {font-variant-numeric:tabular-nums}
+.shop-breakdown {margin-top:5px!important}
+#shop-order-form {display:flex;gap:18px;align-items:stretch;margin:29px 0 15px}
+#shop #shop-preorder {
+  flex:1;font:bold 35px/1.22 "Segoe UI",sans-serif;border:0;border-radius:16px;
+  background:var(--forest);color:white;min-height:107px;padding:8px 22px;
+}
+#shop #shop-preorder:hover {background:#123d2e}
+.shop-stepper {display:grid;grid-template-columns:88px 130px 88px;border-radius:16px;border:2px solid #9faea3;overflow:hidden}
+#shop .shop-stepper button,#shop-quantity {
+  background:transparent;padding:0;border:none;text-align:center;min-width:0;width:100%;font-size:40px;
+  color:#203e31;font-variant-numeric:tabular-nums;appearance:textfield;
+}
+#shop-quantity::-webkit-inner-spin-button,#shop-quantity::-webkit-outer-spin-button {appearance:none;margin:0}
+#shop-disclaimer {font-size:29px;color:#525c52}
+#shop .shop-benefits,#shop-receipt {
+  border-top:2px solid #d5d7ca;padding-top:21px;display:grid;gap:13px;font-size:30px;
+}
+#shop .shop-benefits p {display:flex;gap:16px;align-items:center}
+#shop .shop-benefits svg {width:39px;height:39px;color:var(--forest)}
+.shop-order:has(#shop-receipt:not([hidden])) .shop-benefits {display:none}
+#shop-receipt {margin-top:22px}
+#shop .shop-progress-heading {display:flex;justify-content:space-between;align-items:baseline;gap:15px}
+#shop-production-title {font-size:60px}
+#shop-count {font-size:28px;font-weight:500;color:#465148}
+#shop .shop-track {display:grid;position:relative;grid-template-columns:1fr 1fr;gap:24px;font-size:29px}
+#shop-progress {grid-column:1/-1;width:100%;height:13px;appearance:none;border:0;border-radius:12px;background:#dfe4db;overflow:hidden}
+#shop-progress::-webkit-progress-bar {background:#e6ebe7}
+#shop-progress::-webkit-progress-value {background:#347b58}
+#shop-progress::-moz-progress-bar {background:#347b58}
+.shop-track strong {font-weight:700;font-size:34px}
+.shop-track b {font-weight:600;font-size:28px}
+.shop-track>div::before {content:"";position:absolute;top:-7px;width:28px;height:28px;box-sizing:border-box;border-radius:50%;background:white;border:4px solid #869f91;transform:translateX(-50%)}
+#shop-mass {text-align:right}
+#shop-print::before {left:var(--print-start,30%)}
+#shop-mass::before {left:100%}
+.shop-track .reached::before {background:var(--forest);border-color:var(--forest);box-shadow:inset 0 0 0 4px white}
+.shop-track .reached {color:var(--forest)}
+#shop #shop-terms-link,#shop #shop-reset {
+  margin-right:auto;justify-self:start;background:none;border:0;padding:0;color:var(--forest);
+  text-decoration:underline;text-underline-offset:.18em;font:600 30px "Segoe UI",sans-serif;
+}
+#shop #shop-end-demo {margin-top:14px}
+#shop-terms {width:min(475px,94vw);padding:22px;background:#fffef8;border:1px solid #c9c6ba;border-radius:12px}
+#shop-terms::backdrop {background:#21251f80}
+#shop-terms .guide-heading {display:flex;justify-content:space-between;align-items:center;margin-bottom:1em}
+#shop-terms p+p {margin-top:1em}
+#shop[data-mode="edit"] .shop-stage {touch-action:none;cursor:grab}
+#shop[data-mode="edit"] .lock-foot {visibility:hidden}
+#shop[data-mode="view"] .shop-text-board {pointer-events:none}
+#shop[data-style="monochrome"] .shop-stage {filter:grayscale(1)}
+#shop[data-style="orange"] .shop-stage {--forest:#94491a}
+#shop[data-style="orange"] #funding-drawer-canvas {filter:sepia(.84) saturate(1.6)}
+#shop[data-style="orange"] #shop-title {color:#924e18}
+#shop-focus {position:absolute;pointer-events:none;outline:5px dashed #248054;outline-offset:4px}
+#shop-shadow,.shop-text-board {position:absolute}
+#shop-board-layer {display:contents}
+#shop #shop-leaders {
+  position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;
+  pointer-events:none;stroke:#393932;stroke-width:3px;
+}
+.low-light #lock-table #shop-leaders {stroke:#fffdf1}
+#shop .shop-text-board {pointer-events:auto;box-shadow:4px 10px 12px #362b1d30}
+#lock-table :is(.shop-order,.shop-production,.shop-text-board,#lock-programs,#lock-button-notes), #shop-overlay #shop-focus,
+.shop-ground :is(#shop-shadow,.phone-rest) {
+  transform:translate3d(-50%,-50%,var(--height,0px)) rotate(var(--slant,0deg)) scale(var(--note-scale,1));
+}
+.is-perspective :is(.shop-ground,#lock-table,#shop-overlay) {transform-style:preserve-3d}
+#shop-shadow {width:0;height:0}
+#shop .lock-tools button:disabled {opacity:.55}
+/* Surfaces follow the clock continuously. Flip ink contrast separately so
+   dark lettering never fades through the same grey as its paper. */
+#shop {
+  --sunlit:color-mix(in srgb,#fffef7,#ffe0af calc(100% * var(--twilight)));
+  --note-face:linear-gradient(115deg,
+    color-mix(in srgb,var(--sunlit),#31415f var(--paper-shade)),
+    color-mix(in srgb,var(--sunlit),#26354f var(--paper-shade)));
+  --note-edge:color-mix(in srgb,#c9c4b5,#536381 var(--paper-shade));
+  --note-shadow:2px 4px 0 color-mix(in srgb,#d9d3c4,#152138 var(--paper-shade)),
+    5px 13px 18px color-mix(in srgb,#39311d2e,#02081763 var(--paper-shade));
+}
+#shop .shop-preview :is(.shop-order,.shop-production) {
+  background:var(--note-face);border-color:var(--note-edge);box-shadow:var(--note-shadow);
+}
+#shop .lock-time,#shop #lock-programs li {
+  border-color:var(--note-edge);box-shadow:var(--note-shadow);
+}
+#shop .lock-time {
+  background:repeating-linear-gradient(transparent 0 38px,#8491a728 38px 40px),
+    color-mix(in srgb,var(--sunlit),#22324c var(--paper-shade));
+}
+body:has(#shop:not([hidden])) .project-header,
+#shop :is(.studio-heading,.studio-toolbar,.studio-status,.studio-hierarchy,#shop-inspector) {
+  background:color-mix(in srgb,#fcfbf7,#142036 var(--paper-shade));
+}
+#shop .studio-heading .lock-tools button,#shop .studio-heading .scene-modes {
+  background:color-mix(in srgb,#f2f1e9,#22324b var(--paper-shade));
+}
+#shop button {transition:none}
+/* Blend ink and shadows as their contrast changes, without animating the
+   position of a paper control while a user is dragging it. */
+body:has(#shop:not([hidden])) .project-header :is(h1,a),
+#shop :is(.studio-heading,.lock-tools button,.lock-time,#lock-period,#lock-playback,
+  #lock-programs li span,#lock-programs b,#lock-button-notes,.button-guide b,.lock-foot,
+  #shop-title,#shop-price,#shop-disclaimer,#shop-count,#shop-production-title,.shop-order,.shop-production),
+#shop :is(#shop-preorder,#lock-handset,.shop-stepper button) {
+  transition:color .18s ease,background-color .18s ease,border-color .18s ease;
+}
+#shop #clock-face,#shop #clock-face :is(circle,line) {transition:stroke .18s,fill .18s}
+#shop #funding-drawer-canvas {transition:filter .35s}
+#shop.low-light {
+  --studio-ink:#e6eeff;--studio-muted:#bacbe3;--studio-line:#3b4c66;--studio-paper:#19263c;
+  --forest:#92dfc5;--rule:#50627e;--sheet:#2c3b55;--sheet-edge:#536381;
+  color:var(--studio-ink);background:var(--studio-paper);color-scheme:dark;
+}
+body:has(#shop.low-light:not([hidden])) .project-header,
+#shop.low-light :is(.studio-heading,.studio-toolbar,.studio-status,.studio-hierarchy,#shop-inspector) {
+  border-color:#374761;color:#e6eeff;
+}
+body:has(#shop.low-light:not([hidden])) .project-heading :is(h1,a) {color:#ebf1ff}
+body:has(#shop.low-light:not([hidden])) .project-nav a[aria-current=page] {border-color:#9cddc7}
+body:has(#shop.low-light:not([hidden])) .project-nav a:hover {background:#2b3b56}
+#shop.low-light :is(.scene-modes,.studio-heading .lock-tools button,.studio-toolbar button,.studio-toolbar select,
+  #shop-inspector input,#shop-inspector button,#shop-inspector select,#shop-inspector textarea) {
+  background:#22324b;color:inherit;border-color:#455671;
+}
+#shop.low-light :is(.scene-modes button[aria-pressed=true],.poster-node.is-selected) {
+  color:#dcfff5;background:#21574f;
+}
+#shop.low-light .studio-heading #lock-light {color:#ffe0a6}
+#shop.low-light .studio-heading button:enabled:hover,#shop.low-light .studio-hierarchy button:hover {background:#3d506e}
+#shop.low-light .studio-hierarchy :is(summary,.node-label,.node-action,label),
+#shop.low-light #shop-transforms label {color:inherit}
+#shop.low-light #shop-open-object {color:var(--forest)}
+#shop.low-light .shop-preview {--pen:#e9f1ff;--muted:#c0ccdf;background:#162138}
+#shop.low-light[data-style="orange"] .shop-stage {--forest:#ffd29b}
+#shop.low-light :is(.shop-order,.shop-production,.lock-time,#lock-playback,#lock-programs li) {color:var(--pen)}
+#shop.low-light :is(#lock-guide,#shop-terms) {
+  color:var(--pen);background:var(--note-face);border-color:var(--note-edge);box-shadow:var(--note-shadow);
+}
+#shop.low-light :is(.shop-order,.shop-production,.lock-time)::before {background:#b4a07d9c}
+#shop.low-light :is(#shop-title,#shop-production-title,#shop-price,#shop-quantity,.shop-stepper button) {color:#f4f6ff}
+#shop.low-light :is(#shop-disclaimer,#shop-count) {color:#c3d0e7}
+#shop.low-light :is(.shop-stepper,.shop-benefits,#shop-receipt) {border-color:#62748f}
+#shop.low-light #shop-preorder {background:#9cdcc6;color:#122e2b}
+#shop.low-light #shop-preorder:hover {background:#b9f4e1}
+#shop.low-light #shop-progress::-webkit-progress-bar {background:#50617e}
+#shop.low-light #shop-progress::-webkit-progress-value {background:#9cdcc6}
+#shop.low-light :is(#lock-handset,#lock-reset,#lock-retry,.guide-heading button,#shop-end-demo) {
+  background:var(--sheet);color:var(--pen);border-color:var(--sheet-edge);
+}
+#shop.low-light :is(#lock-playback,.guide-heading) button:enabled:hover,
+#shop.low-light #lock-handset:enabled:hover,#shop.low-light .shop-stepper button:enabled:hover {background:#3a5074}
+#shop.low-light .shop-text-board {filter:invert(.88) hue-rotate(180deg) brightness(1.35)}
+#shop.low-light #shop-focus {outline-color:#a1dfca}
+#shop.low-light #funding-drawer-canvas {filter:drop-shadow(3px 6px 6px #03081680) drop-shadow(0 0 2px #a8c9fd40)}
+#shop.low-light :is(button,input,canvas):focus-visible {outline-color:#ffdc95}
+#shop.twilight {--contrast:#0d1016}
+#shop.twilight.low-light {--contrast:#fff}
+#shop.twilight :is(.lock-time,#lock-programs li,#lock-period,#lock-button-notes,#lock-playback,
+  #shop-title,#shop-price,#shop-disclaimer,#shop-count,#shop-production-title,.shop-order,.shop-production),
+#shop.twilight #lock-tip {color:var(--contrast)}
+@media (max-width:950px) {
+  #shop[data-mode=view] .poster-studio {height:max(100%,calc(295vw + 100px))}
+  #shop[data-mode=view] .studio-heading {position:sticky;top:0;z-index:3}
+  #shop[data-mode=view] .shop-stage {touch-action:pan-y}
+  #shop[data-mode=view] .lock-foot {bottom:6px}
+  #shop .shop-order {height:940px}
+  #shop .shop-production {height:628px}
+  #shop .shop-preview :is(.shop-order,.shop-production) {font-size:41px;padding:38px 44px}
+  #shop .shop-description,#shop .shop-price,#shop .shop-track,
+  #shop .shop-track b,#shop-receipt,#shop .shop-benefits,#shop #shop-terms-link,#shop #shop-reset {font-size:40px}
+  #shop #shop-preorder {font-size:43px;min-height:144px}
+  #shop .shop-stepper {grid-template-columns:112px 120px 112px}
+  #shop .shop-stepper button,#shop-quantity {font-size:48px}
+  #shop-disclaimer,#shop-count {font-size:35px}
+  #shop-production-title {font-size:54px}
+  #shop .shop-track strong {font-size:43px}
+  #shop .shop-track>div {display:grid;align-content:start;gap:14px}
+  #lock-programs {width:1016px;height:264px}
+  #lock-programs::before {top:-3px;left:41%;width:18%}
+  #shop #lock-programs li {
+    left:44px;top:24px;width:928px;height:216px;flex-direction:row;align-items:center;gap:26px;
+    padding:10px 24px;
+  }
+  #lock-programs span {text-align:left;font-size:37px}
+  #lock-programs b {flex:none;font-size:45px;gap:10px}
+  #shop #lock-programs svg {width:42px;height:42px}
+}
+/* Keep direct links to the notice usable before the model scripts load. */
+#impressum:not(:target),#impressum:target ~ #model {display:none}
+#impressum {background:#fff;color:#1c3229;font:1rem/1.6 "Segoe UI",sans-serif;overflow-wrap:anywhere}
+.legal-content {max-width:48rem;margin-inline:auto}
+.legal-content h2 {margin:0;font:650 clamp(2rem,4vw,3rem)/1.15 "Segoe UI",sans-serif;letter-spacing:-.04em}
+.legal-content h3 {margin:0 0 .45rem;font:650 1.15rem/1.35 "Segoe UI",sans-serif}
+.legal-content p {margin:.55rem 0 0;color:#45594f}
+.legal-content a {color:#214e3c;text-underline-offset:.2em}
+.legal-content address {font-style:normal}
+.legal-details {display:grid;grid-template-columns:1fr 1.1fr;gap:1.6rem;border-block:1px solid #d6dfd8;padding-block:1.6rem;margin-block:1.8rem}
+.legal-demo {margin-bottom:1.6rem}
+@media (max-width:550px) {
+  .legal-details {grid-template-columns:1fr}
+  .project-heading {flex-wrap:wrap}
+  .project-nav {width:100%;justify-content:space-between}
+}

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="638" viewBox="0 54 720 638" role="img" aria-labelledby="scene-title scene-description">
   <title id="scene-title">The Smart Phone Lock worktable</title>
-  <desc id="scene-description">The Pico SG90 PCB Drawer appears twice. A transparent shell reveals its circuit board and servo, and an open drawer shows the phone tray. ClearView Rotary Lock, SlideLock 15 E-Paper and three strategy cards share the table.</desc>
+  <desc id="scene-description">The Pico SG90 PCB Drawer appears twice. A transparent shell reveals its circuit board and servo, and an open drawer shows the phone tray. ClearView Rotary Lock, SlideLock 15 E-Paper and three application cards share the table.</desc>
   <defs>
     <pattern id="pencil" width="7" height="7" patternUnits="userSpaceOnUse">
       <path d="m-2 5 5-7m-2 11 7-9m-1 10 4-6" fill="none" stroke="#45423e" stroke-width=".8" opacity=".6"/>

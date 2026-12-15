@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart Phone Lock</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clock Lock | Smart Phone Lock</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f0f2ed;color:#233b33;font:14px/1.5 system-ui,sans-serif}button,input,select,textarea{font:inherit}button,select{border:1px solid #c3cdc4;background:#fff;color:#244636;border-radius:7px;padding:8px 12px;cursor:pointer}button:hover{background:#e9f0e8}button:focus-visible,a:focus-visible{outline:3px solid #d78d3c}button.active,.primary{background:#315e49;color:white}header{padding:18px 26px;display:flex;align-items:center;gap:18px;border-bottom:1px solid #ccd5cb;background:#fafbf8}header h1{font-size:22px;margin:0}header p{margin:0;color:#69786f;font-size:12px}.brand{font-size:11px;letter-spacing:2px;color:#657e6d}header a{margin-left:auto;color:#315e49}main{display:grid;grid-template-columns:235px minmax(350px,1fr) 370px;max-width:1800px;margin:auto;min-height:calc(100vh - 87px)}aside{padding:20px 14px;border-right:1px solid #d0d8cf}.filter{width:100%;padding:10px;border:1px solid #c7d2c8;border-radius:7px;background:#fafbf8}#parts{height:calc(100vh - 235px);min-height:300px;overflow:auto;margin-top:12px}.part{display:block;width:100%;text-align:left;margin-bottom:5px;font-size:12px;padding:9px}.part span{display:block;font-size:10px;opacity:.7}.count{font-size:11px;color:#64766c;margin-top:12px}.middle{padding:18px;min-width:0}.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.toolbar button{font-size:12px;padding:7px 10px}.viewport{position:relative;border:1px solid #cdd8cc;border-radius:12px;overflow:hidden;background:#e6ebe2}canvas{display:block;width:100%;height:400px;touch-action:none;cursor:grab}.hint{position:absolute;bottom:10px;left:14px;color:#677b6d;font-size:11px;pointer-events:none}.viewtag{position:absolute;top:12px;left:14px;letter-spacing:1px;font-size:10px;background:#fafcf6d9;padding:5px 8px;border-radius:4px;pointer-events:none}.controls{background:#fafbf7;border:1px solid #d2dcd0;border-radius:10px;margin-top:10px;padding:12px}.sliders{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}.sliders label{display:block;font-size:11px}input[type=range]{width:100%;accent-color:#416e54}.playrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#status{font-size:11px;color:#53705c;margin-top:9px;min-height:18px}article{padding:18px 3px}article h2{font-size:22px;line-height:1.25;margin:8px 0}article h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:18px 0 5px}article p{color:#52685a;font-size:13px;margin:4px 0}.pill{font-size:10px;padding:4px 8px;border-radius:4px;background:#dfe8dd;color:#3b6349}.board{border-left:1px solid #ced8cd;padding:22px 20px;background:#f8faf5;min-width:0}.board h2{font-size:19px;margin:0 0 5px}.board p{font-size:12px;color:#637765}.board textarea{width:100%;min-height:440px;height:calc(100vh - 350px);resize:vertical;padding:15px;line-height:1.6;border:1px solid #c8d3c3;border-radius:9px;background:#fffefb;color:#273f31;outline-color:#4c775a;font-size:13px}.board .actions{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.board .actions button{font-size:12px}.board small{font-size:11px;color:#687b6d}#saveStatus{min-height:18px}.notice{padding:10px;border-radius:7px;background:#e9efe3;font-size:11px;color:#63735d}details{margin-top:16px;font-size:12px}summary{cursor:pointer}details p{padding-left:8px}footer{font-size:11px;color:#73816f;margin-top:20px}@media(max-width:1150px){main{grid-template-columns:200px 1fr}.board{grid-column:1/-1;border-top:1px solid #ccd6c8}.board textarea{height:320px;min-height:250px}#parts{height:600px}}@media(max-width:650px){header{padding:14px;flex-wrap:wrap}header a{margin-left:0}main{display:block}aside{padding:12px}#parts{height:150px;min-height:0}.middle{padding:12px}canvas{height:330px}.sliders{grid-template-columns:1fr}.board{padding:16px}}
 
@@ -8,28 +8,36 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
 #parts .part-group{margin:0}#parts .tree-children{margin-left:12px;padding-left:0;border-left:1px solid #d1dbd0}#parts .tree-children[hidden]{display:none}#parts .tree-row{display:flex;align-items:stretch;margin:4px 0;min-height:42px;border:1px solid #c3cdc4;border-radius:6px;background:#fff;overflow:hidden}#parts .tree-toggle,#parts .tree-spacer{flex:0 0 23px;width:23px}#parts .tree-toggle{padding:0;border:0;border-radius:0;background:transparent;color:inherit;font-size:15px}#parts .tree-label{flex:1;min-width:0;text-align:left;padding:7px 5px;border:0;border-radius:0;background:transparent;color:inherit;font-size:12px;overflow-wrap:anywhere}#parts .tree-label span{display:block;font-size:9px;opacity:.65;margin-top:2px}#parts .tree-row:hover{background:#e9f0e8}#parts .tree-row.active{background:#315e49;color:white;border-color:#315e49;box-shadow:inset 3px 0 #daa65f}#parts .tree-toggle:hover{background:#c7d7c955}#parts button:focus-visible{outline:2px solid #d78d3c;outline-offset:-2px}
 #craftPanel{margin-top:20px}#craftPanel h2{font-size:18px;margin:6px 0}#craftPart{max-width:100%;width:340px}#craftCanvas{width:100%;height:auto;aspect-ratio:900/420;cursor:default;background:#e6ebe2;border-radius:8px;margin:12px 0}#craftMachine,#craftCaption{font-size:13px}.craft-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.craft-steps button{padding:8px 4px;font-size:11px}#craftSeek{margin:12px 0}@media(max-width:650px){.craft-steps{grid-template-columns:1fr 1fr}}
 #craftPlay.primary{background:#315e49;color:#fff}#craftPlay.primary:hover{background:#244c3a}#rearPrintPanel[hidden]{display:none}#rearPrintPanel{margin-top:20px}#rearPrintPanel h2{font-size:18px}.rear-stage{position:relative}#rearPrintCanvas{width:100%;height:490px;touch-action:none;border-radius:9px}#rearPrintHUD{position:absolute;top:12px;left:12px;background:#fffD;padding:7px;border-radius:5px;font-size:12px;pointer-events:none}#rearPrintPlay{background:#315e49;color:white}#rearPrintSeek{margin:12px 0}@media(max-width:650px){#rearPrintCanvas{height:390px}}
-</style><link rel="stylesheet" href="workspace.css?v=0b3b63753dba">
-<link rel="stylesheet" href="product-poster.css?v=8d76d2c0a63d">
-<script defer src="funding-goals.js?v=caaa1d415cc3"></script>
-<script defer src="funding-drawer.js?v=58585b39c98f"></script>
-<script defer src="product-poster.js?v=4f956d544696"></script>
-<script defer src="strategy-blocks.js?v=4f956d544696"></script>
-<script defer src="strategy-cards.js?v=a1d6a34eb2bc"></script>
-<script src="part-materials.js?v=92f05c7d97ea"></script>
-<script src="material-panel.js?v=92f05c7d97ea"></script>
+</style><link rel="stylesheet" href="workspace.css?v=9b15c7b656fc">
+<link rel="stylesheet" href="product-poster.css?v=a1119b9a8fce">
+<link rel="stylesheet" href="shop.css?v=89770f86b631">
+<script defer src="funding-goals.js?v=a10f58dd5b28"></script>
+<script defer src="shop-simulator.js?v=712c6ccdb88e"></script>
+<script src="part-materials.js?v=b18e9e573b8e"></script>
+<script src="material-panel.js?v=9ee197c107bd"></script>
+<script defer src="poster-renderer.js?v=22886e43ea7b"></script>
+<script defer src="poster-models.js?v=0911ae24556e"></script>
+<script defer src="poster-cards.js?v=6c014929033f"></script>
+<script defer src="shop-objects.js?v=d7e81ca6be30"></script>
+<script defer src="shop-scene.js?v=88156aa876dd"></script>
+<script defer src="funding-drawer.js?v=9bc7af23adc4"></script>
+<script defer src="strategy-blocks.js?v=897ed9a2b74f"></script>
+<script defer src="strategy-cards.js?v=ccf9f9644022"></script>
+<script defer src="product-poster.js?v=da6fa2b24498"></script>
 </head><body>
 <header class="project-header">
 <div class="project-heading">
 <h1>Smart Phone Lock</h1>
 <nav class="project-nav" aria-label="Project navigation" lang="en">
   <a href="#model" aria-current="page">Model</a>
-  <a href="#strategy-card">Cards</a>
+  <a href="#application-card">Cards</a>
   <a href="#poster">Poster</a>
-  <a href="#contact-donate" title="Contact and support">Support</a>
+  <a href="#shop">Shop</a>
+  <a href="#impressum" lang="de">Impressum</a>
 </nav>
 </div>
 </header>
-<section class="project-section" id="strategy-card" hidden aria-label="Strategy cards" lang="en">
+<section class="project-section" id="application-card" hidden aria-label="Application cards" lang="en">
   <div id="deck-table">
     <p id="deck-empty" hidden>Your deck is empty. Open Card tools to add a card.</p>
     <div id="deck-grid"></div>
@@ -59,7 +67,7 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
     </div>
   </details>
   <template id="deck-template">
-  <article class="focus-card" tabindex="0" aria-label="Strategy card" title="Drag to move, or use the arrow keys. Press Home to reset.">
+  <article class="focus-card" tabindex="0" aria-label="Application card" title="Drag to move, or use the arrow keys. Press Home to reset.">
     <div class="focus-card-heading">
       <span class="focus-card-type" data-field="type">Timed focus</span>
       <svg class="focus-card-emblem" viewBox="0 0 38 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -69,7 +77,7 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
       <h1 data-field="name">One task at a time</h1>
     </div>
     <figure class="focus-card-scene">
-      <img src="assets/strategy-focus.svg?v=4f956d544696" draggable="false" width="440" height="194" alt="A closed phone box on the left. An arrow leads to the open box with the phone lifted out on the right.">
+      <img src="assets/strategy-focus.svg?v=5d4a20d5ab87" draggable="false" width="440" height="194" alt="A closed phone box on the left. An arrow leads to the open box with the phone lifted out on the right.">
       <figcaption>
         <div><strong>Locked</strong><span data-field="locked">While the timer runs</span></div>
         <div><strong>Free</strong><span data-field="free">When the timer ends</span></div>
@@ -91,92 +99,332 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
   <div id="deck-status" role="status"></div>
 </section>
 <section class="project-section pico-poster" id="poster" hidden aria-label="Product poster" lang="en">
-  <div class="poster-tools" role="group" aria-label="Poster options">
-    <label for="poster-style">Style</label>
-    <select id="poster-style">
-      <option value="sketch">Hand-drawn</option>
-      <option value="monochrome">Black &amp; white</option>
-      <option value="orange">Orange accent</option>
-    </select>
-    <a id="poster-download" download href="assets/smart-phone-lock-poster-sketch.pdf?v=4f956d544696">Download PDF</a>
-    <button type="button" id="print-poster">Print</button>
+  <div class="poster-studio">
+    <div class="studio-heading" role="group" aria-label="Poster actions">
+      <button type="button" id="poster-reset-camera" aria-label="Reset main camera" title="Reset main camera (Home)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.5 7.3M3 4v7h7"/></svg><span>Reset camera</span>
+      </button>
+      <button type="button" id="poster-read-cards" aria-label="Read cards" aria-haspopup="dialog"><span>Read </span>cards</button>
+      <a id="poster-download" aria-label="Download PDF" download href="assets/smart-phone-lock-poster-sketch.pdf?v=6a0801dbaf93"><span>Download </span>PDF</a>
+      <button type="button" id="print-poster" aria-label="Print A4 view">Print<span> A4 view</span></button>
+    </div>
+    <div class="studio-workspace">
+      <div class="studio-hierarchy" aria-label="Scene hierarchy">
+        <button id="poster-tree-toggle" type="button" aria-expanded="true" aria-controls="poster-tree-panel">Object hierarchy <span aria-hidden="true">⌄</span></button>
+        <div id="poster-tree-panel"><div id="poster-tree"></div>
+          <div id="poster-inspector" hidden>
+            <div class="inspection-title"><strong id="poster-picked"></strong><button type="button" id="poster-frame" title="Frame the selected object">Frame</button></div>
+            <div id="poster-board-editor" hidden>
+              <label for="poster-board-text">Board text</label>
+              <textarea id="poster-board-text" rows="3" maxlength="100"></textarea>
+              <label class="poster-board-choice">Board style
+                <select id="poster-board-style">
+                  <option value="board">Text board</option>
+                  <option value="heading">Paper heading</option>
+                  <option value="caption">Small caption</option>
+                  <option value="state">State tag</option>
+                </select>
+              </label>
+              <fieldset id="poster-arrow-targets"><legend>Arrows to</legend></fieldset>
+              <button type="button" id="poster-board-delete">Delete board</button>
+            </div>
+            <div id="poster-card-size" hidden>
+              <label for="poster-size-slider">Card size</label>
+              <output for="poster-size-slider">100%</output>
+              <input id="poster-size-slider" type="range" min="50" max="400" step="5" value="100">
+              <button type="button" id="poster-size-reset">Reset size</button>
+            </div>
+            <button type="button" id="poster-view-qr" aria-haspopup="dialog" hidden>View QR code</button>
+            <details class="studio-transform"><summary>Transform</summary>
+              <div id="poster-transforms"></div><button type="button" id="poster-reset-transform">Reset placement</button>
+            </details>
+            <a id="poster-open-object">Open model</a>
+          </div>
+        </div>
+      </div>
+      <div class="studio-view">
+        <div class="studio-toolbar">
+          <div><label for="poster-camera">Camera</label><select id="poster-camera"></select><button type="button" id="poster-save-camera" title="Save the current camera position">Save view</button><button type="button" id="poster-add-board">Add text board</button></div>
+          <div><select id="poster-projection" aria-label="Camera projection"><option value="perspective">Perspective</option><option value="orthographic">Orthographic</option></select>
+            <select id="poster-style" aria-label="Poster style"><option value="sketch">Hand-drawn</option><option value="monochrome">Black &amp; white</option><option value="orange">Orange accent</option></select></div>
+        </div>
+        <div class="studio-stage">
+          <canvas id="poster-viewport" tabindex="0" aria-label="Interactive 3D collection. Drag a box or card to move it, or use Transform in the object hierarchy." aria-describedby="poster-title-copy poster-subtitle-copy poster-camera-help"></canvas>
+          <div id="poster-load" role="status">Loading 3D collection…</div>
+          <button type="button" id="poster-fit" title="Fit the full collection in the camera view">Fit scene</button>
+        </div>
+        <div class="studio-status"><span id="poster-camera-help">Click a card to read · Drag an object to move it · Drag the tabletop to orbit · Shift-drag to pan · Scroll to zoom</span><span id="poster-selection" aria-live="polite"></span></div>
+      </div>
+    </div>
+    
   </div>
-  <div class="poster-sheet-fit"><div class="poster-paper"><div class="poster-content">
+  <dialog id="poster-reader" aria-label="Application card reader">
+    <div class="reader-controls">
+      <button type="button" id="poster-reader-prev" aria-label="Previous card">← Previous</button>
+      <span id="poster-reader-page" aria-live="polite" aria-atomic="true"></span>
+      <button type="button" id="poster-reader-next" aria-label="Next card">Next →</button>
+      <button type="button" id="poster-reader-zoom" aria-label="Enlarge card" aria-pressed="false" title="Enlarge card"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg></button>
+      <button type="button" id="poster-reader-close" autofocus>Close</button>
+    </div>
+    <div id="poster-reader-face"></div>
+  </dialog>
+  <dialog id="poster-contact-panel" aria-labelledby="poster-contact-heading">
+    <header>
+      <h2 id="poster-contact-heading">Contact</h2>
+      <form method="dialog"><button autofocus>Close</button></form>
+    </header>
+    <img src="assets/poster-contact-qr.svg?v=9b9e82f3697a" width="270" height="270" alt="Scan to email skylightbell@outlook.com">
+    <a href="mailto:skylightbell@outlook.com">skylightbell@outlook.com</a>
+    <a href="#impressum">Contact details</a>
+  </dialog>
+  <div class="poster-paper"><div class="poster-content">
     <div class="poster-introduction">
-      <h1 class="poster-title">Smart Phone Lock</h1>
-      <p>Lock boxes and strategy cards for taking a break from your phone.</p>
+      <h1 class="poster-title" id="poster-title-copy">Smart Phone Lock</h1>
+      <p id="poster-subtitle-copy">Lock boxes and application cards for taking a break from your phone.</p>
     </div>
     <div class="poster-scene">
-      <img id="poster-art" src="assets/poster-collection-scene.svg?v=4f956d544696#sketch" width="720" height="638" alt="Two views of the Pico SG90 PCB Drawer show its electronics through a transparent shell and its open phone tray. ClearView Rotary Lock and SlideLock 15 E-Paper sit behind the Good Night, A New Breath and Rest cards.">
+      <img id="poster-art" loading="lazy" decoding="async" src="assets/poster-collection-scene.svg?v=048644ed1926#sketch" width="720" height="638" alt="Two views of the Pico SG90 PCB Drawer show its electronics through a transparent shell and its open phone tray. ClearView Rotary Lock and SlideLock 15 E-Paper sit behind the Good Night, A New Breath and Rest cards.">
+      <svg class="poster-phone-note" viewBox="0 54 720 638" role="img" aria-label="Smartphone in the open case">
+        <path d="M338 381 Q314 388 291 366 M306 367 L291 366 295 380" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="rotate(-3 402 381)">
+          <rect x="337" y="364" width="130" height="33" rx="3" fill="#fffdf5" stroke="currentColor"/>
+          <text x="402" y="386" text-anchor="middle" fill="currentColor">Smartphone</text>
+        </g>
+      </svg>
+      <img id="poster-print-view" hidden alt="Current 3D camera view of the collection">
       <svg class="poster-scene-links" viewBox="0 54 720 638" aria-label="Explore the collection">
         <a href="?version=top-display#model" aria-label="View ClearView Rotary Lock closed"><polygon transform="translate(-74 19) scale(.86)" points="197.63,129.96 367.28,164.75 367.28,187.79 335.37,240.34 165.72,205.54 165.72,182.51"/></a>
         <a href="?version=slider15#model" aria-label="View SlideLock 15 E-Paper"><polygon transform="translate(-89 -7) scale(.86)" points="455.6,132.7 619.3,166.23 619.07,194.87 587.4,246.33 423.7,212.8 423.93,184.16"/></a>
         <a href="?version=pico-lockbox-pcb&amp;view=transparent#model" aria-label="View inside the Pico SG90 PCB Drawer"><polygon points="500.34,123.7 671.89,149.68 673.3,152.02 673.3,189.94 653.87,252.19 650.83,254.06 644.51,254.06 478.11,228.32 476.7,225.98 476.7,188.06 495.19,127.68 496.83,125.11"/></a>
         <a href="?version=top-display&amp;opening=180#model" aria-label="View ClearView Rotary Lock fully open at 180°"><polygon points="119.83,214.38 337.96,267.19 337.62,280.65 266.17,419.06 48.04,366.25 48.38,352.79"/></a>
         <a href="?version=pico-lockbox-pcb&amp;opening=110#model" aria-label="View the open Pico SG90 PCB Drawer"><polygon points="378.3,270.8 435.5,230.3 444.2,232.0 567.6,289.7 632.2,337.0 634.4,361.3 628.2,367.8 584.9,398.7 575.8,400.4 505.9,372.1 380.5,313.8 378.3,311.5"/></a>
-        <a href="#strategy-card" aria-label="View the strategy card collection">
-          <polygon points="86,428 239.7,438.75 217.25,598.52 63.55,587.77"/>
-          <polygon points="261,449 419.3,443.47 410.21,616.91 251.91,622.44"/>
-          <polygon points="445,428 597.18,403.9 608.88,571.11 456.69,595.21"/>
-        </a>
+        <a href="#application-card" data-read-card="card-night" aria-label="Read Good Night"><polygon points="86,428 239.7,438.75 217.25,598.52 63.55,587.77"/></a>
+        <a href="#application-card" data-read-card="card-breath" aria-label="Read A New Breath"><polygon points="261,449 419.3,443.47 410.21,616.91 251.91,622.44"/></a>
+        <a href="#application-card" data-read-card="card-rest" aria-label="Read Rest"><polygon points="445,428 597.18,403.9 608.88,571.11 456.69,595.21"/></a>
       </svg>
     </div>
     <div class="poster-bottom">
-      <p>More boxes and strategy cards are in development.</p>
-      <a href="#contact-donate" class="poster-qr">
-        <img src="assets/poster-contact-qr.svg?v=4f956d544696" width="96" height="96" alt="">
-        <span>Contact &amp; Donate</span>
+      <p>Application cards</p>
+      <a href="mailto:skylightbell@outlook.com" class="poster-qr">
+        <img src="assets/poster-contact-qr.svg?v=9b9e82f3697a" width="96" height="96" alt="Scan to email skylightbell@outlook.com">
+        <span>Contact</span>
       </a>
+      <a href="#shop" class="poster-qr poster-demo">Preorder demo</a>
     </div>
-  </div></div></div>
+  </div></div>
 </section>
-<section id="contact-donate" class="project-section poster-contact" hidden aria-labelledby="poster-support-title" lang="en">
-  <div class="poster-support">
-    <div class="support-heading">
-      <h2 id="poster-support-title">Support Clock Lock</h2>
-      <a href="https://github.com/reisenmiao/pico-sg90-lock-box/discussions">GitHub Discussions</a>
+<section id="shop" class="project-section" hidden aria-labelledby="shop-title" lang="en">
+  <div class="poster-studio">
+    <div class="studio-heading" role="group" aria-label="Shop actions">
+          <div class="lock-tools">
+            <button type="button" id="lock-light" aria-label="Night mode" aria-pressed="false" title="Switch to night mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 13A9 9 0 0 1 15 3Z"/></svg></button>
+            <button type="button" id="funding-drawer-reset" aria-label="Reset view" title="Reset view" aria-controls="funding-drawer-canvas" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.7 7.4M3 5v6h6"/></svg></button>
+            <button type="button" id="lock-help" aria-label="How to use the lock" title="How to use the lock" aria-haspopup="dialog" aria-controls="lock-guide">?</button>
+            <button type="button" id="lock-expand" aria-label="Expand simulator" title="Expand simulator" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+          </div>
     </div>
-    <section class="poster-funding funding-monthly" aria-labelledby="monthly-support-heading">
-      <div class="funding-monthly-goal">
-        <h3 id="monthly-support-heading">Design and testing</h3>
-        <p class="funding-target">€3,200 <span>per month</span></p>
-      </div>
-      <div class="funding-results" aria-live="polite">
-        <p id="funding-status">Monthly payment totals are unavailable.</p>
-        <div id="funding-breakdown" hidden>
-          <div class="goal-track"><progress id="funding-meter" max="320000" aria-label="Monthly support toward €3,200"></progress><span id="funding-percent" aria-hidden="true"></span></div>
-          <dl class="funding-subtotals">
-            <div><dt>One-time tips</dt><dd id="funding-tips"></dd></div>
-            <div><dt>Memberships</dt><dd id="funding-memberships"></dd></div>
-          </dl>
-          <p class="funding-note" id="funding-coverage" hidden></p>
-          <p class="funding-note" id="funding-currencies" hidden></p>
+    <div class="studio-workspace">
+      <div class="studio-view">
+      <div class="shop-preview" id="funding-drawer-preview">
+        <div class="shop-stage">
+          <div class="shop-ground" aria-hidden="true">
+            <div class="ground-grid"></div>
+            <div id="shop-shadow"><div class="drawer-shadow"></div><div class="case-shadow"></div></div>
+            <div class="phone-rest">
+              <svg viewBox="0 0 64 58"><path d="M37 9a21 21 0 1 0 16 32A24 24 0 0 1 37 9ZM49 7l1.6 6.4L57 15l-6.4 1.6L49 23l-1.6-6.4L41 15l6.4-1.6ZM11 5v9M6 9h10"/></svg>
+              <span>Phone inside</span>
+            </div>
+          </div>
+          <strong id="lock-state" role="status">Starting…</strong>
+          <canvas id="funding-drawer-canvas" tabindex="0" aria-label="Interactive lockbox. Press the four buttons on the box or use keys 1 through 4 from left to right. Drag or use arrow keys to orbit the table. Tap the paper arrow to open or close the drawer. Tap the phone to put it in or take it out." aria-keyshortcuts="1 2 3 4" aria-describedby="lock-hint">3D lockbox simulator</canvas>
+          <canvas id="lock-lcd" width="1600" height="340" hidden></canvas>
+          <div id="lock-table">
+      <div class="shop-order">
+        <h2 id="shop-title">Smartphone lock box</h2>
+        <p class="shop-description">Put your phone away until the time you choose.</p>
+        <div class="shop-purchase">
+          <div class="shop-price"><strong id="shop-price">€39.80</strong> <span id="shop-price-label">per box</span></div>
+          <p class="shop-breakdown"><span id="shop-deposit-label">20% deposit</span> <b id="shop-deposit">€7.96</b> <span aria-hidden="true">·</span> Balance <b id="shop-balance">€31.84</b></p>
+          <form id="shop-order-form">
+            <div class="shop-stepper" role="group" aria-label="Quantity">
+              <button type="button" id="shop-minus" aria-label="Decrease quantity" disabled>−</button>
+              <input type="number" id="shop-quantity" aria-label="Number of boxes" min="1" max="1000" step="1" value="1" inputmode="numeric" required>
+              <button type="button" id="shop-plus" aria-label="Increase quantity">+</button>
+            </div>
+            <button type="submit" id="shop-preorder" aria-describedby="shop-disclaimer">Try preorder</button>
+          </form>
+          <p id="shop-disclaimer">Demo only. No orders or payments.</p>
+          <div id="shop-receipt" hidden>
+            <p role="status"></p>
+            <button type="button" id="shop-reset">Reset demo</button>
+          </div>
+        </div>
+        <div class="shop-benefits">
+          <p><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17V5h13v12H9m6-9h4l3 5v4h-1m-6 0h1M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/></svg>Delivery 1–3 months after closing</p>
+          <p><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5l-8-3ZM8.5 11.5l2.5 2.5 4.5-5"/></svg>Full refund below 300 preorders</p>
         </div>
       </div>
-      <div class="funding-links"><a class="funding-tip" href="https://ko-fi.com/clocklock">Tip on Ko-fi</a><a href="https://ko-fi.com/clocklock/tiers">Join the membership</a></div>
+    <section class="shop-production" aria-labelledby="shop-production-title">
+      <div class="shop-progress-heading">
+        <h3 id="shop-production-title">Preorder goals</h3>
+        <strong id="shop-count">0 of 1,000 demo preorders</strong>
+      </div>
+      <div class="shop-track">
+        <progress id="shop-progress" value="0" max="1000" aria-labelledby="shop-count"></progress>
+        <div id="shop-print">
+          <strong>300 preorders</strong>
+          <p>Unlock homemade 3D printing</p>
+          <b id="shop-print-price"></b>
+        </div>
+        <div id="shop-mass">
+          <strong>1,000 preorders</strong>
+          <p>Unlock plastic injection molding</p>
+          <b id="shop-mass-price"></b>
+        </div>
+      </div>
+      <button id="shop-terms-link" type="button" aria-haspopup="dialog">How preorders work</button>
     </section>
-    <section class="poster-funding funding-production" aria-labelledby="production-goal-heading">
-      <div>
-        <h3 id="production-goal-heading">Smartphone lock drawer</h3>
-        <p class="funding-target">1,000 × €20</p>
-        <div class="voucher-progress">
-          <div class="voucher-labels"><span id="voucher-count">Voucher sales</span><strong id="voucher-raised">€20,000 target</strong></div>
-          <div class="goal-track"><progress id="voucher-meter" max="1000" data-price-euros="20" aria-label="Drawer voucher sales" aria-describedby="voucher-stock-check" aria-valuetext="Sales total has not been verified"></progress><span id="voucher-percent" aria-hidden="true">—</span></div>
-          <p id="voucher-stock-check">Ko-fi showed 1,000 vouchers available on 4 December 2026.</p>
+            <svg id="shop-leaders" aria-hidden="true"><path/></svg>
+            <div id="shop-board-layer"></div>
+            <div class="lock-time">
+              <svg id="clock-face" viewBox="-25 -25 50 50" aria-hidden="true">
+                <path d="M0 -22C12 -22 22 -13 22 0C22 13 12 22 0 22C-12 22 -22 12 -22 0C-22 -13 -12 -22.5 2 -22M0 -19v2M19 0h-2M0 19v-2M-19 0h2"/>
+                <path id="lock-hour" d="M0 0v-10"/><path id="lock-minute" d="M0 0v-15"/>
+                <path id="lock-second" d="M0 4v-21"/><circle r="1.7"/>
+              </svg>
+              <div class="clock-reading">
+                <span id="lock-period"><svg role="img" viewBox="0 0 24 24"><path/></svg><span></span></span>
+                <span id="lock-readout" role="timer">—</span>
+              </div>
+              <div id="lock-playback">
+                <button id="lock-skip" type="button" aria-label="Fast-forward" disabled>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5l9 7-9 7ZM12 5l9 7-9 7Z"/></svg>
+                </button>
+                <button id="lock-sync" type="button" aria-label="Reset to system time">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2"/></svg>
+                </button>
+              </div>
+            </div>
+            <button type="button" id="funding-drawer-toggle" aria-controls="funding-drawer-canvas" disabled>Open drawer</button>
+            <ul id="lock-programs" aria-label="Lock box programs" aria-live="polite">
+              <li id="program-period">
+                <b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M6 17a6 6 0 1 1 12 0M12 3v4M3 7l3 3m15-3-3 3"/></svg>Period</b>
+                <span>Lock the box overnight. It unlocks at 06:00 each morning.</span>
+              </li>
+              <li id="program-normal">
+                <b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6m-3 0v3m6 2 2-2M12 9v5m8-1a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/></svg>Normal</b>
+                <span>Set a timer in minutes, hours or days. Add time even while locked.</span>
+              </li>
+              <li id="program-clock">
+                <b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7v5l4 2m5-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/></svg>Set time</b>
+                <span>Set the weekday, hour and minute. Save to return to Period.</span>
+              </li>
+            </ul>
+            <div id="lock-button-notes" role="group" aria-label="Box button instructions">
+              <div class="button-slip">
+                <button type="button" aria-label="B1, program and unit instructions" aria-controls="lock-note-1" aria-expanded="false">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 7h12M6 12h12M6 17h12"/></svg>
+                </button>
+                <p id="lock-note-1" aria-live="polite" aria-hidden="true"></p>
+              </div>
+              <div class="button-slip">
+                <button type="button" aria-label="B2, plus instructions" aria-controls="lock-note-2" aria-expanded="false">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>
+                </button>
+                <p id="lock-note-2" aria-live="polite" aria-hidden="true"></p>
+              </div>
+              <div class="button-slip">
+                <button type="button" aria-label="B3, minus instructions" aria-controls="lock-note-3" aria-expanded="false">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
+                </button>
+                <p id="lock-note-3" aria-live="polite" aria-hidden="true"></p>
+              </div>
+              <div class="button-slip">
+                <button type="button" aria-label="B4, lock and save instructions" aria-controls="lock-note-4" aria-expanded="false">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>
+                </button>
+                <p id="lock-note-4" aria-live="polite" aria-hidden="true"></p>
+              </div>
+              <div class="button-guide">
+                <b>Button guide</b>
+                <span>Pull a tab to the right.</span>
+              </div>
+            </div>
+            <div id="lock-tip" role="tooltip" hidden></div>
+          </div>
+          <div id="shop-overlay" aria-hidden="true">
+            <div id="shop-focus" hidden></div>
+          </div>
+          <button type="button" id="lock-retry" hidden>Retry</button>
+          <p id="funding-drawer-status" role="status">Loading 3D preview…</p>
+          <div class="lock-foot">
+            <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>Drag to orbit</span>
+            <button type="button" id="lock-handset" disabled>Put phone in</button>
+            <a href="?version=pico-lockbox-pcb#model">Full model <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+          </div>
         </div>
-        <p class="funding-voucher">Each €20 voucher gives €30 credit toward one of the first 1,000 production drawers.</p>
-        <div class="funding-links"><a href="https://ko-fi.com/s/f9af48f5eb">View voucher and live stock on Ko-fi</a><a href="https://ko-fi.com/post/My-production-goal-1000-smartphone-lock-drawers-E5E72BTBAS">Ko-fi announcement</a><a href="?version=pico-lockbox-pcb#model">Full model</a></div>
+        <dialog id="shop-terms" aria-labelledby="shop-terms-heading">
+          <form method="dialog" class="guide-heading"><h3 id="shop-terms-heading">How preorders work</h3><button>Close</button></form>
+        <div>
+          <p>Preorders close one month after launch or at 1,000 orders, whichever comes first. Launch date to be confirmed.</p>
+          <p>Below 300 preorders, we cancel all orders and refund every deposit.</p>
+          <p><span id="shop-discount-terms"></span> The target price depends on the mold quote.</p>
+          <p>Delivery takes an estimated 1–3 months after closing.</p>
+          <button type="button" id="shop-end-demo">Preview month end</button>
+        </div>
+        </dialog>
+        <dialog id="lock-guide" aria-labelledby="lock-guide-title">
+          <form method="dialog" class="guide-heading"><h3 id="lock-guide-title">Using the lockbox</h3><button>Close</button></form>
+          <p id="lock-hint">Loading timer…</p>
+          <p>Tap the phone to put it in the tray. Tap the paper arrow to close the drawer, then press the blue × button on the box to lock it. The no-entry sign means the drawer is locked.</p>
+          <p>The clock starts at your local time. Double-click B1 (≡) on the box to cycle through Period, Normal and Set time. The top sheet in the program stack explains the current program. Period unlocks daily at 06:00. Normal uses a countdown. In Set time, × saves your changes.</p>
+          <p>Pull an icon tab to the right to read its instructions. Slide the sheet left to put it back. You can also tap the tab to open or close it. Press the matching button on the box to use it. Hover over a clock control to see its action. You can also use keys 1–4. In countdown mode, the + and − buttons adjust the time.</p>
+          <ol>
+            <li><b>Unit</b> cycles through minutes, hours and days.</li>
+            <li><b>Add</b> increases the time. Hold to repeat. You can extend a countdown while locked.</li>
+            <li><b>Less</b> reduces the time. While locked it puts the display to sleep. Any button wakes it.</li>
+            <li><b>Lock</b> begins a five-second countdown. Press any button to cancel before the lock engages.</li>
+          </ol>
+          <p>Once locked, use the fast-forward button on the clock to watch the remaining time pass in three seconds. Press it again to resume normal time early. The five-second cancellation window stays at normal speed.</p>
+          <p>When unlocked, preview the next day or night in three seconds. Use the moon or sun above the table to change the lighting without changing the clock.</p>
+          <p>The reset button on the clock restores your local clock and its lighting. A countdown keeps its remaining time. A daily lock follows the next 06:00.</p>
+          <p>The sun crosses the phone screen from 06:00 to 18:00. The moon follows at night. Both move with the clock, including during fast-forward.</p>
+          <details>
+            <summary>Chapter 15 controls</summary>
+            <p>While unlocked, double-tap the first button to cycle through Normal, Set time and Period. In Set time, choose the weekday, hour and minute, then save. Period locks until the next daily release.</p>
+            <p>Hold the first button for two seconds to toggle Test mode. Only in Test mode, tap the fourth button three times quickly to release early.</p>
+          </details>
+          <form method="dialog"><button id="lock-reset" disabled>Restart simulator</button></form>
+        </dialog>
       </div>
-      <details class="funding-model" id="funding-drawer-preview" open>
-        <summary>3D drawer prototype</summary>
-        <canvas id="funding-drawer-canvas" tabindex="0" aria-label="Pico SG90 PCB Drawer. Drag or use the arrow keys to rotate.">Interactive preview of the Pico SG90 PCB Drawer.</canvas>
-        <div class="funding-model-controls">
-          <button type="button" id="funding-drawer-toggle" aria-controls="funding-drawer-canvas" disabled>Open drawer</button>
-          <button type="button" id="funding-drawer-reset" aria-controls="funding-drawer-canvas" disabled>Reset view</button>
-        </div>
-        <p id="funding-drawer-status" role="status">Loading 3D preview…</p>
-      </details>
+      <div class="studio-status"><span>Drag to move · Shift-drag to pan · Scroll to zoom</span><span id="shop-selection" aria-live="polite"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="impressum" class="project-section" aria-labelledby="impressum-title" lang="de" tabindex="-1">
+  <div class="legal-content">
+    <h2 id="impressum-title">Impressum</h2>
+    <p>Angaben gemäß <a href="https://www.gesetze-im-internet.de/ddg/__5.html">§ 5 Digitale-Dienste-Gesetz (DDG)</a></p>
+    <div class="legal-details">
+      <section>
+        <h3>Anbieter</h3>
+        <address>Clock Lock · Aachen, Deutschland</address>
+      </section>
+      <section>
+        <h3>Kontakt</h3>
+        <address>
+          <a href="mailto:skylightbell@outlook.com">skylightbell@outlook.com</a>
+        </address>
+        <p>Öffentliche Fragen zum Projekt</p>
+        <a href="https://github.com/reisenmiao/pico-sg90-lock-box/discussions">GitHub Discussions</a>
+      </section>
+    </div>
+    <section class="legal-demo">
+      <h3>Hinweis zum Shop</h3>
+      <p>Vorbestellungen werden nur simuliert. Es kommt kein Vertrag zustande. Es werden keine Zahlungen ausgelöst.</p>
     </section>
+    <a href="#shop">Zum Shop</a>
   </div>
 </section>
 <main id="model">
@@ -197,7 +445,7 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
 <section class="viewerPanel" aria-label="Full product window"><h2>Assembly</h2><div class="toolbar"><button id="fit">Fit view</button><button id="reset">Reset view</button><button id="transparentShell" class="active" aria-pressed="true">Transparent shell: on</button><label id="opacityControl" style="font-size:12px;display:flex;align-items:center;gap:6px">Shell opacity <input id="shellOpacity" aria-label="Shell opacity" type="range" min="5" max="60" value="18" style="width:80px"><output id="shellOpacityLabel">18%</output></label></div><div class="viewport"><div class="viewtag" id="viewtag">FULL PRODUCT</div><canvas id="viewer" aria-label="Full product 3D view. Drag to rotate and scroll to zoom."></canvas><div class="hint">Drag to rotate · Scroll to zoom</div></div></section>
 <section class="viewerPanel" aria-label="Isolated part window"><h2 id="detailTitle">Selected part</h2><div class="toolbar"><button id="isolate" class="active">Current selection</button><button id="lockview">Lock mechanism</button><button id="gearsView">Gear train</button><button id="screenView" hidden>Lid window</button><button id="electronicsView">Electronics and wiring</button><button id="partFit">Fit view</button><button id="partReset">Reset view</button></div><div class="viewport"><div class="viewtag" id="partViewtag">ISOLATED PART</div><canvas id="partViewer" aria-label="Current selection 3D view. Independent rotation and zoom."></canvas><div class="hint" id="detailHint">Stationary inspection view · Drag to rotate · Scroll to zoom</div></div></section></div>
 <div class="controls motion-controls"><div class="sliders"><label>Lid angle <output id="angleLabel">0°</output><input aria-label="Hinge opening angle" id="hinge" type="range" min="0" max="180" step="1" value="0"></label><label>Latch travel <output id="boltLabel">—</output><input aria-label="Unlock position" id="bolt" type="range" min="0" max="1" step=".01" value="1"></label></div><div class="playrow"><button id="play" class="primary">Play</button><select id="animation" aria-label="Animation mode"><option value="cycle">Full cycle</option><option value="hinge">Open and close</option><option value="lock">Lock and unlock</option></select><label>Speed <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div><div class="pose-buttons" role="group" aria-label="Model position"><button id="closed">Close</button><button id="openFlat">Open flat 180°</button><button id="alignment">Check alignment</button><button id="unlock">Unlock</button><button id="engage">Lock</button></div><div id="status" role="status"></div></div><p class="notice">Mechanical motion preview. The display is static. The countdown, button circuitry and firmware are still in development. Power-off holding and mechanical strength need testing. </p><section id="craftPanel" class="controls" aria-label="Manufacturing animation"><div class="brand">Process</div><h2 id="craftTitle">Manufacturing guide</h2><label>Part <select id="craftPart" aria-label="Manufacturing part"></select></label><p id="craftMachine"></p><canvas id="craftCanvas" width="900" height="420" aria-label="Animated machine and selected part manufacturing process"></canvas><div class="playrow"><button id="craftPlay" class="primary">Play</button><button id="craftRestart">Restart</button><label>Speed <select id="craftSpeed" aria-label="Manufacturing playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div><input id="craftSeek" type="range" min="0" max="20" step="0.01" value="0" aria-label="Manufacturing timeline"><div id="craftSteps" class="craft-steps"></div><p id="craftCaption" role="status"></p><p id="craftNote" class="notice"></p><details><summary>Process references</summary><p>Proposed routes for this prototype, not validated manufacturing plans. Machine drawings are generic, not vendor models.</p><a href="https://help.prusa3d.com/article/petg_2059" target="_blank" rel="noopener">Prusa: PETG printing</a> · <a href="https://www.haascnc.com/productivity/workholding.html" target="_blank" rel="noopener">Haas: CNC workholding</a></details></section><article id="doc"></article></section>
-<section class="board"><div class="brand">Local draft</div><h2>Notes</h2><p id="promptPart"></p><textarea id="prompt" aria-label="Prompt draft for the selected part" spellcheck="true"></textarea><div id="saveStatus" aria-live="polite"><small>Saved in this browser</small></div><div class="actions"><button id="copy" class="primary">Copy notes</button><button id="download">Download notes</button><button id="template">Restore template</button></div><div class="notice">Notes are saved in this browser. Copy notes into a chat to request changes to the CAD. </div><details><summary>Parts requiring further work</summary><div id="missing"></div></details></section></main><script src="animation-english.js?v=4f956d544696"></script><script src="workspace.js?v=92f05c7d97ea"></script><script src="slider15-wiring.js?v=4f956d544696"></script><script src="purchases.js?v=4f956d544696"></script><script src="placement-editor.js?v=4f956d544696"></script><script src="pico-kit.js?v=b64a59151d82"></script><script src="version-loader.js?v=0b3b63753dba"></script></body></html>
+<section class="board"><div class="brand">Local draft</div><h2>Notes</h2><p id="promptPart"></p><textarea id="prompt" aria-label="Prompt draft for the selected part" spellcheck="true"></textarea><div id="saveStatus" aria-live="polite"><small>Saved in this browser</small></div><div class="actions"><button id="copy" class="primary">Copy notes</button><button id="download">Download notes</button><button id="template">Restore template</button></div><div class="notice">Notes are saved in this browser. Copy notes into a chat to request changes to the CAD. </div><details><summary>Parts requiring further work</summary><div id="missing"></div></details></section></main><script src="animation-english.js?v=a12c46be076c"></script><script src="workspace.js?v=6c3f2813323f"></script><script src="slider15-wiring.js?v=2ed7acb95ea1"></script><script src="purchases.js?v=ca19bb03577e"></script><script src="placement-editor.js?v=92c1a21e24f9"></script><script src="pico-kit.js?v=7ffb09b378a5"></script><script src="version-loader.js?v=fdf15cd29e60"></script></body></html>
 
 
 

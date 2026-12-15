@@ -88,7 +88,8 @@
  const projectNav=document.querySelector('.project-nav');
  const projectLinks=Array.from(projectNav.querySelectorAll('a'));
  function showProjectSection(){
-  const hash=location.hash==='#application-card' ? '#strategy-card' : location.hash;
+  const hash=location.hash==='#strategy-card' ? '#application-card' :
+   location.hash==='#contact-donate' ? '#shop' : location.hash;
   const current=projectLinks.find(link=>link.hash===hash) || projectLinks[0];
   for(const link of projectLinks){
    const selected=link===current;

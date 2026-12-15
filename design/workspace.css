@@ -129,8 +129,8 @@ button,input,select,textarea{font-family:inherit}button:focus-visible,select:foc
 
 
 .viewport canvas[data-poster] {background-color:#e6ebe2;background-size:contain;background-position:center;background-repeat:no-repeat}
-.viewport canvas[data-poster="window"] {background-image:url('assets/slider15-window.png?v=92f05c7d97ea')}
-.viewport canvas[data-poster="board"] {background-image:url('assets/slider15-board.png?v=92f05c7d97ea')}
+.viewport canvas[data-poster="window"] {background-image:url('assets/slider15-window.png?v=a7ff571f61ce')}
+.viewport canvas[data-poster="board"] {background-image:url('assets/slider15-board.png?v=7efc4b0f4755')}
 
 .wire-plan figure {display:flex;align-items:center;gap:1.5rem;margin:1rem 0;flex-wrap:wrap}
 .wire-plan figure img {width:min(100%,400px);height:auto}
@@ -168,11 +168,13 @@ body[data-deck-font="serif"] {--deck-font:Georgia,"Times New Roman",serif}
 body[data-deck-font="sketch"] {--deck-font:"Ink Free","Bradley Hand","Segoe Print","Chalkboard SE",cursive}
 body[data-deck-font="print"] {--deck-font:"Segoe Print","Chalkboard SE","Bradley Hand",cursive}
 body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Brush Script MT",cursive}
-#strategy-card {font-family:var(--deck-font)}
-#strategy-card {
+#application-card {font-family:var(--deck-font)}
+#application-card,#poster-reader {
   --deck-ink:#2c2c2b;--deck-paper:#fcfcfa;
   --pen-frame:19px 15px 20px 14px / 15px 19px 14px 18px;
   --pen-control:8px 5px 9px 4px / 4px 8px 5px 7px;
+}
+#application-card {
   color:var(--deck-ink);font-size:17px;
   position:relative;padding:0;display:flex;flex-direction:column;
   background:#eee radial-gradient(#d2d2cf .7px,transparent .9px) 0 0 / 12px 12px;
@@ -197,25 +199,25 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 .deck-float[data-editing] .deck-tool-panel {position:static}
 .deck-float[data-editing] summary {display:none}
 .deck-float select {width:9em;max-width:100%;box-shadow:2px 3px 0 #41413f}
-#strategy-card :is(button,select,input,textarea) {
+#application-card :is(button,select,input,textarea) {
   border:1.5px solid #484846;border-radius:var(--pen-control);background-color:white;color:var(--deck-ink);
 }
-#strategy-card button {
+#application-card button {
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-height:38px;padding:6px 12px;font:600 17px/1.25 var(--deck-font);
   border:2px solid var(--deck-ink);box-shadow:2px 3px 0 #41413f;
 }
-#strategy-card button:enabled:hover {background-color:#eeeee9}
-#strategy-card button:enabled:active {translate:1px 2px;box-shadow:1px 1px 0 #41413f}
-#strategy-card :is(button,select,input,textarea,.focus-card):focus-visible {outline:2px solid #444;outline-offset:2px}
-#strategy-card :is(#deck-add,[type=submit],[value=delete]) {background:#30302e;color:white}
-#strategy-card :is(#deck-add,[type=submit],[value=delete]):hover {background:#4a4a48}
-#strategy-card select {
+#application-card button:enabled:hover {background-color:#eeeee9}
+#application-card button:enabled:active {translate:1px 2px;box-shadow:1px 1px 0 #41413f}
+#application-card :is(button,select,input,textarea,.focus-card):focus-visible {outline:2px solid #444;outline-offset:2px}
+#application-card :is(#deck-add,[type=submit],[value=delete]) {background:#30302e;color:white}
+#application-card :is(#deck-add,[type=submit],[value=delete]):hover {background:#4a4a48}
+#application-card select {
   min-height:38px;padding:6px 30px 6px 10px;font:600 17px/1.35 var(--deck-font);appearance:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath d='M2 3.5Q5 6 7.5 9L14 3' fill='none' stroke='%23333' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 9px center;background-size:14px 11px;
 }
-@media(forced-colors:active){#strategy-card select {appearance:auto;background-image:none}}
+@media(forced-colors:active){#application-card select {appearance:auto;background-image:none}}
 #deck-table {position:relative;flex:1;min-height:0;overflow:auto;padding:18px 14px 86px;scroll-padding:18px 14px 86px}
 #deck-grid {
   position:relative;min-height:100%;display:flex;flex-wrap:wrap;align-items:flex-start;
@@ -234,22 +236,22 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 #deck-grid .editing textarea {display:block;height:29cqw;font-size:clamp(14px,4cqw,17px);resize:none}
 #deck-grid .editing figcaption span {padding:0 4px}
 #deck-empty {text-align:center;font-size:16px}
-#strategy-card dialog {
+#application-card dialog {
   box-sizing:border-box;width:min(460px,92vw);max-height:90dvh;overflow:auto;padding:clamp(16px,4vw,26px);
   background:var(--deck-paper);color:var(--deck-ink);border:2px solid var(--deck-ink);border-radius:var(--pen-frame);
   font-family:var(--deck-font);
   box-shadow:3px 4px 0 #41413f,6px 9px 16px #0002;
 }
-#strategy-card dialog::backdrop {background:#26262655}
-#strategy-card dialog form {display:grid;gap:12px}
-#strategy-card dialog h2 {margin:0 0 3px;padding-bottom:8px;border-bottom:2px solid #555;border-radius:0 0 30% 0 / 0 0 3px 0;font:600 22px/1.25 var(--deck-font)}
+#application-card dialog::backdrop {background:#26262655}
+#application-card dialog form {display:grid;gap:12px}
+#application-card dialog h2 {margin:0 0 3px;padding-bottom:8px;border-bottom:2px solid #555;border-radius:0 0 30% 0 / 0 0 3px 0;font:600 22px/1.25 var(--deck-font)}
 #deck-removal p {margin:0;line-height:1.5}
 .deck-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 @media(max-width:600px){
   #deck-table {padding-bottom:76px;scroll-padding-bottom:76px}
   .deck-tool-panel {gap:6px}
-  #strategy-card .deck-float :is(button,select) {font-size:14px}
-  #strategy-card .deck-float button {padding-inline:8px}
+  #application-card .deck-float :is(button,select) {font-size:14px}
+  #application-card .deck-float button {padding-inline:8px}
 }
 
 #deck-status:not(:empty) {background:white;padding:6px 12px}
@@ -263,7 +265,7 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 }
 .focus-card::before {
   content:"";position:absolute;inset:3px;pointer-events:none;
-  background:url("assets/strategy-frame.svg?v=4f956d544696") center / 100% 100% no-repeat;
+  background:url("assets/strategy-frame.svg?v=9dec96e48bb1") center / 100% 100% no-repeat;
 }
 .focus-card-heading {touch-action:none}
 .focus-card-scene,.focus-card-description {touch-action:pan-y}
@@ -304,13 +306,13 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 .editing .card-block.active-block {outline:2px solid #376248;z-index:1}
 #deck-grid .card-block .focus-card-description textarea {height:100%}
 #deck-grid .block-text textarea {height:100%}
-#strategy-card .block-handle {
+#application-card .block-handle {
   position:absolute;z-index:1;min-height:22px;width:24px;padding:1px;background:#fff;
   color:#244834;border:1px solid #376248;box-shadow:none;font:16px/1.1 system-ui;touch-action:none
 }
 .block-handle.move {top:0;left:0;cursor:move}
 .block-handle.size {bottom:0;right:0;cursor:nwse-resize}
-#strategy-card .card-block:not(.active-block) .block-handle {display:none}
+#application-card .card-block:not(.active-block) .block-handle {display:none}
 #block-tools {display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:4px;background:var(--deck-paper);border:1px solid #777;border-radius:var(--pen-control)}
 #block-tools[hidden],#block-tools button[hidden] {display:none}
 #block-tools select {width:auto;max-width:12em}

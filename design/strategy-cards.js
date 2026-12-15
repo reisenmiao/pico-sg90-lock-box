@@ -12,13 +12,13 @@
    factory[key] = key === 'description' ? Array.from(node.children,p => p.textContent).join('\n\n') : node.textContent;
  }
  const artwork = {
-   drawing:['Hand-drawn phone boxes', 'assets/strategy-focus.svg?v=4f956d544696', template.querySelector('img').alt],
-   timeline:['Locked → Free timeline', 'assets/strategy-timeline.svg?v=4f956d544696', 'A hatched locked period leads to an unshaded free period.'],
-   overnight:['Night and day', 'assets/strategy-overnight.svg?v=4f956d544696', 'A closed lock under a crescent moon and an open lock beneath the morning sun. Curved arrows show the daily cycle.'],
-   alternating15:['15 minutes locked / 15 minutes free', 'assets/strategy-alternating.svg?v=4f956d544696', 'Two equal intervals repeat: locked for 15 minutes, then free for 15 minutes.'],
-   newBreath:['A New Breath — daily cycle', 'assets/strategy-new-breath.png?v=4f956d544696', 'Three arrows label the timeline. First shaded interval: I lock my phone for 15 minutes. Clear interval: I can check messages for the next 15 minutes. Next shaded interval: I repeat this cycle throughout the day.'],
-   manualBreak:['One-time weekend break', 'assets/strategy-manual-break.svg?v=4f956d544696', 'Choose to lock the phone for a weekend break and open it whenever you choose.'],
-   rest:['Rest — From nerves to peace', 'assets/strategy-rest.png?v=4f956d544696', 'From nerves to peace. A jagged line settles into gentle waves as a closed padlock marks the start of a rest and an open padlock marks its end. I lock my phone when I need a rest.']
+   drawing:['Hand-drawn phone boxes', 'assets/strategy-focus.svg?v=5d4a20d5ab87', template.querySelector('img').alt],
+   timeline:['Locked → Free timeline', 'assets/strategy-timeline.svg?v=aabf57246c39', 'A hatched locked period leads to an unshaded free period.'],
+   overnight:['Night and day', 'assets/strategy-overnight.svg?v=b5129000dda9', 'A closed lock under a crescent moon and an open lock beneath the morning sun. Curved arrows show the daily cycle.'],
+   alternating15:['15 minutes locked / 15 minutes free', 'assets/strategy-alternating.svg?v=9f2b55ccf0e9', 'Two equal intervals repeat: locked for 15 minutes, then free for 15 minutes.'],
+   newBreath:['A New Breath — daily cycle', 'assets/strategy-new-breath.png?v=097dea3d0891', 'Three arrows label the timeline. First shaded interval: I lock my phone for 15 minutes. Clear interval: I can check messages for the next 15 minutes. Next shaded interval: I repeat this cycle throughout the day.'],
+   manualBreak:['One-time weekend break', 'assets/strategy-manual-break.svg?v=ded9179fd202', 'Choose to lock the phone for a weekend break and open it whenever you choose.'],
+   rest:['Rest — From nerves to peace', 'assets/strategy-rest.png?v=44f54fd06ab2', 'From nerves to peace. A jagged line settles into gentle waves as a closed padlock marks the start of a rest and an open padlock marks its end. I lock my phone when I need a rest.']
  };
  const storageKey = 'smart-phone-lock.strategyCards.v1';
  const goodNightDescription = 'One last check of my phone before bed usually turns into 1–3 hours.\n\nBut if I lock my phone away, there’s no more “last check.”';
@@ -55,9 +55,14 @@
  const fontPicker = byId('deck-font');
  const tools = byId('deck-tools');
  const toolsToggle = tools.querySelector('summary');
+ function notifyPosterCards() {
+   window.dispatchEvent(new CustomEvent('poster-cards-changed'));
+ }
  function applyFont(value) {
    fontPicker.value = Array.from(fontPicker.options).some(option => option.value === value) ? value : defaultFont;
+   const previous = document.body.dataset.deckFont;
    document.body.dataset.deckFont = fontPicker.value;
+   if (previous && previous !== fontPicker.value) notifyPosterCards();
  }
  try { applyFont(localStorage.getItem(fontKey)); } catch { applyFont(defaultFont); }
  fontPicker.addEventListener('change', () => {
@@ -106,7 +111,7 @@
  }
 
 
- function commit(change) {
+ function commit(change, appearanceChanged = true) {
    let latest;
    try { latest = memoryOnly ? cards : readDeck(); } catch { latest = cards; }
    cards = change(latest);
@@ -115,6 +120,7 @@
      memoryOnly = true;
      byId('deck-status').textContent = 'Browser storage is unavailable. Changes last for this visit.';
    }
+   if (appearanceChanged) notifyPosterCards();
  }
 
  function select(id) {
@@ -147,12 +153,11 @@
    img.alt = alt;
  }
 
- function buildCard(item) {
+ function buildCard(item, writable = editing?.id === item.id) {
    const node = template.cloneNode(true);
    node.dataset.id = item.id;
    node.setAttribute('aria-label',item.name || 'New card');
    node.classList.toggle('long-title',item.name.length > 23);
-   const writable = editing?.id === item.id;
    node.classList.toggle('editing',writable);
    for (const [key,[label,limit]] of Object.entries(fields)) {
      const region = node.querySelector('[data-field="' + key + '"]');
@@ -192,6 +197,13 @@
    }
    return node;
  }
+
+ // The poster uses the same artwork, saved text and block layouts as the deck.
+ window.posterCardFaces = () => defaultCards.map(original => {
+   const saved = cards.find(card => card.id === original.id) ||
+     cards.find(card => cardTitle(card) === cardTitle(original));
+   return buildCard(saved || original, false);
+ });
 
  // Keep the live editor in place when another tab updates a different card.
  function render() {
@@ -318,6 +330,7 @@
      byId('deck-status').textContent = 'The card being edited was deleted in another tab.';
    }
    render();
+   notifyPosterCards();
  });
 
  grid.addEventListener('focusin', event => {
@@ -342,7 +355,7 @@
    const bounds = grid.getBoundingClientRect();
    drag.pos = position(node,event.clientX-px-bounds.left-node.offsetLeft,event.clientY-py-bounds.top-node.offsetTop);
  });
- function savePosition(id,pos) { commit(deck => deck.map(item => item.id === id ? {...item,...pos} : item)); }
+ function savePosition(id,pos) { commit(deck => deck.map(item => item.id === id ? {...item,...pos} : item), false); }
  grid.addEventListener('lostpointercapture', event => {
    if (event.pointerId !== drag?.id) return;
    drag.node.classList.remove('dragging');
