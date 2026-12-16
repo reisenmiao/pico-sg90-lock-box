@@ -10,17 +10,17 @@ window.shopScene=(()=>{
   const programSlip=get('program-slip'), programTab=get('program-tab'), programText=get('program-custom');
   const narrow=matchMedia('(max-width: 950px)');
   // Keep the full tray travel on one row, with the loose phone above it.
-  const mobileTop={box:[-114,0],socket:[-245,-42],phone:[137,203],state:[-93,106],clock:[-82,210],buttons:[-26,-140]};
+  const mobileTop={box:[-114,0],socket:[-245,-42],phone:[137,203],state:[-93,106],clock:[-82,192],buttons:[-26,-140]};
   const items=[
     ['box','Smartphone lock box',-112,30,0,198,97],
     ['phone','Smartphone',59,186,6,74,152],
     ['socket','USB socket',-306,93,0,15,15],
     ['state','Status note',48,-92,-9,104,46,get('lock-note')],
     ['arrow','Drawer sign',149,0,-2,70,43,get('funding-drawer-toggle')],
-    ['clock','Clock and time controls',-273,221,0,146,55,root.querySelector('.lock-time')],
+    ['clock','Clock and time controls',-273,203,0,146,55,root.querySelector('.lock-time')],
     // Keep the Period placement key so saved layouts anchor the entire stack here.
-    ['period','Program notes',-83,177,2,162,100,get('lock-programs')],
-    ['custom-program','Your program',-255,146,-1,145,72,programSlip],
+    ['period','Program notes',-92,173,2,162,100,get('lock-programs')],
+    ['custom-program','Your program',-227,142,-2,145,72,programSlip],
     ['buttons','Button notes',-213,-90,-1,268,90,get('lock-button-notes')],
     ['order','Preorder',334,116,2,271,184,order],
     ['goals','Preorder goals',352,-100,-1,271,119,goals]
@@ -70,12 +70,12 @@ window.shopScene=(()=>{
     }
     if(narrow.matches && id==='period') {
       size=1.55;w=254;h=66;
-      x+=-28-base.x;y+=-267-base.y;
+      x+=-37-base.x;y+=-271-base.y;
       rotation-=base.rotation;
     }
     if(narrow.matches && id==='custom-program') {
       size=1.55;w=232;h=54;
-      x+=-28-base.x;y+=-366-base.y;
+      x-=base.x;y+=-370-base.y;
     }
     if(id==='arrow') {
       const b=pose(objects.get('box'),0);

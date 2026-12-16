@@ -177,10 +177,33 @@
     {id:'text-board-apps',text:'Application cards',role:'caption',x:-770,y:-42,
       targetIds:['card-night'],beside:cardIds,side:'above'}
   ];
-  const defaultBoards=shop ? [] : [
+  const previousBoards=shop ? [] : [
     ...headings,
     ...productCaptions,...stateTags,...additions
   ];
+  const programBoard={id:programId,text:'combine your idea to your program',role:'caption',
+    x:-230,y:-38,targetIds:['pico-clear']};
+  // The main poster uses compact paper at 150%. The three spare sheets
+  // peek out along the right edge of Rest, below the illustrated card.
+  const compactPositions={
+    'rotary-open':[-805,122], 'rotary-closed':[-840,-107], slider:[-678,-107],
+    'pico-open':[-210,188], 'pico-clear':[-471,79],
+    'card-night':[-428,-116], 'card-breath':[-302,-115], 'card-rest':[-187,-117],
+    'card-idea-1':[-181,-116], 'card-idea-2':[-176,-115], 'card-idea-3':[-172,-114],
+    'contact-panel':[-51,-116], 'preorder-panel':[-202,52]
+  };
+  function posterBoards() {
+    return [
+      {...headings[0],x:-729,y:275}, {...headings[1],x:-376,y:267},
+      {...caseCaption,x:-657,y:15,visible:false},
+      {...productCaptions[1],text:'a DIY suitable drawer',x:47,y:276,visible:false},
+      {...stateTags[0],x:-852,y:25}, {...stateTags[1],x:-648,y:81},
+      {...stateTags[2],x:-490,y:201,visible:false}, {...stateTags[3],x:-238,y:50,visible:false},
+      {...additions[0],x:-637,y:224},
+      {...additions[1],x:-555,y:-15,targetIds:['pico-clear','card-night']},
+      {...programBoard,x:-84,y:-5,targetIds:['pico-open'],visible:false}
+    ];
+  }
   // Old versions wrote defaults even on a read-only visit. Upgrade those
   // automatically, but preserve edits and the spacing of custom card layouts.
   if(!shop && savedVersion>0 && savedVersion<13) {
@@ -194,19 +217,27 @@
   const oldDefaults=[...headings,{id:'text-board-boxes',text:'Phone lock boxes'},
     {id:'text-board-rhythm',text:'Choose your rhythm'},caseCaption,
     {...productCaptions[1],text:'a DIY suitable drawer'},...stateTags];
-  const untouched=!shop && (untouchedV5 || (savedVersion===6 && !Object.keys(placements).length)) &&
-    savedBoards.length===oldDefaults.length && oldDefaults.every((board,i)=>{
+  function matchesStock(stock,matchHome=false) {
+    return savedBoards?.length===stock.length && stock.every((board,i)=>{
       const old=savedBoards[i];
       return old?.id===board.id && old.text===board.text && old.role===(board.role||'board') &&
-        old.visible && old.x===old.homeX && old.y===old.homeY && old.z===0 && old.rotation===0 &&
+        old.visible && old.z===0 && old.rotation===0 &&
+        old.x===(matchHome?old.homeX:board.x) && old.y===(matchHome?old.homeY:board.y) &&
         JSON.stringify(old.targetIds)===JSON.stringify(board.targetIds||[]);
     });
+  }
+  const noPlacements=Object.keys(placements).length===0;
+  const untouched=!shop && (untouchedV5 || (savedVersion===6 && noPlacements)) && matchesStock(oldDefaults,true);
+  const useDefaultTable=!shop && (untouched || (noPlacements &&
+    (!savedVersion || (savedVersion>=10 && matchesStock([...previousBoards,programBoard])))));
   const legacy=!shop && savedVersion>0 && savedVersion<7 && !untouched;
-  const compactCards=legacy || read(prefix+'CompactCards')===true;
-  const customRow=!shop && (compactCards || examples.some(c=>placements[c.id]));
+  const compactCards=!shop && (useDefaultTable || legacy || read(prefix+'CompactCards')===true);
+  const compactTable=useDefaultTable || (compactCards && savedVersion>=11);
+  const compactSize=150;
+  const customRow=!shop && !useDefaultTable && (compactCards || examples.some(c=>placements[c.id]));
   const migrateRow=customRow && savedVersion<11;
   const defaultCardSize=compactCards || (migrateRow && savedVersion<10)?100:migrateRow?70:90;
-  let initialBoards=savedVersion && !untouched?savedBoards.slice():defaultBoards.slice();
+  let initialBoards=useDefaultTable?posterBoards():savedVersion?savedBoards.slice():previousBoards.slice();
   if(!shop && savedVersion<9) {
     const apps=initialBoards.find(b=>b?.id==='text-board-apps');
     if(apps?.role==='heading' && apps.text==='Application cards') apps.role='caption';
@@ -227,13 +258,12 @@
     ...(savedVersion<4?stateTags:[]),...additions
   ]:[];
   initialBoards.push(...newAnnotations);
-  if(!shop && savedVersion<10) {
+  if(!shop && !useDefaultTable && savedVersion<10) {
     const apps=initialBoards.find(b=>b?.id==='text-board-apps');
     if(!customRow && apps?.x===-735 && apps.y===-162 && apps.text==='Application cards') {
       Object.assign(apps,{x:-770,y:-42,homeX:-770,homeY:-42});
     }
-    initialBoards.push({id:programId,text:'combine your idea to your program',role:'caption',
-      x:-230,y:-38,targetIds:[customRow?'pico-open':'pico-clear']});
+    initialBoards.push({...programBoard,targetIds:[customRow?'pico-open':'pico-clear']});
   }
   if(!shop && savedVersion<11) {
     const open=initialBoards.find(b=>b?.id==='text-board-pico-open');
@@ -340,7 +370,7 @@
   }
   if(!shop) {
     sizeSlider.oninput=()=>resizeCard(sizeSlider.valueAsNumber);
-    byId('poster-size-reset').onclick=()=>resizeCard(100);
+    byId('poster-size-reset').onclick=()=>resizeCard(compactTable?compactSize:100);
     byId('poster-reset-camera').onclick=()=>switchCamera('poster');
   }
   function selectObject(id) {
@@ -486,6 +516,13 @@
   if(untouched) {
     delete placements[contactPanel.id];
     Object.assign(contactPanel,contactPanel.base);
+  }
+  if(compactTable) {
+    for(const [id,[x,y]] of Object.entries(compactPositions)) {
+      const obj=objects.get(id);
+      Object.assign(obj.base,{x,y});
+      if(!placements[id]) Object.assign(obj,obj.base);
+    }
   } else if(legacy) {
     // Older layouts stored only moved objects. Preserve the rest of a custom scene too.
     const previous=savedVersion===6?{
@@ -998,7 +1035,7 @@
         if(cards.has(obj.id)) {
           const paired=examples[ideas.indexOf(obj)];
           const size=paired && savedVersion<11 ? paired.cardSize : placements[obj.id]?.cardSize;
-          const initial=cardObjects.includes(obj)?defaultCardSize:100;
+          const initial=compactTable?compactSize:cardObjects.includes(obj)?defaultCardSize:100;
           sizeCard(obj,Number.isFinite(size)?Math.max(50,Math.min(400,size)):initial,cards.get(obj.id));
         } else obj.meshes=obj.meshes || models.get(obj.id);
         if(!obj.meshes?.length) throw Error('Missing poster object: '+obj.id);
@@ -1035,7 +1072,8 @@
         placeBeside(objects.get(programId),cardIds,'above',false);
       }
       if(legacy || untouched) store(layoutKey,placements);
-      if(savedVersion<boardsVersion) saveBoards();
+      if(useDefaultTable) store(prefix+'CompactCards',true);
+      if(useDefaultTable || savedVersion<boardsVersion) saveBoards();
       renderer.setStyle(stylePicker.value);
       switchCamera('poster');
       poster.dataset.scene='ready';
