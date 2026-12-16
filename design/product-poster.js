@@ -66,8 +66,25 @@
   const timeEditor=shop && byId('poster-time-editor');
   if(timeEditor) inspection.querySelector('.studio-transform').before(timeEditor);
   const tree = byId('poster-tree');
-  const prefix='smart-phone-lock.'+poster.id;
-  const camerasKey = prefix+'Cameras.v1';
+  const sceneKey='smart-phone-lock.'+poster.id;
+  const camerasKey = sceneKey+'Cameras.v1';
+  // Older public releases saved a horizontal arrangement even on read-only visits.
+  // Keep that workspace available without letting it override the published poster.
+  const publishedPoster=!shop && location.hostname.endsWith('.github.io');
+  const layoutURL=new URL(location.href);
+  const previousLayout=publishedPoster && layoutURL.searchParams.get('posterLayout')==='previous';
+  const prefix=publishedPoster && !previousLayout ? sceneKey+'.compact150.' : sceneKey;
+  if(publishedPoster && (previousLayout || read(sceneKey+'Placement.v1') ||
+      Array.from({length:13},(_,i)=>read(sceneKey+'TextBoards.v'+(13-i))).some(Array.isArray))) {
+    const link=document.createElement('a');
+    link.textContent=previousLayout?'Current layout':'Previous layout';
+    link.id='poster-layout-switch';
+    if(previousLayout) layoutURL.searchParams.delete('posterLayout');
+    else layoutURL.searchParams.set('posterLayout','previous');
+    layoutURL.hash='poster';
+    link.href=layoutURL.href;
+    stylePicker.after(link);
+  }
   const layoutKey = prefix+'Placement.v1';
   const styleKey = prefix+'Style';
   const cameraViews = shop ? shop.views : [
