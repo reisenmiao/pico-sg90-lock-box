@@ -1,8 +1,28 @@
 // The card faces use the deck's own layout and illustrations, painted onto poker-sized meshes.
 (() => {
-  const keys = ['card-night', 'card-breath', 'card-rest'];
+  const ideas = window.posterIdeas = [1,2,3].map(n=>({id:'card-idea-'+n,name:'Idea '+n}));
+  const keys = ['card-night', 'card-breath', 'card-rest', ...ideas.map(c=>c.id)];
+
+  // Use the deck's paper and type without creating entries in the user's deck.
+  function ideaFace({id,name}) {
+    const card = document.getElementById('deck-template').content.firstElementChild.cloneNode(true);
+    card.dataset.id = id;
+    card.setAttribute('aria-label',name+', blank application card');
+    card.querySelector('[data-field=type]').textContent = 'Draft';
+    card.querySelector('h1').textContent = name;
+    card.querySelector('.focus-card-emblem').innerHTML =
+      '<path d="M5 38l3-10L26 6q2-2 6 1t2 5L15 34zM8 28l7 6M24 9l8 6M6 34l3 2M12 30l15-18"/>';
+    card.querySelector('figure').innerHTML =
+      '<svg aria-hidden="true" viewBox="0 0 300 210" width="100%" height="100%"><path fill="none" stroke="#a5aca6" stroke-width="2" stroke-linecap="round" stroke-dasharray=".1 19.9" d="' +
+      Array.from({length:10},(_,i)=>'M10 '+(15+20*i)+'h281').join(' ')+'"/></svg>';
+    card.querySelector('.focus-card-description').innerHTML =
+      '<svg aria-hidden="true" viewBox="0 0 300 80" width="100%"><path fill="none" stroke="#a5aca6" d="M0 17Q136 15 300 17M0 44Q163 45 300 43M0 71Q100 69 300 70"/></svg>';
+    return card;
+  }
+  window.posterReadingFaces = () => [...window.posterCardFaces(), ...ideas.map(ideaFace)];
   const fileArtURL = new URL('versions/poster-card-art.js', document.currentScript.src);
   const contactQR = new URL('assets/poster-contact-qr.svg', document.currentScript.src);
+  fileArtURL.search = contactQR.search = new URL(document.currentScript.src).search;
   let fileArtLoading;
 
   // Browsers allow a local image in HTML, but disallow its pixels in WebGL.
@@ -21,11 +41,13 @@
 
   function makeCardMeshes(texture, width=63.5, height=88.9, thickness=.55, radius=3) {
     const corners = [];
+    const circle = width===height && radius===width/2;
+    const steps = circle ? 24 : 6;
     for (let quarter = 0; quarter < 4; quarter++) {
       const cx = (quarter === 0 || quarter === 3 ? 1 : -1) * (width / 2 - radius);
       const cy = (quarter < 2 ? 1 : -1) * (height / 2 - radius);
-      for (let i = 0; i <= 6; i++) {
-        const angle = (quarter + i / 6) * Math.PI / 2;
+      for (let i = 0; i < (circle ? steps : steps+1); i++) {
+        const angle = (quarter + i / steps) * Math.PI / 2;
         corners.push([cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)]);
       }
     }
@@ -45,7 +67,7 @@
     ];
   }
 
-  // Both panels use the application cards' paper, rounded corners and inset ink line.
+  // The Contact panel uses the application cards' paper and inset ink line.
   // Drawing coordinates are tenths of a millimetre.
   function drawPaper(ctx,width,height) {
     ctx.fillStyle = '#fcfcfa';
@@ -107,6 +129,8 @@
     caption: 'M49 18 Q255 14 504 19 T914 15 Q943 14 944 40 L941 179 Q943 202 916 201 Q661 197 464 203 T44 200 Q18 200 17 177 L19 42 Q17 15 53 18 M24 197 Q57 204 105 200',
     state: 'M255 19 C317 17 368 13 405 30 C455 44 483 69 479 114 C474 168 428 192 357 198 C290 203 209 198 139 201 C67 199 21 161 22 107 C25 54 72 26 153 20 Q211 15 265 19 M346 201 Q390 201 416 188'
   };
+  // The Shop uses the same pen stroke as a vector at every screen size.
+  document.querySelector('#lock-note .status-front path')?.setAttribute('d',annotationInk.state);
   function drawAnnotation(ctx,role,style,width,height) {
     const state = role==='state';
     ctx.fillStyle = style==='sketch' ? '#fffdf5' : '#fcfcfa';
@@ -125,9 +149,9 @@
   }
 
   window.createPosterTextBoard = (text, role='board', style='sketch', radius=role==='state' ? 10 : 3) => {
+    const layout = Object.hasOwn(boardLayouts,role)?boardLayouts[role]:boardLayouts.board;
     const editorial = role==='title' || role==='subtitle';
     const annotation = role==='caption' || role==='state';
-    const layout = Object.hasOwn(boardLayouts,role) ? boardLayouts[role] : boardLayouts.board;
     const {width,height,inset,maxSize,textHeight,leading} = layout;
     const column = (width-2*inset)*10;
     const texture = document.createElement('canvas');
@@ -179,7 +203,7 @@
       ctx.font = font(low);
       let rows = wrapSignText(ctx,label,column);
       // Balance a two-line heading while keeping explicit line breaks and whole words.
-      if (editorial && rows.length===2 && !label.includes('\n')) {
+      if ((editorial || role==='caption') && rows.length===2 && !label.includes('\n')) {
         const words = label.split(/\s+/);
         let best = Infinity;
         for (let i=1; i<words.length; i++) {
@@ -206,7 +230,9 @@
     return {meshes:makeCardMeshes(texture,width,height,.55,radius),width,height,texture,setText,setStyle};
   };
 
-  function linkPanel(title,compact,paint) {
+  window.loadPosterContactPanel = async compact => {
+    await prepareFileArt();
+    const qr = await imageFrom(contactQR.href);
     const texture = document.createElement('canvas');
     texture.width = texture.height = 1024;
     const ctx = texture.getContext('2d');
@@ -214,44 +240,52 @@
     drawPaper(ctx,635,889);
     ctx.textAlign = 'center';
     ctx.font = 'bold 78px "Segoe UI", Arial, sans-serif';
-    ctx.fillText(title,317.5,117,548);
+    ctx.fillText('Contact',317.5,117,548);
     ctx.beginPath();
     ctx.moveTo(33,171);
     ctx.bezierCurveTo(208,168,383,174,602,170);
     ctx.stroke();
-    paint(ctx,texture);
+    // The square texture maps onto 5:7 paper. Integral 7:5 pixel blocks
+    // become square modules there, including the SVG's four-module quiet zone.
+    ctx.resetTransform();
+    ctx.imageSmoothingEnabled = false;
+    const unit = Math.floor(texture.width*.93/(7*qr.naturalWidth));
+    const w=qr.naturalWidth*7*unit, h=qr.naturalHeight*5*unit;
+    ctx.drawImage(qr,Math.round((texture.width-w)/2),Math.round(603-h/2),w,h);
     return compact?makeCardMeshes(texture):makeCardMeshes(texture,120,168,1,6);
-  }
-
-  window.loadPosterContactPanel = async compact => {
-    await prepareFileArt();
-    const qr = await imageFrom(contactQR.href);
-    return linkPanel('Contact',compact,(ctx,texture)=>{
-      // The square texture maps onto 5:7 paper. Integral 7:5 pixel blocks
-      // become square modules there, including the SVG's four-module quiet zone.
-      ctx.resetTransform();
-      ctx.imageSmoothingEnabled = false;
-      const unit = Math.floor(texture.width*.93/(7*qr.naturalWidth));
-      const w=qr.naturalWidth*7*unit, h=qr.naturalHeight*5*unit;
-      ctx.drawImage(qr,Math.round((texture.width-w)/2),Math.round(603-h/2),w,h);
-    });
   };
 
-  // Keep the preorder paper linked to the local demo while the public URL
-  // is pending. A printed copy must never suggest a working checkout.
-  window.createPosterPreorderPanel = compact => linkPanel('Preorder',compact,ctx=>{
-    ctx.strokeStyle='#25382e';ctx.lineWidth=12;
-    ctx.beginPath();ctx.roundRect(97,292,441,210,22);ctx.stroke();
-    ctx.beginPath();ctx.roundRect(124,317,147,44,6);ctx.stroke();
-    ctx.beginPath();ctx.arc(486,342,23,0,Math.PI*2);ctx.stroke();
-    for(let i=0;i<4;i++) {
-      ctx.beginPath();ctx.arc(313+52*i,448,17,0,Math.PI*2);ctx.stroke();
+  // Scale the lettering and QR space together on one round paper note.
+  window.createPosterPreorderNote = (label,compact,style) => {
+    const diameter = compact ? 82 : 148;
+    const texture = document.createElement('canvas');
+    texture.width = texture.height = 1024;
+    const ctx = texture.getContext('2d');
+    const ring = new Path2D('M548 34 C804 42 993 249 989 511 C995 776 787 993 509 988 C238 995 33 787 35 516 C28 250 231 23 555 34 Q611 36 659 52');
+    const corners = new Path2D('M248 456 Q246 413 249 366 L340 368 M685 366 L776 365 Q775 412 777 457 M776 802 L775 894 L684 893 M340 893 Q294 895 248 893 L247 802');
+    function setStyle(next) {
+      const sketch = next==='sketch';
+      ctx.fillStyle = sketch ? '#fffdf5' : '#fcfcfa';
+      ctx.fillRect(0,0,1024,1024);
+      ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.strokeStyle = next==='orange' ? '#ad702f' : sketch ? '#49463d' : '#777870';
+      ctx.lineWidth = sketch ? 8 : 6;
+      ctx.stroke(ring);
+      ctx.fillStyle = '#292821';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = sketch ? '600 138px "Ink Free","Segoe Print","Bradley Hand",cursive' : 'bold 118px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(label,512,256,730);
+      // Leave this square blank until a public preorder URL is available.
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(248,366,528,528);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#817d70';
+      ctx.stroke(corners);
     }
-    ctx.fillStyle='#25382e';ctx.font='600 74px "Segoe UI", Arial, sans-serif';
-    ctx.fillText('Open Shop',317.5,677);
-    ctx.font='48px "Segoe UI", Arial, sans-serif';
-    ctx.fillText('Demo only',317.5,763);
-  });
+    setStyle(style);
+    return {meshes:makeCardMeshes(texture,diameter,diameter,.55,diameter/2),texture,setStyle};
+  };
 
   async function imageFrom(url) {
     const img = new Image();
@@ -307,14 +341,21 @@
     surface.width = surface.height = 1024;
     const ctx = surface.getContext('2d');
     ctx.scale(surface.width / origin.width, surface.height / origin.height);
-    ctx.fillStyle = getComputedStyle(card).backgroundColor;
-    ctx.fillRect(0, 0, origin.width, origin.height);
-    // The top face and reader share the same ruled stationery. Keep custom
-    // drawings and text blocks at their original positions within the sheet.
-    ctx.fillStyle = '#7890a625';
-    for(let y=21;y<origin.height;y+=25) ctx.fillRect(0,y,origin.width,.8);
-    ctx.fillStyle = '#e3d7bda8';
-    ctx.fillRect(origin.width*.35,0,origin.width*.30,11);
+    // Use the deck's paper and the same hand-drawn inset frame as the reader.
+    const paper = getComputedStyle(card), frame = getComputedStyle(card,'::before');
+    const border = parseFloat(paper.borderTopWidth);
+    ctx.fillStyle = paper.backgroundColor;
+    ctx.strokeStyle = paper.borderTopColor;
+    ctx.lineWidth = border;
+    ctx.beginPath();
+    ctx.roundRect(border/2,border/2,origin.width-border,origin.height-border,origin.width/20-border/2);
+    ctx.fill();
+    ctx.stroke();
+    const frameURL = cssImage(frame);
+    if (frameURL) {
+      const inset = border + parseFloat(frame.left);
+      ctx.drawImage(await imageFrom(frameURL),inset,inset,origin.width-inset*2,origin.height-inset*2);
+    }
 
     async function paintElement(el) {
       const rect = el.getBoundingClientRect();
@@ -367,8 +408,7 @@
 
   window.loadPosterCards = async compact => {
     await prepareFileArt();
-    const cards = window.posterCardFaces();
-    for(const card of cards) card.classList.add('poster-slip');
+    const cards = window.posterReadingFaces();
     const stage = document.createElement('div');
     stage.inert = true;
     stage.setAttribute('aria-hidden','true');
@@ -382,8 +422,9 @@
     document.body.append(stage);
     try {
       await document.fonts.ready;
+      const width=compact?63.5:170;
       return new Map(await Promise.all(cards.map(async (card,i) =>
-        [keys[i], makeCardMeshes(await cardTexture(card),compact?63.5:170,compact?88.9:238,1,2.4)])));
+        [keys[i], makeCardMeshes(await cardTexture(card),width,width*1.4,1,width/20)])));
     } finally { stage.remove(); }
   };
 })();

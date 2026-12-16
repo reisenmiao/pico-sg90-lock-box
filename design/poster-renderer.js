@@ -20,13 +20,13 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
     attribute vec2 aUV;
     uniform mat4 uCamera;
     uniform vec4 uPose;
-    uniform vec2 uExtent;
+    uniform vec3 uExtent;
     uniform float uMode;
     varying vec3 vWorld, vNormal, vColor;
     varying vec2 vUV;
     void main() {
       vec3 p=aPosition;
-      if (uMode==2.0) p.xy*=uExtent;
+      if (uMode==2.0) p.xy*=uExtent.xy;
       float c=cos(uPose.w), s=sin(uPose.w);
       mat2 rot=mat2(c,s,-s,c);
       vWorld=vec3(rot*p.xy,p.z)+uPose.xyz;
@@ -46,7 +46,8 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
       varying vec3 vWorld, vNormal, vColor;
       varying vec2 vUV;
       uniform vec3 uEye, uPaper, uPick;
-      uniform vec2 uExtent, uPickDepth;
+      uniform vec3 uExtent;
+      uniform vec2 uPickDepth;
       uniform float uMode, uAlpha, uTextured, uStyle;
       uniform sampler2D uTexture;
       void main() {
@@ -68,8 +69,10 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
           return;
         }
         if (uMode==2.0) {
-          vec2 q=abs(vUV*uExtent)-max(uExtent-vec2(18.0),vec2(1.0));
-          float alpha=(1.0-smoothstep(-5.0,16.0,length(max(q,0.0))+min(max(q.x,q.y),0.0)))*.13;
+          vec2 p=vUV*uExtent.xy;
+          vec2 q=abs(p)-max(uExtent.xy-vec2(18.0),vec2(1.0));
+          float d=uExtent.z>0.0 ? length(p)-uExtent.z+18.0 : length(max(q,0.0))+min(max(q.x,q.y),0.0);
+          float alpha=(1.0-smoothstep(-5.0,16.0,d))*.13;
           gl_FragColor=vec4(.17,.18,.16,alpha);return;
         }
         if (uMode==3.0) {gl_FragColor=vec4(.19,.21,.19,.12);return;}
@@ -196,6 +199,8 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
     obj.world=corners(b).map(([x,y,z])=>[obj.x+c*x-s*y,obj.y+s*x+c*y,obj.z+z]);
     const x=(b[0]+b[3])/2, y=(b[1]+b[4])/2;
     obj.center=[obj.x+c*x-s*y,obj.y+s*x+c*y,obj.z+(b[2]+b[5])/2];
+    const trim=(b[4]-(obj.shadowEndY??b[4]))/2;
+    obj.shadow=[obj.center[0]+s*trim,obj.center[1]-c*trim,(b[3]-b[0])/2,(b[4]-b[1])/2-trim];
     obj.outline=obj.footprint.map(([x,y,z])=>[obj.x+c*x-s*y,obj.y+s*x+c*y,obj.z+z]);
     leadersDirty=true;
   }
@@ -207,6 +212,7 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
     const groups=[],columns=new Map();
     for(const mesh of source.meshes) {
       if(!mesh.positions?.length || mesh.opacity===0) continue;
+      if(mesh.shadowEndY!==undefined) obj.shadowEndY=mesh.shadowEndY;
       const alpha=mesh.opacity??1;
       let group=groups.find(g=>g.alpha===alpha && g.image===mesh.texture);
       if(!group) {group={alpha,image:mesh.texture,meshes:[],count:0};groups.push(group);}
@@ -287,7 +293,9 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
   }
   function cameraMatrix() {
     const {right,up,back}=basis(),eye=target.map((v,i)=>v+back[i]*distance);
-    const near=Math.max(.15,distance*.0006),far=Math.max(5000,distance*6);
+    // At the full-poster distance the lid's printed layers are only 0.03 mm
+    // apart. Reserve enough depth precision for the letters above the paint.
+    const near=Math.max(.15,distance*.05),far=Math.max(5000,distance*6);
     const perspective=projection==='perspective', scale=perspective?1:distance;
     const kx=canvas.height/(canvas.width*fov*scale),ky=1/(fov*scale);
     const kz=perspective?-(far+near)/(far-near):-2/(far-near);
@@ -357,17 +365,29 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
       previous=edges;
     }
   }
-  function addLeader(vertices,panel,product) {
-    const tip=closestEdge(panel.center,product.outline);
+  function addLeader(vertices,panel,product,arrow=true) {
+    let tip=closestEdge(panel.center,product.outline);
     if(!tip) return;
-    const tail=closestEdge(tip,panel.outline);
+    let tail=closestEdge(tip,panel.outline);
     if(!tail) return;
+    // When the heading sits just above the row, curve around its left edge
+    // so the arrow still has room between two closely spaced sheets.
+    let aroundLeft=false;
+    if(panel.role==='heading' && !panel.rotation && !product.rotation) {
+      const top=product.y+product.bounds[4], gap=panel.y+panel.bounds[1]-top;
+      const x=panel.x+panel.bounds[0], left=product.x+product.bounds[0];
+      if(gap>=0 && gap<35 && Math.abs(x-left)<30) {
+        tail=[x,panel.center[1],panel.z];
+        tip=[left,top-10,product.z];
+        aroundLeft=true;
+      }
+    }
     const dx=tip[0]-tail[0],dy=tip[1]-tail[1],length=Math.hypot(dx,dy);
     // Overlapping stickers have no visible gap to annotate.
-    if(length<3 || dx*(tip[0]-panel.center[0])+dy*(tip[1]-panel.center[1])<=0 ||
-      dx*(product.center[0]-tip[0])+dy*(product.center[1]-tip[1])<0) return;
+    if(!aroundLeft && (length<3 || dx*(tip[0]-panel.center[0])+dy*(tip[1]-panel.center[1])<=0 ||
+      dx*(product.center[0]-tip[0])+dy*(product.center[1]-tip[1])<0)) return;
     const ux=dx/length,uy=dy/length;
-    const bow=Math.min(9,length*.105)*(uy<-.2?-1:1);
+    const bow=aroundLeft?-Math.min(32,length*.58):Math.min(9,length*.105)*(uy<-.2?-1:1);
     const z0=panel.z+panel.bounds[2]+.9,base=product.z+product.bounds[2];
     // At the rear of a box, the top rim is visible from the collection camera.
     // Closer labels can point directly at the lower, facing edge.
@@ -383,6 +403,7 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
     }
     const radius=clamp(length*.055,.28,.8);
     inkStroke(vertices,points,radius);
+    if(!arrow) return;
     const end=points.at(-1),prev=points.at(-2);
     const ax=end[0]-prev[0],ay=end[1]-prev[1],norm=Math.hypot(ax,ay)||1;
     const tx=ax/norm,ty=ay/norm,tz=(end[2]-prev[2])/norm,head=Math.min(9.5,length*.43);
@@ -397,11 +418,25 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
     if(leadersDirty) {
       const byId=new Map(visible.map(o=>[o.id,o])),vertices=[];
       for(const panel of visible) {
-        if(!['caption','state','heading'].includes(panel.role)) continue;
+        if(!panel.targetId && !['caption','state','heading'].includes(panel.role)) continue;
         const ids=Array.isArray(panel.targetIds)?panel.targetIds:[panel.targetId];
+        // Continue the line through a caption, with the only arrowhead at
+        // the lock box. Follow the closest visible card as the layout changes.
+        if(panel.sourceIds && ids.some(id=>byId.has(id))) {
+          let source,nearest=Infinity;
+          for(const id of panel.sourceIds) {
+            const card=byId.get(id);
+            if(!card) continue;
+            const distance=Math.hypot(card.center[0]-panel.center[0],card.center[1]-panel.center[1]);
+            if(distance<nearest) {nearest=distance;source=card;}
+          }
+          if(source) addLeader(vertices,source,panel,false);
+        }
         for(const targetId of new Set(ids)) {
           const product=byId.get(targetId);
-          if(product && product!==panel) addLeader(vertices,panel,product);
+          if(!product || product===panel) continue;
+          if(panel.incomingIds?.includes(targetId)) addLeader(vertices,product,panel);
+          else addLeader(vertices,panel,product);
         }
       }
       gl.bindBuffer(gl.ARRAY_BUFFER,leaderBuffer);
@@ -427,9 +462,9 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
     const visible=objects.filter(o=>o.visible);
     gl.enable(gl.BLEND);gl.depthMask(false);mode(2);
     for(const o of visible) {
-      const b=o.bounds;
-      gl.uniform4f(loc.uPose,o.center[0]+1.5,o.center[1]-1,0,o.pose[3]);
-      gl.uniform2f(loc.uExtent,(b[3]-b[0])/2+10,(b[4]-b[1])/2+10);
+      const [x,y,w,h]=o.shadow;
+      gl.uniform4f(loc.uPose,x+1.5,y-1,0,o.pose[3]);
+      gl.uniform3f(loc.uExtent,w+10,h+10,o.roundShadow?w+10:0);
       drawSimple(quad,6,gl.TRIANGLES,true);
     }
     if(gl.getContextAttributes().stencil) {
@@ -541,24 +576,30 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
       callbacks.onMove?.(gesture.hit.object.id,gesture.origin.x,gesture.origin.y,false);
     }
   }
-  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('contextmenu',e=>{if(callbacks.canEdit?.()!==false) e.preventDefault();});
   canvas.addEventListener('pointerdown',e=>{
-    if(lost||pointers.size>=2)return;
+    if(lost||pointers.size>=2||e.button>2||(callbacks.canEdit?.()===false && e.button!==0))return;
     e.preventDefault();canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pointers.size===2) {
       cancelGrab();
       gesture={two:true,last:pair(),moved:true};
     } else {
-      const pan=e.button!==0||e.shiftKey;
-      const hit=pan?null:pick(e.clientX,e.clientY);
-      gesture={pan,hit,origin:hit && {x:hit.object.x,y:hit.object.y},startX:e.clientX,startY:e.clientY,moved:false};
+      const pan=e.button===1||e.shiftKey;
+      const rotate=e.button===2||e.pointerType==='touch';
+      const hit=pan||e.button!==0?null:pick(e.clientX,e.clientY);
+      gesture={pan,rotate,hit,origin:hit && {x:hit.object.x,y:hit.object.y},startX:e.clientX,startY:e.clientY,moved:false};
     }
   });
   canvas.addEventListener('pointermove',e=>{
     const previous=pointers.get(e.pointerId);
     if(!previous||!gesture) return;
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    // View mode only accepts taps. A drag or a second finger cancels the tap.
+    if(callbacks.canEdit?.()===false) {
+      if(gesture.two || Math.hypot(e.clientX-gesture.startX,e.clientY-gesture.startY)>4) gesture=null;
+      return;
+    }
     if(gesture.two && pointers.size===2) {
       const current=pair();
       pan(current.x-gesture.last.x,current.y-gesture.last.y);zoom(gesture.last.length/current.length);gesture.last=current;
@@ -566,12 +607,13 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
       if(!gesture.moved) {
         if(Math.hypot(e.clientX-gesture.startX,e.clientY-gesture.startY)<=4) return;
         gesture.moved=true;
-        if(callbacks.canEdit?.()===false) gesture.hit=null;
         if(gesture.hit) selectHit(gesture.hit);
       }
       if(gesture.hit) {moveGrab(e.clientX,e.clientY);return;}
       const dx=e.clientX-previous.x,dy=e.clientY-previous.y;
-      if(gesture.pan||e.shiftKey) pan(dx,dy); else orbit(dx,dy);
+      if(gesture.pan||e.shiftKey) pan(dx,dy);
+      else if(gesture.rotate) orbit(dx,dy);
+      else return;
     }
     cameraChanged(true);
   });
@@ -579,19 +621,20 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
     if(!pointers.has(e.pointerId))return;
     pointers.delete(e.pointerId);
     if(e.type==='pointerup') {
-      if(gesture?.hit && gesture.moved) moveGrab(e.clientX,e.clientY,true);
-      else if(gesture && !gesture.moved && !gesture.pan) {
+      if(gesture?.hit && gesture.moved && callbacks.canEdit?.()!==false) moveGrab(e.clientX,e.clientY,true);
+      else if(gesture && !gesture.moved && !gesture.pan && e.button===0) {
         if(callbacks.canEdit?.()!==false) selectHit(gesture.hit);
         if(gesture.hit) callbacks.onTap?.(gesture.hit.object.id);
       }
     } else cancelGrab();
     if(pointers.size) {
       const remaining=pointers.values().next().value;
-      gesture={two:false,pan:false,startX:remaining.x,startY:remaining.y,moved:true};
+      gesture={two:false,pan:false,rotate:true,startX:remaining.x,startY:remaining.y,moved:true};
     } else gesture=null;
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,finishPointer);
   canvas.addEventListener('wheel',e=>{
+    if(callbacks.canEdit?.()===false) return;
     e.preventDefault();
     if(gesture?.hit) return;
     const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);
@@ -602,6 +645,7 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
     selectHit(pick(e.clientX,e.clientY));frame(selection,true);
   });
   canvas.addEventListener('keydown',e=>{
+    if(callbacks.canEdit?.()===false) return;
     const arrows={ArrowLeft:[-15,0],ArrowRight:[15,0],ArrowUp:[0,15],ArrowDown:[0,-15]};
     if(arrows[e.key]) (e.shiftKey?pan:orbit)(...arrows[e.key]);
     else if(e.key==='+'||e.key==='=') zoom(.86);
@@ -650,6 +694,7 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
   }
   // Find room for a new paper panel using the actual rotated tabletop footprints.
   function spaceBeside(id,neighborIds,side='right') {
+    const spacing=12;
     const object=objects.find(o=>o.id===id);
     if(!object) return null;
     const panel=boundsOf(object.world);
@@ -661,9 +706,9 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
     const halfX=(panel[3]-panel[0])/2,halfY=(panel[4]-panel[1])/2;
     const centerX=(box[0]+box[3])/2,centerY=(box[1]+box[4])/2;
     const offsetX=object.center[0]-object.x,offsetY=object.center[1]-object.y;
-    const preferX=vertical?centerX:centerX+sign*((box[3]-box[0])/2+halfX+12);
+    const preferX=vertical?centerX:centerX+sign*((box[3]-box[0])/2+halfX+spacing);
     const sightClearance=side==='above'?(box[5]-box[2])/Math.tan(presets.composition[1]*radians):0;
-    const preferY=vertical?centerY+sign*((box[4]-box[1])/2+halfY+12+sightClearance):centerY;
+    const preferY=vertical?centerY+sign*((box[4]-box[1])/2+halfY+spacing+sightClearance):centerY;
     const xs=new Set([preferX,box[0],box[3]]),ys=new Set([preferY,box[1],box[4]]);
     // Project the polygons on both sets of rotated box axes once, then only
     // translate the panel projections for each candidate resting position.
@@ -698,6 +743,11 @@ window.createPosterRenderer = function createPosterRenderer(canvas, callbacks = 
   initialize();measure();schedule();
   return {
     setObjects,setTransform,spaceBeside,frame,setView,setCamera,getCamera,setProjection,
+    navigate(x,y,forward) {
+      pan(-x*canvas.clientHeight,y*canvas.clientHeight);
+      zoom(Math.exp(-forward));
+      cameraChanged(true);
+    },
     sceneBounds(ids){const points=sceneCorners(ids);return points.length?boundsOf(points):null;},
     refreshTexture(image){if(!lost && textures.has(image)){imageTexture(image,true);schedule();}},
     setVisible(id,visible){const obj=objects.find(o=>o.id===id);if(obj){obj.visible=!!visible;leadersDirty=true;schedule();}},

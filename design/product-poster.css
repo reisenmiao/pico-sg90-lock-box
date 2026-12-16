@@ -22,7 +22,7 @@
 .poster-introduction h1 {
   margin:0;
   color:var(--ink);
-  font:600 9.2cqw/1.03 var(--heading);
+  font:600 7.4cqw/1.03 var(--heading);
   letter-spacing:-.055em;
 }
 .poster-introduction p {
@@ -36,8 +36,8 @@
 .poster-phone-note {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--accent);font:600 17px var(--heading)}
 .poster-scene-links {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .poster-scene-links a[href] {pointer-events:all}
-.poster-scene-links polygon {fill:transparent;stroke:none;stroke-linejoin:round}
-.poster-scene-links a[href]:hover polygon,.poster-scene-links a:focus-visible polygon {
+.poster-scene-links :is(polygon,circle) {fill:transparent;stroke:none;stroke-linejoin:round}
+.poster-scene-links a[href]:is(:hover,:focus-visible) :is(polygon,circle) {
   fill:var(--accent);
   fill-opacity:.07;
   stroke:var(--accent);
@@ -45,14 +45,14 @@
   stroke-dasharray:4 4;
 }
 .poster-bottom {display:flex;align-items:center;justify-content:space-between;gap:3cqw;border-top:1px solid var(--line);padding-top:2cqw}
-.poster-bottom p {margin:0;font:600 3.7cqw/1.22 var(--heading);color:var(--accent);letter-spacing:-.018em}
-.focus-card.poster-slip {
-  background:repeating-linear-gradient(transparent 0 21px,#7890a625 21px 22px,transparent 22px 25px),#fffdf4;
-  border:0;border-radius:4px;box-shadow:1px 2px 0 #d9d3c4,4px 8px 18px #28211630;
+.poster-bottom p {
+  position:relative;
+  margin:0;padding:.85cqw 1.65cqw;font:600 2.3cqw/1.22 var(--heading);color:var(--accent);
+  background:#fffdf5;border:1px solid currentColor;border-radius:.4cqw;transform:rotate(-2deg);
 }
-.focus-card.poster-slip::before {inset:0 35% auto;height:11px;background:#e3d7bda8}
-.poster-slip .focus-card-heading h1 {color:#134d82}
-.poster-slip .focus-card-description p {font:500 4.25cqw/1.35 "Segoe UI",sans-serif}
+.poster-cards-arrow {position:absolute;width:8.3cqw;height:24cqw;bottom:calc(100% + .4cqw);left:calc(50% - 4.15cqw);pointer-events:none}
+.pico-poster[data-style="monochrome"] .poster-bottom p {background:#fcfcfc}
+.pico-poster[data-style="monochrome"] .poster-phone-note rect {fill:#fcfcfc}
 #poster-reset-camera {display:flex;align-items:center;gap:6px;min-height:34px}
 #poster-card-size {display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;margin-block:10px}
 #poster-card-size output {font-variant-numeric:tabular-nums;text-align:right}
@@ -109,10 +109,10 @@
   .poster-studio .node-action {color:#76796f;padding:5px;display:grid;place-items:center}
   .poster-node.is-camera .node-label[aria-pressed="true"] {color:#28553c;font-weight:650}
   .poster-studio .node-action[aria-pressed="false"] {color:#a09f95}
-  :is(#poster-inspector,#shop-inspector) {padding:10px 12px 14px;border-top:1px solid var(--studio-line);font-size:12px}
+  :is(#poster-inspector,#shop-inspector,.camera-inspector) {padding:10px 12px 14px;border-top:1px solid var(--studio-line);font-size:12px}
   .inspection-title {align-items:baseline;margin-bottom:8px}
   .inspection-title strong {font-size:13px}
-  :is(#poster-inspector,#shop-inspector) summary {cursor:pointer;padding:4px 0}
+  :is(#poster-inspector,#shop-inspector,.camera-inspector) summary {cursor:pointer;padding:4px 0}
   :is(#poster-open-object,#shop-open-object) {display:inline-block;margin-top:8px;color:#35563e}
   :is(#poster-board-editor,#shop-board-editor) {display:grid;gap:5px;margin-bottom:10px}
   :is(#poster-board-editor,#shop-board-editor) textarea {width:100%;min-width:0}
@@ -124,15 +124,19 @@
   :is(#poster-board-text,#shop-board-text) {padding:6px 8px;border:1px solid var(--studio-line);border-radius:4px;color:inherit;background:white;font:inherit;resize:vertical}
   :is(#poster-board-delete,#shop-board-delete) {justify-self:start}
   .poster-node .node-label span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  :is(#poster-transforms,#shop-transforms) {display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:4px 0}
-  :is(#poster-transforms,#shop-transforms) label {display:grid;grid-template-columns:1fr;gap:2px;color:#51564b}
-  :is(#poster-transforms,#shop-transforms) input {width:100%;min-width:0;background:#fffefa;border:1px solid var(--studio-line);border-radius:4px;padding:4px 6px;color:inherit;font:12px/1.3 Consolas,monospace}
+  :is(#poster-transforms,#shop-transforms,.camera-fields,.time-fields) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:4px 0}
+  :is(#poster-transforms,#shop-transforms,.camera-fields,.time-fields) label {display:grid;grid-template-columns:1fr;gap:2px;color:#51564b;min-width:0}
+  :is(#poster-transforms,#shop-transforms,.camera-fields,.time-fields) input {box-sizing:border-box;width:100%;min-width:0;background:#fffefa;border:1px solid var(--studio-line);border-radius:4px;padding:4px 6px;color:inherit;font:12px/1.3 Consolas,monospace}
+  .camera-inspector .inspection-title button {white-space:nowrap;font-size:11px;padding:4px 6px}
+  .camera-fields input {font-variant-numeric:tabular-nums}
   .studio-view {display:flex;min-width:0;flex-direction:column}
   .studio-toolbar {min-height:48px;padding:7px 12px;border-bottom:1px solid var(--studio-line);font-size:12px;flex-wrap:wrap}
   .studio-toolbar label {color:var(--studio-muted)}
   .studio-stage {position:relative;flex:1;min-height:clamp(420px,61vh,820px);background:#ece9df;isolation:isolate}
-  #poster-viewport {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-  #poster-viewport:active {cursor:grabbing}
+  #poster-viewport {position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+  #poster[data-mode=edit] #poster-viewport {touch-action:none;cursor:default}
+  #poster[data-mode=edit] #poster-viewport:active {cursor:grabbing}
+  #poster[data-mode=view] #poster-fit {display:none}
   #poster-viewport:focus-visible {outline-offset:-3px}
   #poster-fit {position:absolute;inset:auto 12px 12px auto;font-size:12px;background:#fffdf5eb}
   #poster-load {position:absolute;inset:0;display:grid;place-items:center;background:var(--studio-paper);color:var(--studio-muted);padding:20px;text-align:center}
@@ -177,7 +181,7 @@
   #poster-reader-zoom[aria-pressed=true] .plus {display:none}
   #poster-reader .focus-card {max-width:none;cursor:default;user-select:text;font-family:var(--deck-font)}
   #poster-reader .focus-card-heading {touch-action:auto}
-  #poster-reader .focus-card-description p {font-size:clamp(16px,4.2cqw,22px);color:var(--deck-ink)}
+  #poster-reader .focus-card-description p {font-size:clamp(14px,4.2cqw,26px)}
 }
 @media screen and (max-width:840px) {
   .studio-workspace {grid-template-columns:minmax(0,1fr)}
@@ -201,7 +205,6 @@
   html:has(#poster:not([hidden])),body:has(#poster:not([hidden])) {height:auto;min-height:0;overflow:visible;display:block;margin:0;padding:0}
   body:has(#poster:not([hidden])) .project-header,.poster-studio,.poster-scene-links {display:none}
   #poster-reader,#poster-reader::backdrop,#poster-contact-panel,#poster-contact-panel::backdrop {display:none}
-  .poster-demo {display:none}
   #poster:not([hidden]):has(#poster-print-view:not([hidden])) {page:tabletop}
   .poster-paper:has(#poster-print-view:not([hidden])) {width:297mm}
   .poster-content:has(#poster-print-view:not([hidden])) {min-height:209mm;padding:0;grid-template-rows:1fr}
@@ -246,6 +249,8 @@
     width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
   }
   .lock-tools {display:flex;gap:6px;align-items:center}
+  #poster[data-scene=fallback] .poster-studio {height:auto}
+  #poster[data-scene=fallback] .studio-error {padding-inline:12px}
   #poster[data-scene=fallback] .studio-workspace {flex:none}
   #poster[data-scene=fallback] .scene-modes {display:none}
   .studio-hierarchy [hidden], .poster-studio [hidden] {display:none!important}
@@ -254,6 +259,10 @@
   @media (max-width:840px) {
     [data-mode=edit] .studio-workspace {grid-template-rows:auto minmax(0,1fr)}
     :is(#poster-tree-panel,#shop-tree-panel) {max-height:24dvh}
+    :is(#poster-tree-panel,#shop-tree-panel):has(.camera-inspector:not([hidden]),#shop-time-editor:not([hidden])) {
+      max-height:min(230px,30dvh);
+    }
+    :is(#poster,#shop) .camera-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
     .studio-status {display:none}
     .studio-toolbar {gap:4px;padding:5px 8px;min-height:auto}
     .studio-toolbar>div {gap:4px}

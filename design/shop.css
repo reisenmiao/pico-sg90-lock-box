@@ -11,7 +11,6 @@
 }
 .shop-stage::before,.shop-stage::after {
   content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
-  transition:opacity .12s linear;
 }
 .shop-stage::before {
   background:radial-gradient(ellipse at 20% 12%,#334360,transparent 58%),
@@ -65,27 +64,51 @@
 #funding-drawer-canvas {
   z-index:1;pointer-events:none;
   position:absolute;display:block;left:0;top:0;width:100%;height:calc(100% - 42px);
-  touch-action:none;cursor:grab;filter:drop-shadow(3px 5px 4px #392d1e30) drop-shadow(1px 2px 1px #34251117);
+  filter:drop-shadow(3px 5px 4px #392d1e30) drop-shadow(1px 2px 1px #34251117);
 }
-#funding-drawer-canvas:active {cursor:grabbing}
+#shop[data-mode="edit"] .shop-stage:active {cursor:grabbing}
 #shop #funding-drawer-canvas:focus-visible {outline:1px dashed #79786c;outline-offset:-4px}
 /* Keep the live status readable while loading and available to screen readers
    after the tabletop paper takes over. */
 #lock-state {position:absolute;top:15px;left:5%;font:600 19px/1.26 "Ink Free","Bradley Hand","Segoe Print",cursive}
 .has-paper #lock-state {width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+/* Both sides stay registered to the status note's placement on the desk. */
+#shop #lock-note,#shop #lock-note:enabled:hover {
+  position:absolute;width:416px;height:184px;padding:0;border:0;background:transparent;
+  cursor:context-menu;perspective:1150px;
+}
+#lock-note span {
+  position:absolute;inset:0;backface-visibility:hidden;border-radius:5px;
+  background:color-mix(in srgb,#fffef7,#31415f var(--paper-shade));
+  box-shadow:var(--note-shadow);pointer-events:none;
+}
+#lock-note canvas {display:block;width:100%;height:100%;border-radius:inherit}
+#shop #lock-note svg {
+  display:block;width:100%;height:100%;stroke-width:5;
+  font-family:"Ink Free","Segoe Print","Bradley Hand",cursive;font-weight:600;
+}
+@media (max-width:950px) {
+  #shop #lock-note svg {stroke-width:7}
+}
+#lock-note .status-back {transform:rotateX(-180deg)}
+#lock-note[aria-pressed=true] .status-front {transform:rotateX(180deg)}
+#lock-note[aria-pressed=true] .status-back {transform:rotateX(0)}
+@media (prefers-reduced-motion:no-preference) {
+  #lock-note span {transition:transform .42s ease-in-out}
+}
 #funding-drawer-status {position:absolute;inset:45% 1rem auto;text-align:center;pointer-events:none}
 #funding-drawer-status:empty {display:none}
 #shop .shop-preview button {background:#fffefb;border:1px solid var(--rule);border-radius:6px;color:var(--pen)}
 #shop .shop-preview button:enabled:hover {background:#eceae1;border-color:#aaa797}
 #shop .shop-preview button:disabled {opacity:.5;cursor:default}
 .shop-preview svg {height:18px;width:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.shop-stage {touch-action:none;cursor:grab}
+.shop-stage {touch-action:pan-y}
 #shop-overlay,.lock-foot,#funding-drawer-status,#lock-retry {z-index:2}
 .lock-foot {position:absolute;bottom:12px;left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#68685e}
 .lock-foot span,#shop .lock-foot a {display:flex;gap:6px;align-items:center;color:inherit;text-decoration:none}
 #shop .lock-foot a {color:var(--pen);padding:3px 0}
 #shop .lock-foot a:hover {text-decoration:underline}
-.lock-time,#shop #lock-programs li,#lock-tip {
+.lock-time,#shop :is(#lock-programs li,#program-custom),#lock-tip {
   position:absolute;display:flex;align-items:center;justify-content:center;gap:12px;
   background:#fffef7;color:#262825;white-space:nowrap;line-height:1;
   font-family:"Ink Free","Bradley Hand","Segoe Print",cursive;
@@ -136,12 +159,12 @@
 #lock-skip[data-playing] path {fill:currentColor}
 #shop #lock-playback button:enabled:hover {background:#f7efd3}
 #shop #lock-retry {position:absolute;left:50%;top:58%;transform:translateX(-50%)}
-/* The program stack and button guide share the same ruled stationery. */
-#lock-programs,#lock-button-notes {
+/* The program sheets, Pico Lab note and button guide share ruled stationery. */
+#lock-programs,#program-slip,#lock-button-notes {
   --guide-ink:var(--contrast,color-mix(in srgb,#174b7f,#b7dcff var(--paper-shade)));
   --rule-ink:color-mix(in srgb,#8491a722,#adc6f42b var(--paper-shade));
 }
-#shop :is(#lock-programs li,#lock-button-notes .button-guide) {
+#shop :is(#lock-programs li,#program-custom,#lock-button-notes .button-guide) {
   background:repeating-linear-gradient(transparent 0 46px,var(--rule-ink) 46px 48px),var(--note-face);
   font:500 35px/1.2 "Segoe UI",sans-serif;
 }
@@ -149,11 +172,11 @@
   content:"";position:absolute;top:-16px;left:34%;width:32%;height:39px;
   transform:rotate(-4deg);background:#d6c49985;border-inline:2px dashed #ac976358;
 }
-#lock-programs b,#lock-button-notes .button-guide b {
+:is(#lock-programs,#program-custom) b,#lock-button-notes .button-guide b {
   position:relative;transform:rotate(-3deg);color:var(--guide-ink);
   font:600 59px/1.1 "Ink Free","Bradley Hand","Segoe Print",cursive;
 }
-#lock-programs b::after,#lock-button-notes .button-guide b::after {
+:is(#lock-programs,#program-custom) b::after,#lock-button-notes .button-guide b::after {
   content:"";position:absolute;top:106%;left:3%;width:96%;height:12px;
   border-top:4px solid currentColor;border-radius:50%;
 }
@@ -162,17 +185,51 @@
   isolation:isolate;
 }
 #lock-programs::before {top:10px;z-index:4;pointer-events:none}
-#shop #lock-programs li {
+#shop :is(#lock-programs li,#program-custom) {
   box-sizing:border-box;flex-direction:column;color:var(--pen);
-  left:34px;top:42px;width:580px;height:316px;padding:22px 30px;gap:30px;white-space:normal;
+  gap:30px;white-space:normal;
+}
+#shop #lock-programs li {
+  left:34px;top:42px;width:580px;height:316px;padding:22px 30px;
   z-index:2;--rest:translate(3%,-5%) rotate(-1deg);transform:var(--rest);
 }
 #shop #lock-programs li[data-depth="1"] {z-index:1;--rest:translate(0,2%) rotate(2deg)}
 #shop #lock-programs li[data-depth="2"] {z-index:0;--rest:translate(-4%,7%) rotate(-4deg)}
 #lock-programs li:not([aria-current])>* {opacity:0}
-#lock-programs span {text-align:center;text-wrap:balance;line-height:48px}
+:is(#lock-programs,#program-custom) span {text-align:center;text-wrap:balance;line-height:48px}
+/* Keep a generous hit area around the small exposed paper corner. */
+#program-slip {position:absolute;width:580px;height:288px}
+#shop #program-slip #program-custom {
+  inset:0;width:100%;height:100%;padding:16px 26px;transform:none;
+}
+#shop #program-tab {
+  position:absolute;left:-20px;bottom:-20px;width:190px;height:128px;
+}
+#shop #program-tab,#shop #program-tab:enabled:hover {
+  padding:0;border:0;background:transparent;cursor:pointer;
+}
+#shop #program-tab[aria-expanded=true] {inset:0;width:100%;height:100%}
+#program-custom::after {
+  content:"";position:absolute;left:0;bottom:0;width:48px;height:48px;border-radius:0 0 0 5px;
+  background:linear-gradient(225deg,transparent 45%,#63472244 49%,#fff9e7 51%,#e0cba3);
+}
+.low-light #program-custom::after {
+  background:linear-gradient(225deg,transparent 45%,#10193099 49%,#9fb5cf 51%,#546781);
+}
+#program-tab:is(:hover,:focus-visible) + #program-custom::after {width:60px;height:60px}
+#program-tab:focus-visible + #program-custom::after {outline:5px solid var(--guide-ink);outline-offset:4px}
+#shop #program-custom a {
+  position:relative;pointer-events:auto;color:var(--guide-ink);font-weight:700;white-space:nowrap;
+  text-decoration:underline;text-underline-offset:.12em;
+}
+#shop #program-custom a::before {content:"";position:absolute;inset:-.7em -.4em -.5em}
+#shop #program-custom a:focus-visible {outline-color:currentColor}
+#shop #program-custom a:hover {text-decoration-thickness:4px}
 /* Pull the old sheet clear of the stack before changing its paint order. */
 @media (prefers-reduced-motion:no-preference) {
+  #shop[data-mode="view"] #program-slip {
+    transition:left .44s ease-in-out,top .44s ease-in-out,transform .44s ease-in-out;
+  }
   #shop #lock-programs li.tucking {animation:turn-sheet .56s ease-in-out}
   #lock-programs li.tucking>* {animation:turn-ink .56s ease-in-out}
   #shop #lock-programs li[aria-current] {transition:transform .32s ease-out}
@@ -184,8 +241,8 @@
   100% {z-index:0;transform:var(--rest)}
 }
 @keyframes turn-ink {0%,62% {opacity:1} 94%,100% {opacity:0}}
-#lock-programs b {display:flex;align-items:center;gap:16px;white-space:nowrap}
-#shop #lock-programs svg {width:47px;height:47px}
+:is(#lock-programs,#program-custom) b {display:flex;align-items:center;gap:16px;white-space:nowrap}
+#shop :is(#lock-programs,#program-custom) svg {width:47px;height:47px}
 /* Four rigid index cards sit under a full-size cover. A tab belongs to
    its sheet, so both travel the same distance along the long edge. */
 #lock-button-notes {
@@ -226,11 +283,12 @@
   border-left:0;border-radius:0 12px 12px 0;
 }
 #shop #lock-button-notes svg {
-  width:58px;height:58px;border:3px solid #489eea;border-radius:50%;
-  color:#70bcff;background:#262b31;stroke-width:2;
+  width:58px;height:58px;border:3px solid #3394ff;border-radius:50%;
+  color:#3394ff;background:#282828;
+  stroke-width:.88;stroke-linecap:butt;stroke-dasharray:.88 .12;stroke-dashoffset:-.06;
 }
 #shop #lock-button-notes .button-slip:nth-child(4) svg {
-  background:#2788f3;color:white;border-color:white;box-shadow:0 0 0 2px #2788f3;
+  background:#3394ff;color:#f5f8ff;border-color:currentColor;box-shadow:0 0 0 2px #3394ff;
 }
 #shop #lock-button-notes button:is(:hover,:focus-visible,.pointed,.pulling,[aria-expanded=true]) {
   border-color:var(--guide-ink);
@@ -256,9 +314,13 @@
   background:#d6c49985;border-inline:2px dashed #ac976358;transform:rotate(-3deg);
 }
 #shop #lock-table button:focus-visible {outline-width:6px;outline-offset:7px}
-#lock-guide {box-sizing:border-box;width:min(460px,92vw);max-height:88dvh;overflow:auto;margin:auto;padding:22px 24px;color:var(--pen);background:#fbfaf6;border:1px solid var(--rule);border-radius:12px;font-size:.95rem;line-height:1.5;box-shadow:0 20px 70px #11241833}
-#lock-guide::backdrop {background:#23282273}
-#lock-guide .guide-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
+:is(#lock-guide,#shop-notice) {box-sizing:border-box;width:min(460px,92vw);max-height:88dvh;overflow:auto;margin:auto;padding:22px 24px;color:var(--pen);background:#fbfaf6;border:1px solid var(--rule);border-radius:12px;font-size:.95rem;line-height:1.5;box-shadow:0 20px 70px #11241833}
+:is(#lock-guide,#shop-notice)::backdrop {background:#23282273}
+:is(#lock-guide,#shop-notice) .guide-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#shop-notice .guide-heading button {flex:none}
+#shop-notice section {margin-top:1.15rem;padding-top:1rem;border-top:1px solid var(--rule)}
+#shop #shop-notice p {margin-top:.55rem}
+#shop #shop-notice a {color:var(--forest);text-underline-offset:.18em;overflow-wrap:anywhere}
 #shop #lock-guide p,#lock-guide details,#lock-reset {margin-top:1rem}
 #lock-guide ol {padding-left:1.6rem}
 #lock-guide li+li {margin-top:.4rem}
@@ -357,13 +419,20 @@
 }
 .low-light #lock-table #shop-leaders {stroke:#fffdf1}
 #shop .shop-text-board {pointer-events:auto;box-shadow:4px 10px 12px #362b1d30}
-#lock-table :is(.shop-order,.shop-production,.shop-text-board,#lock-programs,#lock-button-notes), #shop-overlay #shop-focus,
+#lock-table :is(.shop-order,.shop-production,.shop-text-board,#lock-note,#lock-programs,#program-slip,#lock-button-notes), #shop-overlay #shop-focus,
 .shop-ground :is(#shop-shadow,.phone-rest) {
   transform:translate3d(-50%,-50%,var(--height,0px)) rotate(var(--slant,0deg)) scale(var(--note-scale,1));
 }
 .is-perspective :is(.shop-ground,#lock-table,#shop-overlay) {transform-style:preserve-3d}
 #shop-shadow {width:0;height:0}
 #shop .lock-tools button:disabled {opacity:.55}
+#lock-sound[aria-pressed=false] .sound-waves,
+#lock-sound[aria-pressed=true] .sound-off {display:none}
+@media(max-width:400px) {
+  #shop .lock-tools {gap:3px}
+  #shop .studio-heading .lock-tools button {width:30px}
+  #shop .scene-modes button {padding-inline:6px}
+}
 /* Surfaces follow the clock continuously. Flip ink contrast separately so
    dark lettering never fades through the same grey as its paper. */
 #shop {
@@ -378,7 +447,7 @@
 #shop .shop-preview :is(.shop-order,.shop-production) {
   background:var(--note-face);border-color:var(--note-edge);box-shadow:var(--note-shadow);
 }
-#shop .lock-time,#shop #lock-programs li {
+#shop .lock-time,#shop :is(#lock-programs li,#program-custom) {
   border-color:var(--note-edge);box-shadow:var(--note-shadow);
 }
 #shop .lock-time {
@@ -397,7 +466,7 @@ body:has(#shop:not([hidden])) .project-header,
    position of a paper control while a user is dragging it. */
 body:has(#shop:not([hidden])) .project-header :is(h1,a),
 #shop :is(.studio-heading,.lock-tools button,.lock-time,#lock-period,#lock-playback,
-  #lock-programs li span,#lock-programs b,#lock-button-notes,.button-guide b,.lock-foot,
+  #lock-programs li span,#lock-programs b,#program-custom :is(span,b),#lock-button-notes,.button-guide b,.lock-foot,
   #shop-title,#shop-price,#shop-disclaimer,#shop-count,#shop-production-title,.shop-order,.shop-production),
 #shop :is(#shop-preorder,#lock-handset,.shop-stepper button) {
   transition:color .18s ease,background-color .18s ease,border-color .18s ease;
@@ -430,8 +499,8 @@ body:has(#shop.low-light:not([hidden])) .project-nav a:hover {background:#2b3b56
 #shop.low-light #shop-open-object {color:var(--forest)}
 #shop.low-light .shop-preview {--pen:#e9f1ff;--muted:#c0ccdf;background:#162138}
 #shop.low-light[data-style="orange"] .shop-stage {--forest:#ffd29b}
-#shop.low-light :is(.shop-order,.shop-production,.lock-time,#lock-playback,#lock-programs li) {color:var(--pen)}
-#shop.low-light :is(#lock-guide,#shop-terms) {
+#shop.low-light :is(.shop-order,.shop-production,.lock-time,#lock-playback,#lock-programs li,#program-custom) {color:var(--pen)}
+#shop.low-light :is(#lock-guide,#shop-terms,#shop-notice) {
   color:var(--pen);background:var(--note-face);border-color:var(--note-edge);box-shadow:var(--note-shadow);
 }
 #shop.low-light :is(.shop-order,.shop-production,.lock-time)::before {background:#b4a07d9c}
@@ -453,13 +522,21 @@ body:has(#shop.low-light:not([hidden])) .project-nav a:hover {background:#2b3b56
 #shop.low-light :is(button,input,canvas):focus-visible {outline-color:#ffdc95}
 #shop.twilight {--contrast:#0d1016}
 #shop.twilight.low-light {--contrast:#fff}
-#shop.twilight :is(.lock-time,#lock-programs li,#lock-period,#lock-button-notes,#lock-playback,
+#shop.twilight :is(.lock-time,#lock-programs li,#program-custom,#lock-period,#lock-button-notes,#lock-playback,
   #shop-title,#shop-price,#shop-disclaimer,#shop-count,#shop-production-title,.shop-order,.shop-production),
 #shop.twilight #lock-tip {color:var(--contrast)}
+#shop-time-editor {border-block:1px solid var(--studio-line);padding:4px 0 9px;margin-bottom:5px}
+#shop-time-editor summary {font-weight:600}
+#shop-time-editor .time-fields {grid-template-columns:repeat(auto-fit,minmax(106px,1fr))}
+#shop-time-editor .time-fields :is(input,select) {height:29px;min-width:0;width:100%;box-sizing:border-box;padding:3px 4px;font:inherit}
+#shop-time-slider {width:100%;margin:7px 0 0;accent-color:var(--forest);cursor:ew-resize}
+#shop-time-editor .time-ticks {display:flex;justify-content:space-between;color:var(--studio-muted);font-size:11px;font-variant-numeric:tabular-nums;margin:0 0 7px}
+#shop.low-light .studio-hierarchy :is(input[type=number],input[type=time],select) {background:#22324b;color:#e6eeff;border-color:#536581}
+#shop.low-light .camera-inspector {background:#19263c}
+#shop.low-light .poster-node.is-camera .node-label[aria-pressed=true] {color:var(--forest)}
 @media (max-width:950px) {
-  #shop[data-mode=view] .poster-studio {height:max(100%,calc(295vw + 100px))}
+  #shop[data-mode=view] .poster-studio {height:max(100%,calc(298vw + 100px))}
   #shop[data-mode=view] .studio-heading {position:sticky;top:0;z-index:3}
-  #shop[data-mode=view] .shop-stage {touch-action:pan-y}
   #shop[data-mode=view] .lock-foot {bottom:6px}
   #shop .shop-order {height:940px}
   #shop .shop-production {height:628px}
@@ -475,13 +552,16 @@ body:has(#shop.low-light:not([hidden])) .project-nav a:hover {background:#2b3b56
   #shop .shop-track>div {display:grid;align-content:start;gap:14px}
   #lock-programs {width:1016px;height:264px}
   #lock-programs::before {top:-3px;left:41%;width:18%}
-  #shop #lock-programs li {
-    left:44px;top:24px;width:928px;height:216px;flex-direction:row;align-items:center;gap:26px;
+  #program-slip {width:928px;height:216px}
+  #shop #program-slip #program-custom {padding:10px 24px}
+  #shop #lock-programs li {left:44px;top:24px}
+  #shop :is(#lock-programs li,#program-custom) {
+    width:928px;height:216px;flex-direction:row;align-items:center;gap:26px;
     padding:10px 24px;
   }
-  #lock-programs span {text-align:left;font-size:37px}
-  #lock-programs b {flex:none;font-size:45px;gap:10px}
-  #shop #lock-programs svg {width:42px;height:42px}
+  :is(#lock-programs,#program-custom) span {text-align:left;font-size:37px}
+  :is(#lock-programs,#program-custom) b {flex:none;font-size:45px;gap:10px}
+  #shop :is(#lock-programs,#program-custom) svg {width:42px;height:42px}
 }
 /* Keep direct links to the notice usable before the model scripts load. */
 #impressum:not(:target),#impressum:target ~ #model {display:none}
@@ -493,7 +573,6 @@ body:has(#shop.low-light:not([hidden])) .project-nav a:hover {background:#2b3b56
 .legal-content a {color:#214e3c;text-underline-offset:.2em}
 .legal-content address {font-style:normal}
 .legal-details {display:grid;grid-template-columns:1fr 1.1fr;gap:1.6rem;border-block:1px solid #d6dfd8;padding-block:1.6rem;margin-block:1.8rem}
-.legal-demo {margin-bottom:1.6rem}
 @media (max-width:550px) {
   .legal-details {grid-template-columns:1fr}
   .project-heading {flex-wrap:wrap}

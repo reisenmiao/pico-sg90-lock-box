@@ -20,6 +20,7 @@
   const submit = byId("shop-preorder");
   const monthEnd = byId("shop-end-demo");
   const terms = byId("shop-terms");
+  byId("shop-notice-button").onclick = () => byId("shop-notice").showModal();
   byId("shop-terms-link").onclick = () => terms.showModal();
   let count = 0;
   let monthOver = false;

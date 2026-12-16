@@ -9,21 +9,23 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
 #craftPanel{margin-top:20px}#craftPanel h2{font-size:18px;margin:6px 0}#craftPart{max-width:100%;width:340px}#craftCanvas{width:100%;height:auto;aspect-ratio:900/420;cursor:default;background:#e6ebe2;border-radius:8px;margin:12px 0}#craftMachine,#craftCaption{font-size:13px}.craft-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.craft-steps button{padding:8px 4px;font-size:11px}#craftSeek{margin:12px 0}@media(max-width:650px){.craft-steps{grid-template-columns:1fr 1fr}}
 #craftPlay.primary{background:#315e49;color:#fff}#craftPlay.primary:hover{background:#244c3a}#rearPrintPanel[hidden]{display:none}#rearPrintPanel{margin-top:20px}#rearPrintPanel h2{font-size:18px}.rear-stage{position:relative}#rearPrintCanvas{width:100%;height:490px;touch-action:none;border-radius:9px}#rearPrintHUD{position:absolute;top:12px;left:12px;background:#fffD;padding:7px;border-radius:5px;font-size:12px;pointer-events:none}#rearPrintPlay{background:#315e49;color:white}#rearPrintSeek{margin:12px 0}@media(max-width:650px){#rearPrintCanvas{height:390px}}
 </style><link rel="stylesheet" href="workspace.css?v=9b15c7b656fc">
-<link rel="stylesheet" href="product-poster.css?v=a1119b9a8fce">
-<link rel="stylesheet" href="shop.css?v=89770f86b631">
-<script defer src="funding-goals.js?v=a10f58dd5b28"></script>
-<script defer src="shop-simulator.js?v=712c6ccdb88e"></script>
+<link rel="stylesheet" href="product-poster.css?v=fdd67f3fcede">
+<link rel="stylesheet" href="shop.css?v=24b7af7656ab">
+<script defer src="funding-goals.js?v=58d765f1c719"></script>
+<script defer src="shop-simulator.js?v=66347035eaad"></script>
+<script defer src="shop-sound.js?v=54c3bdf4afb9"></script>
 <script src="part-materials.js?v=b18e9e573b8e"></script>
 <script src="material-panel.js?v=9ee197c107bd"></script>
-<script defer src="poster-renderer.js?v=22886e43ea7b"></script>
-<script defer src="poster-models.js?v=0911ae24556e"></script>
-<script defer src="poster-cards.js?v=6c014929033f"></script>
-<script defer src="shop-objects.js?v=d7e81ca6be30"></script>
-<script defer src="shop-scene.js?v=99bc5949f7f5"></script>
-<script defer src="funding-drawer.js?v=9bc7af23adc4"></script>
+<script defer src="poster-renderer.js?v=7b760fa88af4"></script>
+<script defer src="drawer-lead.js?v=7148f466caab"></script>
+<script defer src="poster-models.js?v=f451c4eec4c5"></script>
+<script defer src="poster-cards.js?v=7c36d2e11de0"></script>
+<script defer src="shop-objects.js?v=14b9ba879d04"></script>
+<script defer src="shop-scene.js?v=786841317bf6"></script>
+<script defer src="funding-drawer.js?v=54329ffa9da6"></script>
 <script defer src="strategy-blocks.js?v=897ed9a2b74f"></script>
 <script defer src="strategy-cards.js?v=ccf9f9644022"></script>
-<script defer src="product-poster.js?v=da6fa2b24498"></script>
+<script defer src="product-poster.js?v=a67ca524b58f"></script>
 </head><body>
 <header class="project-header">
 <div class="project-heading">
@@ -101,11 +103,11 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
 <section class="project-section pico-poster" id="poster" hidden aria-label="Product poster" lang="en">
   <div class="poster-studio">
     <div class="studio-heading" role="group" aria-label="Poster actions">
-      <button type="button" id="poster-reset-camera" aria-label="Reset main camera" title="Reset main camera (Home)">
+      <button type="button" id="poster-reset-camera" aria-label="Reset main camera" title="Reset main camera">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.5 7.3M3 4v7h7"/></svg><span>Reset camera</span>
       </button>
       <button type="button" id="poster-read-cards" aria-label="Read cards" aria-haspopup="dialog"><span>Read </span>cards</button>
-      <a id="poster-download" aria-label="Download PDF" download href="assets/smart-phone-lock-poster-sketch.pdf?v=6a0801dbaf93"><span>Download </span>PDF</a>
+      <a id="poster-download" aria-label="Download PDF" download href="assets/smart-phone-lock-poster-sketch.pdf?v=7024bbd207b3"><span>Download </span>PDF</a>
       <button type="button" id="print-poster" aria-label="Print A4 view">Print<span> A4 view</span></button>
     </div>
     <div class="studio-workspace">
@@ -140,6 +142,12 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
             </details>
             <a id="poster-open-object">Open model</a>
           </div>
+          <div id="poster-camera-inspector" class="camera-inspector" hidden>
+            <div class="inspection-title"><strong></strong><button type="button">Reset transform</button></div>
+            <details open><summary>Transform</summary>
+              <div class="camera-fields"></div>
+            </details>
+          </div>
         </div>
       </div>
       <div class="studio-view">
@@ -153,7 +161,7 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
           <div id="poster-load" role="status">Loading 3D collection…</div>
           <button type="button" id="poster-fit" title="Fit the full collection in the camera view">Fit scene</button>
         </div>
-        <div class="studio-status"><span id="poster-camera-help">Click a card to read · Drag an object to move it · Drag the tabletop to orbit · Shift-drag to pan · Scroll to zoom</span><span id="poster-selection" aria-live="polite"></span></div>
+        <div class="studio-status"><span id="poster-camera-help">Drag objects to move · Right-drag to orbit · Middle-drag to pan · Scroll to zoom · Hold right mouse + WASD to navigate</span><span id="poster-selection" aria-live="polite"></span></div>
       </div>
     </div>
     
@@ -179,11 +187,11 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
   </dialog>
   <div class="poster-paper"><div class="poster-content">
     <div class="poster-introduction">
-      <h1 class="poster-title" id="poster-title-copy">Smart Phone Lock</h1>
+      <h1 class="poster-title" id="poster-title-copy">Smartphone Lock Project</h1>
       <p id="poster-subtitle-copy">Lock boxes and application cards for taking a break from your phone.</p>
     </div>
     <div class="poster-scene">
-      <img id="poster-art" loading="lazy" decoding="async" src="assets/poster-collection-scene.svg?v=048644ed1926#sketch" width="720" height="638" alt="Two views of the Pico SG90 PCB Drawer show its electronics through a transparent shell and its open phone tray. ClearView Rotary Lock and SlideLock 15 E-Paper sit behind the Good Night, A New Breath and Rest cards.">
+      <img id="poster-art" loading="lazy" decoding="async" src="assets/poster-collection-scene.svg?v=743f20c5defb#sketch" width="720" height="638" alt="Good Night, A New Breath and Rest each have a blank idea card underneath. An arrow leads from the cards to the Application cards label. The circled “Preorder now!” note points to the open Pico drawer.">
       <svg class="poster-phone-note" viewBox="0 54 720 638" role="img" aria-label="Smartphone in the open case">
         <path d="M338 381 Q314 388 291 366 M306 367 L291 366 295 380" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
         <g transform="rotate(-3 402 381)">
@@ -198,27 +206,55 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
         <a href="?version=pico-lockbox-pcb&amp;view=transparent#model" aria-label="View inside the Pico SG90 PCB Drawer"><polygon points="500.34,123.7 671.89,149.68 673.3,152.02 673.3,189.94 653.87,252.19 650.83,254.06 644.51,254.06 478.11,228.32 476.7,225.98 476.7,188.06 495.19,127.68 496.83,125.11"/></a>
         <a href="?version=top-display&amp;opening=180#model" aria-label="View ClearView Rotary Lock fully open at 180°"><polygon points="119.83,214.38 337.96,267.19 337.62,280.65 266.17,419.06 48.04,366.25 48.38,352.79"/></a>
         <a href="?version=pico-lockbox-pcb&amp;opening=110#model" aria-label="View the open Pico SG90 PCB Drawer"><polygon points="378.3,270.8 435.5,230.3 444.2,232.0 567.6,289.7 632.2,337.0 634.4,361.3 628.2,367.8 584.9,398.7 575.8,400.4 505.9,372.1 380.5,313.8 378.3,311.5"/></a>
-        <a href="#application-card" data-read-card="card-night" aria-label="Read Good Night"><polygon points="86,428 239.7,438.75 217.25,598.52 63.55,587.77"/></a>
-        <a href="#application-card" data-read-card="card-breath" aria-label="Read A New Breath"><polygon points="261,449 419.3,443.47 410.21,616.91 251.91,622.44"/></a>
-        <a href="#application-card" data-read-card="card-rest" aria-label="Read Rest"><polygon points="445,428 597.18,403.9 608.88,571.11 456.69,595.21"/></a>
+        <g transform="translate(48 438) rotate(4) skewX(-4) scale(.83 .65)">
+          <a href="#application-card" data-read-card="card-idea-1" aria-label="Read Idea 1"><polygon points="0,201 144,201 144,222 0,222"/></a>
+          <a href="#application-card" data-read-card="card-night" aria-label="Read Good Night"><polygon points="0,0 144,0 144,201 0,201"/></a>
+        </g>
+        <g transform="translate(184 457) rotate(-2) skewX(-5) scale(.85 .68)">
+          <a href="#application-card" data-read-card="card-idea-2" aria-label="Read Idea 2"><polygon points="0,201 144,201 144,222 0,222"/></a>
+          <a href="#application-card" data-read-card="card-breath" aria-label="Read A New Breath"><polygon points="0,0 144,0 144,201 0,201"/></a>
+        </g>
+        <g transform="translate(320 446) rotate(-6) skewX(-5) scale(.83 .65)">
+          <a href="#application-card" data-read-card="card-idea-3" aria-label="Read Idea 3"><polygon points="0,201 144,201 144,222 0,222"/></a>
+          <a href="#application-card" data-read-card="card-rest" aria-label="Read Rest"><polygon points="0,0 144,0 144,201 0,201"/></a>
+        </g>
+        <a href="#shop" aria-label="Preorder now! Open the Shop demo"><circle cx="537" cy="517" r="69"/></a>
       </svg>
     </div>
     <div class="poster-bottom">
-      <p>Application cards</p>
+      <p><svg class="poster-cards-arrow" aria-hidden="true" viewBox="0 0 54 156" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 3 Q65 83 27 152 l-1-14 m1 14 12-8"/></svg>Application cards</p>
       <a href="mailto:skylightbell@outlook.com" class="poster-qr">
         <img src="assets/poster-contact-qr.svg?v=9b9e82f3697a" width="96" height="96" alt="Scan to email skylightbell@outlook.com">
         <span>Contact</span>
       </a>
-      <a href="#shop" class="poster-qr poster-demo">Preorder demo</a>
     </div>
   </div></div>
 </section>
 <section id="shop" class="project-section" hidden aria-labelledby="shop-title" lang="en">
+  <details id="shop-time-editor" open hidden>
+    <summary>Simulation time</summary>
+    <div class="time-fields">
+      <label>Weekday<select id="shop-weekday">
+        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+        <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+      </select></label>
+      <label>Time<input id="shop-time" type="time" required></label>
+    </div>
+    <input id="shop-time-slider" type="range" min="0" max="1439" step="1" aria-label="Time of day">
+    <div class="time-ticks" aria-hidden="true"><span>00:00</span><span>12:00</span><span>23:59</span></div>
+    <button id="shop-time-sync" type="button">Use system time</button>
+  </details>
   <div class="poster-studio">
     <div class="studio-heading" role="group" aria-label="Shop actions">
           <div class="lock-tools">
+            <button type="button" id="lock-sound" aria-label="Electrical hum" aria-pressed="false" title="Play electrical hum" hidden>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/></svg>
+            </button>
             <button type="button" id="lock-light" aria-label="Night mode" aria-pressed="false" title="Switch to night mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 13A9 9 0 0 1 15 3Z"/></svg></button>
             <button type="button" id="funding-drawer-reset" aria-label="Reset view" title="Reset view" aria-controls="funding-drawer-canvas" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.7 7.4M3 5v6h6"/></svg></button>
+            <button type="button" id="shop-notice-button" lang="de" aria-label="Hinweis zum Shop und Ton im Shop" title="Hinweis zum Shop und Ton im Shop" aria-haspopup="dialog" aria-controls="shop-notice">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m-1 0h2m-1-9v.4"/></svg>
+            </button>
             <button type="button" id="lock-help" aria-label="How to use the lock" title="How to use the lock" aria-haspopup="dialog" aria-controls="lock-guide">?</button>
             <button type="button" id="lock-expand" aria-label="Expand simulator" title="Expand simulator" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
           </div>
@@ -236,12 +272,18 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
             </div>
           </div>
           <strong id="lock-state" role="status">Starting…</strong>
-          <canvas id="funding-drawer-canvas" tabindex="0" aria-label="Interactive lockbox. Press the four buttons on the box or use keys 1 through 4 from left to right. Drag or use arrow keys to orbit the table. Tap the paper arrow to open or close the drawer. Tap the phone to put it in or take it out." aria-keyshortcuts="1 2 3 4" aria-describedby="lock-hint">3D lockbox simulator</canvas>
+          <canvas id="funding-drawer-canvas" tabindex="0" aria-label="Interactive lockbox. Press the four buttons on the box or use keys 1 through 4 from left to right. Tap the paper arrow to open or close the drawer. Tap the smartphone to put it in or take it out. Switch to Edit to move the camera." aria-keyshortcuts="1 2 3 4" aria-describedby="lock-hint">3D lockbox simulator</canvas>
           <canvas id="lock-lcd" width="1600" height="340" hidden></canvas>
           <div id="lock-table">
+            <button type="button" id="lock-note" aria-pressed="false" aria-label="Show live hum waveform" aria-describedby="lock-state" title="Right-click to turn over">
+              <span class="status-front" aria-hidden="true">
+                <svg viewBox="0 0 500 220"><path/><text id="lock-note-label" x="250" y="110" text-anchor="middle" dominant-baseline="central" fill="currentColor" stroke="none"></text></svg>
+              </span>
+              <span class="status-back" aria-hidden="true"><canvas id="lock-wave" width="832" height="368"></canvas></span>
+            </button>
       <div class="shop-order">
         <h2 id="shop-title">Smartphone lock box</h2>
-        <p class="shop-description">Put your phone away until the time you choose.</p>
+        <p class="shop-description">Timed lock box only. Phone not included.</p>
         <div class="shop-purchase">
           <div class="shop-price"><strong id="shop-price">€39.80</strong> <span id="shop-price-label">per box</span></div>
           <p class="shop-breakdown"><span id="shop-deposit-label">20% deposit</span> <b id="shop-deposit">€7.96</b> <span aria-hidden="true">·</span> Balance <b id="shop-balance">€31.84</b></p>
@@ -306,10 +348,17 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
               </div>
             </div>
             <button type="button" id="funding-drawer-toggle" aria-controls="funding-drawer-canvas" disabled>Open drawer</button>
+            <div id="program-slip">
+              <button id="program-tab" type="button" aria-label="Draw out the Pico Lab note" aria-expanded="false" aria-controls="program-custom"></button>
+              <div id="program-custom" inert>
+                <b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Your program</b>
+                <span>Ask your AI to help you write your own program using <a href="https://reisenmiao.github.io/pico-lab/" target="_blank" rel="noopener noreferrer">Pico Lab</a> as a guide.</span>
+              </div>
+            </div>
             <ul id="lock-programs" aria-label="Lock box programs" aria-live="polite">
               <li id="program-period">
                 <b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M6 17a6 6 0 1 1 12 0M12 3v4M3 7l3 3m15-3-3 3"/></svg>Period</b>
-                <span>Lock the box overnight. It unlocks at 06:00 each morning.</span>
+                <span>Put your phone in at 21:00. The box unlocks at 06:00.</span>
               </li>
               <li id="program-normal">
                 <b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6m-3 0v3m6 2 2-2M12 9v5m8-1a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/></svg>Normal</b>
@@ -323,25 +372,25 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
             <div id="lock-button-notes" role="group" aria-label="Box button instructions">
               <div class="button-slip">
                 <button type="button" aria-label="B1, program and unit instructions" aria-controls="lock-note-1" aria-expanded="false">
-                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 7h12M6 12h12M6 17h12"/></svg>
+                  <svg aria-hidden="true" viewBox="0 0 11 11"><path d="M3 3.5h5M3 5.5h5M3 7.5h5"/></svg>
                 </button>
                 <p id="lock-note-1" aria-live="polite" aria-hidden="true"></p>
               </div>
               <div class="button-slip">
                 <button type="button" aria-label="B2, plus instructions" aria-controls="lock-note-2" aria-expanded="false">
-                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>
+                  <svg aria-hidden="true" viewBox="0 0 11 11"><path d="M3 5.5h5M5.5 3v5"/></svg>
                 </button>
                 <p id="lock-note-2" aria-live="polite" aria-hidden="true"></p>
               </div>
               <div class="button-slip">
                 <button type="button" aria-label="B3, minus instructions" aria-controls="lock-note-3" aria-expanded="false">
-                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
+                  <svg aria-hidden="true" viewBox="0 0 11 11"><path d="M3 5.5h5"/></svg>
                 </button>
                 <p id="lock-note-3" aria-live="polite" aria-hidden="true"></p>
               </div>
               <div class="button-slip">
                 <button type="button" aria-label="B4, lock and save instructions" aria-controls="lock-note-4" aria-expanded="false">
-                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>
+                  <svg aria-hidden="true" viewBox="0 0 11 11"><path d="M3 3.5h1M7 3.5h1M4 4.5h1M6 4.5h1M5 5.5h1M4 6.5h1M6 6.5h1M3 7.5h1M7 7.5h1"/></svg>
                 </button>
                 <p id="lock-note-4" aria-live="polite" aria-hidden="true"></p>
               </div>
@@ -358,11 +407,21 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
           <button type="button" id="lock-retry" hidden>Retry</button>
           <p id="funding-drawer-status" role="status">Loading 3D preview…</p>
           <div class="lock-foot">
-            <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>Drag to orbit</span>
+            <span>Click the buttons on the box</span>
             <button type="button" id="lock-handset" disabled>Put phone in</button>
             <a href="?version=pico-lockbox-pcb#model">Full model <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
           </div>
         </div>
+        <dialog id="shop-notice" lang="de" aria-labelledby="shop-notice-title" aria-describedby="shop-notice-text">
+          <form method="dialog" class="guide-heading"><h3 id="shop-notice-title">Hinweis zum Shop</h3><button>Schließen</button></form>
+          <p id="shop-notice-text">Vorbestellungen werden nur simuliert. Es kommt kein Vertrag zustande. Es werden keine Zahlungen ausgelöst.</p>
+          <section aria-labelledby="shop-audio-title">
+            <h3 id="shop-audio-title">Ton im Shop</h3>
+            <p>Das Brummen basiert auf <a href="https://freesound.org/people/Astounded/sounds/520807/">Engine-Room-door-018.wav</a> von Astounded
+              (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>).
+              Für die Endlosschleife wurden die Höhen gedämpft, tiefere Töne ergänzt und ein dezenter Raumklang hinzugefügt.</p>
+          </section>
+        </dialog>
         <dialog id="shop-terms" aria-labelledby="shop-terms-heading">
           <form method="dialog" class="guide-heading"><h3 id="shop-terms-heading">How preorders work</h3><button>Close</button></form>
         <div>
@@ -376,8 +435,13 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
         <dialog id="lock-guide" aria-labelledby="lock-guide-title">
           <form method="dialog" class="guide-heading"><h3 id="lock-guide-title">Using the lockbox</h3><button>Close</button></form>
           <p id="lock-hint">Loading timer…</p>
-          <p>Tap the phone to put it in the tray. Tap the paper arrow to close the drawer, then press the blue × button on the box to lock it. The no-entry sign means the drawer is locked.</p>
-          <p>The clock starts at your local time. Double-click B1 (≡) on the box to cycle through Period, Normal and Set time. The top sheet in the program stack explains the current program. Period unlocks daily at 06:00. Normal uses a countdown. In Set time, × saves your changes.</p>
+          <p>Tap the smartphone to put it in the tray. Tap the paper arrow to close the drawer, then press the blue × button on the box to lock it. The no-entry sign means the drawer is locked.</p>
+          <p>The hum plays for 3 minutes, then pauses for 3 minutes. It softens in the open tray and gets louder when you close the drawer. Use the speaker button to mute it.</p>
+          <p>The hum stays silent while the phone is locked and for 10 minutes after it unlocks. The usual cycle then resumes with 3 minutes of sound.</p>
+          <p>Right-click the status note or tap it on a touchscreen to see the waveform. The speaker button only controls what you hear. Turn the note over again to see the lock status.</p>
+          <p>The clock starts at your local time. Double-click B1 (≡) on the box to cycle through Period, Normal and Set time. The top sheet in the program stack explains the current program. Normal uses a countdown. In Set time, × saves your changes.</p>
+          <p>Tap the lower-left corner peeking out beneath the program stack to read the Pico Lab note. Tap the note again to tuck it away.</p>
+          <p>In Period mode, <b>In 21:00</b> reminds you to put your phone away. The display blinks for 30 seconds. Press B1, B2 or B3 to dismiss the reminder, or close the drawer and press × to start locking. <b>Out 06:00</b> is the daily unlock time.</p>
           <p>Pull an icon tab to the right to read its instructions. Slide the sheet left to put it back. You can also tap the tab to open or close it. Press the matching button on the box to use it. Hover over a clock control to see its action. You can also use keys 1–4. In countdown mode, the + and − buttons adjust the time.</p>
           <ol>
             <li><b>Unit</b> cycles through minutes, hours and days.</li>
@@ -397,7 +461,7 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
           <form method="dialog"><button id="lock-reset" disabled>Restart simulator</button></form>
         </dialog>
       </div>
-      <div class="studio-status"><span>Drag to move · Shift-drag to pan · Scroll to zoom</span><span id="shop-selection" aria-live="polite"></span></div>
+      <div class="studio-status"><span>Drag objects to move · Right-drag to orbit · Middle-drag to pan · Scroll to zoom · Hold right mouse + WASD to navigate</span><span id="shop-selection" aria-live="polite"></span></div>
       </div>
     </div>
   </div>
@@ -420,10 +484,6 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
         <a href="https://github.com/reisenmiao/pico-sg90-lock-box/discussions">GitHub Discussions</a>
       </section>
     </div>
-    <section class="legal-demo">
-      <h3>Hinweis zum Shop</h3>
-      <p>Vorbestellungen werden nur simuliert. Es kommt kein Vertrag zustande. Es werden keine Zahlungen ausgelöst.</p>
-    </section>
     <a href="#shop">Zum Shop</a>
   </div>
 </section>

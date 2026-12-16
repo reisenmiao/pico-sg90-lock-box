@@ -4,7 +4,7 @@
   const host = document.getElementById('funding-drawer-preview');
   if (!host) return;
   const get = name => document.getElementById('lock-' + name);
-  const notes = [...get('programs').children], lcd = get('lcd');
+  const lcd = get('lcd');
   const glass = document.createElement('canvas'), screen = lcd.getContext('2d', {alpha:false});
   const toggle = document.getElementById('funding-drawer-toggle');
   const phone = get('handset'), lamp = get('light');
@@ -26,6 +26,7 @@
     get fastForward() { return !!board?.skip; },
     get darkness() { return board?.darkness ?? 0; },
     get skyPhase() { return board?.skyPhase ?? .5; },
+    get twilight() { return board?.twilight ?? 0; },
     get paperShade() { return board?.paperShade ?? 0; },
     get paperInk() { return board?.paperInk ?? 0; },
     get locked() { return board?.sim.phase() === 2; },
@@ -37,12 +38,16 @@
   };
 
   const skip=get('skip'), sync=get('sync');
+  const weekday=document.getElementById('shop-weekday'), time=document.getElementById('shop-time');
+  const timeline=document.getElementById('shop-time-slider'), useSystem=document.getElementById('shop-time-sync');
   const advanceIcon=skip.querySelector('path').getAttribute('d');
   function setNight(night) {
     shop.classList.toggle('is-night',night);
     lamp.setAttribute('aria-pressed',String(night));
     lamp.title=night?'Switch to day mode':'Switch to night mode';
     lamp.querySelector('path').setAttribute('d',night?icons.Wake:icons.Sleep);
+    get('period').querySelector('svg').setAttribute('aria-label',night?'Night':'Day');
+    get('period').querySelector('path').setAttribute('d',night?icons.Sleep:icons.Wake);
   }
   function ease(t) {
     t=Math.min(1,Math.max(0,t));
@@ -50,13 +55,15 @@
   }
   // Two twelve-hour arcs start at 06:00 and 18:00. Midnight is halfway
   // through the night arc, including at the simulator's weekly rollover.
+  const twilightSeconds=90*60, previewTwilightShare=.6;
   function skyAt(seconds) {
     const elapsed=(seconds+64800)%86400;
     const night=elapsed>=43200;
     const t=(elapsed%43200)/43200;
     const next=43200-elapsed%43200;
-    // Six hours of twilight, with a flat tangent at noon and midnight.
-    const fade=ease(2*t-1);
+    // Reach daylight at 06:00 and night at 18:00. Keep the table bright
+    // through the afternoon and dark while the moon is high.
+    const fade=ease(1-next/twilightSeconds);
     return {night,t,next,darkness:night ? 1-fade : fade};
   }
   function fadeLight() {
@@ -65,13 +72,6 @@
   function paintLight() {
     let level=board.override ?? board.sky.darkness;
     let phase=board.sky.t+(board.override ?? Number(board.sky.night));
-    // Spread a day/night preview over the entire three seconds, including
-    // previews that start hours before the first change in natural light.
-    const run=board.skip;
-    if(run?.light!=null && board.override==null) {
-      const progress=ease((performance.now()-run.start)/run.duration);
-      level=run.light+(run.target-run.light)*progress;
-    }
     if(board.fade) {
       const progress=ease((performance.now()-board.fade.start)/1200);
       level=board.fade.from+(level-board.fade.from)*progress;
@@ -85,6 +85,9 @@
     phase=Math.round(phase*1000)/1000;
     const moved=board.skyPhase!==phase;
     board.skyPhase=phase;
+    // Low sunlight warms the desk and the phone's horizon together.
+    // Only a faint afterglow remains once the moon rises.
+    const twilight=(1-Math.abs(Math.sin(Math.PI*phase)))**2*(1-.82*level);
     // Change the ink over a short real-time interval. Basing ink contrast
     // on simulated time alone would leave the arrow unreadable at dusk.
     const paper=ease((level-.12)/.88), target=Number(paper>.6);
@@ -98,11 +101,12 @@
       board.paperInk=ink.from+(ink.target-ink.from)*t;
       if(t===1) board.inkFade=null;
     }
-    if(board.darkness===level) return moved || !!ink;
+    if(board.darkness===level && !moved) return !!ink;
     board.darkness=level;
+    board.twilight=twilight;
     board.paperShade=paper;
     shop.style.setProperty('--shade',level);
-    shop.style.setProperty('--twilight',4*level*(1-level));
+    shop.style.setProperty('--twilight',twilight);
     const tint=(100*paper).toFixed(2)+'%';
     shop.style.setProperty('--paper-shade',tint);
     header.style.setProperty('--paper-shade',tint);
@@ -120,9 +124,11 @@
   function restart() {
     release();
     const sim=create(), now=new Date();
-    // PL15 expects seconds since Monday and daily release slots in minutes.
+    // PL15 uses seconds since Monday and daily In/Out times in minutes.
     const seconds=weekTime(now);
-    if (!sim.apply(seconds,1,6*60)) throw Error('Could not set the local clock');
+    if (!sim.applySchedule({seconds, reminders:[21*60], times:[6*60]})) {
+      throw Error('Could not set the overnight schedule');
+    }
     sim.advance(now.getMilliseconds());
     board = {sim, skip:null, last:performance.now(), followClock:true, checkAt:0, open:false, closedAt:0, inside:false, phoneReady:0};
     previous = pixels = lastSecond = null;
@@ -132,11 +138,11 @@
   function paintLCD(sim) {
     const cells = new Uint8Array(sim.memory.buffer, sim.rows(), 32);
     const glyphs = new Uint8Array(sim.memory.buffer, sim.glyphs(), 64);
-    const cursor = sim.cursor(), awake = !!sim.screen();
-    const signature = awake ? String.fromCharCode(...cells, ...glyphs) + cursor : 'off';
+    const cursor = sim.cursor(), awake = !!sim.screen(), lit = !!sim.backlight();
+    const signature = lit ? String.fromCharCode(...cells, ...glyphs) + cursor : awake ? 'blink' : 'off';
     if (pixels === signature) return false;
     pixels = signature;
-    if (awake) {
+    if (lit) {
       window.drawPicoLCD(glass, cells, glyphs, cursor < 0 ? -1 : 16 + cursor, true);
       // Recolor the course's green dot matrix to match the blue LCD on the drawer.
       if ('filter' in screen) {
@@ -176,12 +182,15 @@
       setNight(night);
     }
     text(get('period').querySelector('span'),day);
-    get('period').querySelector('svg').setAttribute('aria-label',night?'Night':'Day');
-    get('period').querySelector('path').setAttribute('d',night?icons.Sleep:icons.Wake);
     get('hour').setAttribute('transform','rotate('+seconds%43200/120+')');
     get('minute').setAttribute('transform','rotate('+seconds%3600/10+')');
     get('second').setAttribute('transform','rotate('+seconds%60*6+')');
     text(get('readout'),timeString(seconds%86400));
+    const hhmm=timeString(seconds%86400).slice(0,5);
+    if(document.activeElement!==time) time.value=hhmm;
+    weekday.selectedIndex=Math.floor(seconds/86400);
+    timeline.value=Math.floor(seconds/60)%1440;
+    timeline.setAttribute('aria-valuetext',hhmm);
   }
 
   function hint(sim) {
@@ -192,11 +201,12 @@
       if (sim.program() === 2) return 'The drawer unlocks at the next daily release.';
       return 'Add time in ' + ['minutes','hours','days'][sim.field()] + ' or skip to release in three seconds.';
     }
+    if (sim.reminding()) return 'Time to put your phone away. Press B1, B2 or B3 to dismiss the reminder.';
     if (board.open) return board.inside ? 'Close the drawer to start the lock.' : 'Tap the phone to put it in the tray.';
     if (closing()) return 'Closing the drawer…';
     if (sim.program() === 1) return 'Set the ' + ['weekday','hour','minute'][sim.field()] + '. Press Save when ready.';
     if (sim.program() === 2) return sim.clock() < 0 ? 'Press Start to set the clock first.' :
-      'Daily unlock at ' + Array.from({length:sim.slotCount()}, (_,i) => {
+      'Phone reminder at 21:00. Daily unlock at ' + Array.from({length:sim.slotCount()}, (_,i) => {
         const m = sim.slot(i);
         return [Math.floor(m/60), m%60].map(n => String(n).padStart(2,'0')).join(':');
       }).join(', ') + '.';
@@ -209,6 +219,7 @@
     if(!sim.screen()) return click+' to wake the display.';
     if(phase===1) return click+' to cancel locking.';
     if(phase===3) return 'Storage error.';
+    if(sim.reminding() && id!==4) return click+' to dismiss the reminder.';
     const unit=['minute','hour','day'][sim.field()];
     if(phase===2) {
       if(id===3) return click+' to turn off the display.';
@@ -275,33 +286,36 @@
     const {sim} = board;
     if (!sim.screen() || sim.phase() === 1) return true; // Any button wakes or cancels.
     if (id === 4 && sim.program() !== 1) return !board.open && !closing() && !movingPhone();
+    if (sim.reminding()) return true;
     if (sim.program() === 2) return id !== 2 && id !== (sim.phase() === 2 ? 1 : 3);
     return true;
   }
 
+  const programNotes = [...get('programs').children];
   get('programs').addEventListener('animationend',e=>{
     if(e.animationName==='turn-sheet') e.target.classList.remove('tucking');
   });
   function guide(program) {
-    // Paper order follows the simulator's starting program, then B1's cycle.
-    const index=(program+1)%notes.length, active=notes[index];
-    if(active.hasAttribute('aria-current')) return;
-    notes.forEach((note,i)=>{
-      note.classList.toggle('tucking',note.hasAttribute('aria-current') &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches);
-      note.dataset.depth=(i-index+notes.length)%notes.length;
-      if(note===active) note.setAttribute('aria-current','true');
+    // The stack starts with Period, then follows B1's program order.
+    const count=programNotes.length, index=(program+1)%count;
+    if(programNotes[index].hasAttribute('aria-current')) return;
+    const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    programNotes.forEach((note,i)=>{
+      note.classList.toggle('tucking',animate && note.hasAttribute('aria-current'));
+      note.dataset.depth=(i-index+count)%count;
+      note.inert=i!==index;
+      if(i===index) note.setAttribute('aria-current','true');
       else note.removeAttribute('aria-current');
     });
   }
 
-  function draw(restart=false) {
+  function draw(restart=false,frameTime) {
     const {sim, open} = board;
     const phase = sim.phase(), program = sim.program(), awake = !!sim.screen(), locked = phase === 2;
     const changed = paintLCD(sim);
     paintTime(sim,changed);
     const lightChanged=paintLight();
-    const state = [phase, program, awake, !!board.skip, sim.field(), sim.test(), sim.clock() < 0,
+    const state = [phase, program, awake, sim.reminding(), !!board.skip, sim.field(), sim.test(), sim.clock() < 0,
       open, closing(), board.inside, movingPhone(), window.shopLock.minute, pressed?.id].join('|');
     if (!changed && !lightChanged && state === previous) return;
     if (state !== previous) {
@@ -309,8 +323,11 @@
       guide(program);
       updateNotes();
 
-      text(get('state'), open ? 'Open' : closing() ? 'Closing…' :
-        ['Closed','Locking…','Locked','Storage error'][phase]);
+      const status = open ? 'Open' : closing() ? 'Closing…' :
+        ['Closed','Locking…','Locked','Storage error'][phase];
+      text(get('state'),status);
+      text(get('note-label'),status);
+      get('note-label').setAttribute('font-size',status.length>9?54:status.length>6?80:96);
       get('state').dataset.phase = phase;
       text(toggle, open ? 'Close drawer' : 'Open drawer');
       toggle.disabled = !!phase || !!pressed || closing() || movingPhone();
@@ -327,7 +344,7 @@
       showHint();
       text(get('hint'), hint(sim));
     }
-    host.dispatchEvent(new CustomEvent('shop-lock-change',{detail:{lcd:changed,restart}}));
+    host.dispatchEvent(new CustomEvent('shop-lock-change',{detail:{lcd:changed,restart,frameTime}}));
   }
 
   function tick(resumed=false) {
@@ -337,7 +354,11 @@
       // Interpolate the actual remaining interval against wall time. Rendering
       // delays must neither compound nor run the sketch past the deadline.
       const progress=Math.min(1,(now-run.start)/run.duration);
-      const target=run.origin+Math.floor(run.span*progress);
+      // In long previews, pass the extra hours smoothly in the first
+      // 40% of the run. The last 60% then covers twilight at a steady
+      // rate, so the clock and the light stay together through the fade.
+      const fraction=progress+run.extra*(ease(progress/(1-previewTwilightShare))-progress);
+      const target=run.origin+Math.floor(run.span*fraction);
       sim.advance(target-sim.now());
       board.last=Math.min(now,run.end);
       if(progress<1) return;
@@ -368,7 +389,6 @@
   function press(id, owner) {
     if (shop.dataset.mode==='edit' || !board || pressed || !buttonAvailable(id) || get('guide').open) return;
     tick();
-    if(board.skip?.light!=null) fadeLight();
     board.skip=null;
     pressed = {id,owner};
     edge(id,1);
@@ -417,8 +437,8 @@
   };
   lamp.onclick = () => {
     if(!board) return;
-    board.override=shop.classList.contains('is-night') ? 0 : 1;
-    setNight(!!board.override);
+    board.override=board.override==null ? Number(!board.night) : null;
+    setNight(Boolean(board.override ?? board.night));
     fadeLight();
   };
   skip.onclick=()=>{
@@ -427,7 +447,6 @@
     tick();
     const {sim}=board;
     if(running) {
-      if(running.light!=null) fadeLight();
       board.skip=null;
     }
     else if(sim.phase()===2 || (sim.phase()===0 && sim.program()!==1)) {
@@ -440,25 +459,39 @@
           fadeLight();
         }
         board.followClock=false;
-        board.skip={origin:sim.now(),span,start,duration,end:start+duration,
-          light:sim.phase()===0 ? board.darkness : null,target:board.sky.night ? 0 : 1};
+        const extra=sim.phase()===0 ? Math.max(0,1-twilightSeconds*1000/(previewTwilightShare*span)) : 0;
+        board.skip={origin:sim.now(),span,start,duration,end:start+duration,extra};
       }
     }
     draw();
   };
-  sync.onclick=()=>{
+  function setClock(milliseconds,followClock) {
     if(!board || pressed) return;
     tick();
-    const now=new Date();
-    board.sim.syncClock(weekTime(now)*1000+now.getMilliseconds());
-    board.followClock=true;
+    board.sim.syncClock(milliseconds);
+    board.followClock=followClock;
     board.last=performance.now();
     board.skip=null;
     board.night=undefined;
-    fadeLight();
+    board.override=null;
+    // Scrubbing needs immediate feedback. Only animate an explicit resync.
+    if(followClock) fadeLight();
+    else board.fade=null;
     lastSecond=null;
     draw();
+  }
+  sync.onclick=useSystem.onclick=()=>{
+    const now=new Date();
+    setClock(weekTime(now)*1000+now.getMilliseconds(),true);
   };
+  function editTime(minutes) {
+    if(shop.dataset.mode==='edit' && weekday.selectedIndex>=0 && Number.isFinite(minutes)) {
+      setClock((weekday.selectedIndex*1440+minutes)*60000,false);
+    }
+  }
+  weekday.onchange=timeline.oninput=()=>editTime(timeline.valueAsNumber);
+  time.onchange=()=>editTime(time.valueAsNumber/60000);
+  time.onblur=()=>{if(board) time.value=timeString(board.sim.clock()%86400).slice(0,5);};
   get('help').onclick = () => get('guide').showModal();
   get('reset').onclick = restart;
 
@@ -468,7 +501,7 @@
     get('retry').hidden = true;
     try {
       const [{createSimulator}, response] = await Promise.all([
-        import('./simulator/engine.js?v=65f8ff1c0de1'), fetch('simulator/lock.wasm?v=c62f031daf08'), import('./simulator/sim-lcd.js?v=169eaa1b6df8')
+        import('./simulator/engine.js?v=60e2d8bfbc1d'), fetch('simulator/lock.wasm?v=52aca9f75c21'), import('./simulator/sim-lcd.js?v=23edaffce034')
       ]);
       if (!response.ok || !window.drawPicoLCD) throw new Error('Missing simulator assets');
       const module = await WebAssembly.compile(await response.arrayBuffer());
@@ -495,7 +528,7 @@
     }
     board.lastPaint=performance.now();
     tick();
-    draw();
+    draw(false,time);
     if(board.skip || board.fade || board.inkFade) frame=requestAnimationFrame(poll);
     else timer=setTimeout(poll,50);
   }
@@ -506,10 +539,7 @@
     if (document.hidden || shop.hidden) {
       clearHint();
       release(undefined,true);
-      if(board?.skip) {
-        if(board.skip.light!=null) fadeLight();
-        board.skip=null;
-      }
+      if(board?.skip) board.skip=null;
       return;
     }
     if (!board) return load();

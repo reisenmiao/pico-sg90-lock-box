@@ -6,7 +6,6 @@
   const simulator = window.shopLock;
   const toggle = document.getElementById('funding-drawer-toggle');
   const handset = document.getElementById('lock-handset');
-  const tag = document.getElementById('lock-state');
   const reset = document.getElementById('funding-drawer-reset');
   const status = document.getElementById('funding-drawer-status');
   const source = new URL('assets/funding-drawer.bin.gz', document.currentScript.src);
@@ -44,41 +43,7 @@
     return cap.id;
   }
 
-  // Continue the 3 mm lead from the end of the packed model. Sweep a round
-  // cross-section along a bend with a horizontal entry and a vertical exit.
-  function powerLead(x,y,ground) {
-    const faces=[], segments=24, jacket=[69,72,75];
-    const reach=clamp(Math.hypot(x+19.55,y-133)*.55,15,62);
-    let last;
-    function ring(cx,cy,cz,r,color,dx=0,dy=0,dz=-1) {
-      const length=Math.hypot(dx,dy,dz), side=Math.hypot(dy,dz);
-      const uy=-dz/side,uz=dy/side;
-      const next=Array.from({length:segments},(_,i)=>{
-        const angle=i*2*Math.PI/segments, a=r*Math.cos(angle), b=r*Math.sin(angle)/length;
-        return [cx+side*b,cy+uy*a-dx*uz*b,cz+uz*a+dx*uy*b];
-      });
-      if(last) for(let i=0;i<segments;i++) {
-        const j=(i+1)%segments;
-        faces.push([last[i],last[j],next[j],color],[last[i],next[j],next[i],color]);
-      }
-      last=next;
-    }
-    for(let i=0;i<=24;i++) {
-      const t=i/24,u=1-t, blend=t*t*(3-2*t);
-      ring(-19.55+(x+19.55)*blend,133+(y-133)*blend+3*reach*u*u*t,
-        13.79+(ground+4-13.79)*blend+36*u*t*t,1.5,jacket,
-        2*(x+19.55)*u*t,reach*u*u+2*(y-133-reach)*u*t,2*(ground+16-13.79)*u*t-12*t*t);
-    }
-    // A strain relief, dark inset and bevel at the tabletop.
-    ring(x,y,ground+4,1.5,jacket);
-    ring(x,y,ground+4,2.1,[47,50,53]);
-    ring(x,y,ground+.45,2.7,[59,62,66]);
-    ring(x,y,ground+.45,4.6,[24,26,30]);
-    ring(x,y,ground+1,5.1,[94,99,104]);
-    ring(x,y,ground+1,6.1,[148,152,154]);
-    ring(x,y,ground,6.8,[71,75,79]);
-    return faces;
-  }
+  const powerLead=window.drawerPowerLead;
 
   async function loadMesh() {
     const response = await fetch(source.href);
@@ -95,11 +60,9 @@
       throw Error('Invalid drawer mesh');
     }
     const shift = [8,12,16].map(i => data.getFloat32(i,true));
-    // Keep the Poster’s ink oval on a rectangular slip of paper.
-    const paper = window.createPosterTextBoard('','state','sketch',1.2);
-    const props = {paper,...window.createShopObjects()};
+    const props = window.createShopObjects();
     // Sizes refer to actual pieces of paper on the common ground plane.
-    for(const [name,size] of Object.entries({paper:104,open:70,close:70,stop:42})) {
+    for(const [name,size] of Object.entries({open:70,close:70,stop:42})) {
       const obj=props[name], factor=size/obj.width;
       obj.width*=factor;obj.height*=factor;
       for(const {positions} of obj.meshes) {
@@ -107,7 +70,7 @@
       }
     }
     const lead=powerLead(-7,167,-17);
-    const capacity = count + 6 + lead.length + Object.values(props).flatMap(obj=>obj.meshes).reduce((sum,m)=>sum+m.positions.length/9,0);
+    const capacity = count + 2 + lead.length + Object.values(props).flatMap(obj=>obj.meshes).reduce((sum,m)=>sum+m.positions.length/9,0);
     const points = new Float32Array(capacity*9), colors = new Uint8Array(capacity*3);
     const bounds = Array.from({length:2}, () => [Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]);
     const groups = [];
@@ -162,10 +125,6 @@
       face+=2;
     }
     panel('lcd',lcd.x,lcd.y,lcd.z,lcd.width,lcd.height);
-    // Keep the blue 38° reference and show the white simulator needle at
-    // 0° or 90° around the servo pivot (30.2, -85.4).
-    panel('unlocked',30.62,-78.2,18.86,6.35,.84);
-    panel('locked',37.4,-84.98,18.86,.84,6.35);
     // Convert centered prop geometry to the LCD convention. The paper and
     // phone use their own transforms, independent of the CAD part groups.
     for(const obj of Object.values(props)) {
@@ -188,7 +147,6 @@
     if(model && !view.visible) return;
     for(const {part,start,end} of groups) {
       if(part==='lead' && !view.socketVisible) continue;
-      if((part==='locked' && !simulator.locked) || (part==='unlocked' && simulator.locked)) continue;
       const pressed=part===(simulator.pressed || drag?.key || flash);
       const offset=part==='tray' ? scene.shift.map(v=>v*travel) : [0,0,pressed ? -.4 : 0];
       if(model) for(let i=0;i<3;i++) offset[i]+=view.offset[i];
@@ -208,7 +166,8 @@
   studio.onChange(schedule);
   function camera(width,height) {
     const extension=-scene.shift[1]*travel;
-    const world=studio.project(width,height,extension);
+    const bounds=scene.props.phone.bounds;
+    const world=studio.project(width,height,extension,-scene.shift[1],bounds[5]-bounds[2]);
     const {poses,scale,cx,cy,inv,revision}=world;
     yaw=world.yaw-Math.PI/2;pitch=world.pitch;
     const box=poses.get('box'), device=poses.get('phone');
@@ -221,7 +180,6 @@
     const socket=poses.get('socket');
     model.socketVisible=socket.visible;
     model.changedLead=scene.groundLead(box,socket);
-    model.paper=place(poses.get('state'));
     model.action=place(poses.get('arrow'));
     model.cue=simulator.locked?'stop':open?'close':'open';
     // The phone's resting place is editable. Its destination is always the
@@ -233,7 +191,7 @@
     model.phone=place({
       x:mix(device.x,box.x+(extension-8)*Math.cos(a)),
       y:mix(device.y,box.y+(extension-8)*Math.sin(a)),
-      z:mix(device.z+.12,box.z+4.7)+(54+Math.abs(box.z-device.z))*lift,
+      z:mix(device.z-bounds[2],box.z+4.7)+(54+Math.abs(box.z-device.z))*lift,
       rotation:mix(device.rotation,box.rotation-90),visible:device.visible
     });
     return model;
@@ -267,6 +225,7 @@
       uniform vec2 center, scale;
       uniform vec4 screen;
       uniform float highlight, light, inverseDistance;
+      uniform mediump float twilight;
       varying lowp vec3 ink;
       varying mediump vec2 uv;
       void main(){
@@ -274,14 +233,14 @@
         float depth=dot(p,eye);
         gl_Position=vec4((vec2(dot(p,right),dot(p,up))-center)*scale,-depth/8000.,1.-depth*inverseDistance);
         // Soft desk light above the upper left of the tabletop. Keep the
-        // LCD and phone screen emissive, independent of the lamp switch.
+        // LCD emissive. The phone artwork already follows the tabletop light.
         vec3 n=vec3(dot(normal,right),dot(normal,up),dot(normal,eye));
         vec3 ray=normalize(vec3(-.72,.92,1.35)-vec3(gl_Position.xy,0.));
         float diffuse=abs(dot(n,ray));
         float gloss=pow(abs(dot(n,normalize(ray+vec3(0.,0.,1.)))),28.);
         vec3 daylight=color*(.66+.48*diffuse)+vec3(1.,.96,.89)*(.085*gloss+.042*diffuse);
         vec3 moonlight=color*vec3(.62,.71,.90)+vec3(.06,.09,.16)*(.35*diffuse+.52*gloss);
-        vec3 sunset=vec3(.11,.043,.012)*diffuse*4.*light*(1.-light);
+        vec3 sunset=vec3(.11,.043,.012)*diffuse*twilight;
         ink=mix(mix(moonlight,daylight,light)+sunset,vec3(1.),highlight);
         uv=(screen.xy-position.yx)/screen.zw;
       }`);
@@ -292,12 +251,12 @@
       uniform sampler2D pixels;
       uniform bool display;
       uniform float nightPaper, paperInk;
+      uniform mediump float paperWarmth;
       void main(){
         vec4 texel=display ? texture2D(pixels,uv) : vec4(ink,1.);
-        if(display && nightPaper>0.) {
+        if(display && (nightPaper>0. || paperWarmth>0.)) {
           float tone=texel.r;
-          float warmth=4.*nightPaper*(1.-nightPaper);
-          texel.gb*=vec2(1.-.12*warmth,1.-.27*warmth);
+          texel.gb*=vec2(1.-.12*paperWarmth,1.-.27*paperWarmth);
           texel.rgb=mix(texel.rgb,vec3(.19,.25,.36)*tone,nightPaper);
           texel.rgb+=vec3(.92,.93,.99)*(1.-tone)*paperInk;
         }
@@ -334,7 +293,8 @@
     }
     updateNormals(0,normals.length);
     const normalBuffer=attribute('normal',normals,gl.BYTE,true);
-    const params=Object.fromEntries(['right','up','eye','offset','center','scale','screen','highlight','display','light','nightPaper','paperInk','inverseDistance'].map(k=>[k,gl.getUniformLocation(program,k)]));
+    const params=Object.fromEntries(['right','up','eye','offset','center','scale','screen','highlight','display','light',
+      'twilight','nightPaper','paperWarmth','paperInk','inverseDistance'].map(k=>[k,gl.getUniformLocation(program,k)]));
     function makeTexture() {
       const id=gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D,id);
@@ -357,7 +317,7 @@
     const maps=new Map();
     lcdDirty=true;
     gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
-    return (w,h,cam,paperChanged,phoneChanged) => {
+    return (w,h,cam,phoneChanged) => {
       function project(pose) {
         for(const key of ['right','up','eye']) gl.uniform3fv(params[key],pose[key]);
         gl.uniform2f(params.center,pose.cx,pose.cy);
@@ -375,6 +335,7 @@
       gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(params.inverseDistance,cam.inv);
       gl.uniform1f(params.light,1-simulator.darkness);
+      gl.uniform1f(params.twilight,simulator.twilight);
       function prop(name,pose,changed=false) {
         if(!pose.visible) {if(changed && maps.has(name)) {gl.deleteTexture(maps.get(name));maps.delete(name);} return;}
         const obj=scene.props[name];
@@ -390,11 +351,13 @@
           render(start,end,pose.offset || offset,pressed,display),obj.groups);
       }
       gl.uniform1f(params.paperInk,simulator.paperInk);
-      gl.uniform1f(params.nightPaper,simulator.paperShade);
-      prop('paper',cam.paper,paperChanged);
-      if(cam.cue==='stop') gl.uniform1f(params.nightPaper,0);
+      function shadePaper(enabled) {
+        gl.uniform1f(params.nightPaper,enabled ? simulator.paperShade : 0);
+        gl.uniform1f(params.paperWarmth,enabled ? simulator.twilight : 0);
+      }
+      shadePaper(cam.cue!=='stop');
       prop(cam.cue,cam.action);
-      gl.uniform1f(params.nightPaper,0);
+      shadePaper(false);
       prop('phone',cam.phone,phoneChanged);
       gl.bindTexture(gl.TEXTURE_2D,lcdMap);
       if(updateTexture(512,128)) upload(texture);
@@ -418,7 +381,7 @@
       return maps.get(obj);
     }
     let pixels, image, zbuffer, baseColors, baseDepth, pose;
-    return (w,h,cam,paperChanged,phoneChanged) => {
+    return (w,h,cam,phoneChanged) => {
       if(image?.width!==w || image.height!==h) {
         image=ctx.createImageData(w,h);
         zbuffer=new Float32Array(w*h);
@@ -428,9 +391,7 @@
       }
       const rgba=image.data;
       const scale=cam.scale;
-      const {darkness,paperShade}=simulator;
-      const sunset=4*darkness*(1-darkness);
-      const warmth=4*paperShade*(1-paperShade);
+      const {darkness,paperShade,twilight}=simulator;
       const paleInk=simulator.paperInk;
       function prop(name,projection,changed=false) {
         if(!projection.visible) {maps.delete(scene.props[name]);return;}
@@ -441,13 +402,12 @@
       const tw=Math.max(1,Math.round(scale*lcd.width)), th=Math.max(1,Math.round(scale*lcd.height));
       if(updateTexture(tw,th)) pixels=copy.getImageData(0,0,tw,th).data;
       // Reuse the enclosure and its depth buffer during timer ticks and holds.
-      if(!paperChanged && !phoneChanged && pose && pose.yaw===yaw && pose.pitch===pitch &&
+      if(!phoneChanged && pose && pose.yaw===yaw && pose.pitch===pitch &&
           pose.travel===travel && pose.insertion===insertion && pose.darkness===darkness && pose.paleInk===paleInk && pose.revision===cam.revision &&
           pose.cue===cam.cue && pose.width===canvas.clientWidth) {
         rgba.set(baseColors);zbuffer.set(baseDepth);
       } else {
         rgba.fill(0);zbuffer.fill(-Infinity);
-        prop('paper',cam.paper,paperChanged);
         prop(cam.cue,cam.action);
         prop('phone',cam.phone,phoneChanged);
         eachPart(rasterize,body,true);
@@ -490,12 +450,12 @@
               const col=clamp(Math.floor(s*map.width),0,map.width-1);
               const row=clamp(Math.floor(t*map.height),0,map.height-1);
               const j=4*(col+map.width*row);
-              if(paperShade && obj!==scene.props.phone && obj!==scene.props.stop) {
+              if((paperShade || twilight) && obj!==scene.props.phone && obj!==scene.props.stop) {
                 const tone=map.data[j]/255;
                 const inkLevel=paleInk*(1-tone);
                 rgba[k]=map.data[j]*(1-paperShade)+49*tone*paperShade+235*inkLevel;
-                rgba[k+1]=map.data[j+1]*(1-.12*warmth)*(1-paperShade)+64*tone*paperShade+237*inkLevel;
-                rgba[k+2]=map.data[j+2]*(1-.27*warmth)*(1-paperShade)+92*tone*paperShade+252*inkLevel;
+                rgba[k+1]=map.data[j+1]*(1-.12*twilight)*(1-paperShade)+64*tone*paperShade+237*inkLevel;
+                rgba[k+2]=map.data[j+2]*(1-.27*twilight)*(1-paperShade)+92*tone*paperShade+252*inkLevel;
               } else {
                 rgba[k]=map.data[j];rgba[k+1]=map.data[j+1];rgba[k+2]=map.data[j+2];
               }
@@ -508,8 +468,8 @@
               for(let i=0;i<3;i++) rgba[k+i]=ink[c+i]*.72+255*.28;
             } else {
               const daylight=(1.36-.27*x/w-.23*y/h)*(1-darkness);
-              rgba[k]=ink[c]*(daylight+.66*darkness)+15*sunset;
-              rgba[k+1]=ink[c+1]*(daylight+.66*darkness)+6*sunset;
+              rgba[k]=ink[c]*(daylight+.66*darkness)+15*twilight;
+              rgba[k+1]=ink[c+1]*(daylight+.66*darkness)+6*twilight;
               rgba[k+2]=ink[c+2]*(daylight+.90*darkness);
             }
             rgba[k+3]=255;
@@ -519,55 +479,50 @@
     };
   }
 
-  let hardware=false, visible=false, paperText, phoneShade, phonePhase;
+  let hardware=false, visible=false, phoneShade, phonePhase;
   function slide(time) {
     const t=clamp((time-transition.start)/simulator.drawerMs,0,1);
     travel=transition.from+(Number(open)-transition.from)*t*t*(3-2*t);
     if(t===1) transition=null;
   }
   function schedule() {
-    if (frame || !draw || !visible) return;
-    frame=requestAnimationFrame(time => {
-      frame=0;
-      if(!draw || !visible || !canvas.clientWidth || !canvas.clientHeight) return;
-      if(transition) slide(time);
-      if(transfer) {
-        const t=clamp((time-transfer.start)/simulator.phoneMs,0,1);
-        insertion=transfer.from+(Number(inside)-transfer.from)*t;
-        if(t===1) transfer=null;
-      }
-      const dpi=!hardware ? Math.min(1.5,900/canvas.clientWidth)
-        : simulator.fastForward ? Math.min(devicePixelRatio,1600/canvas.clientWidth)
-        : Math.min(2,Math.max(1.6,devicePixelRatio),3200/canvas.clientWidth);
-      const w=Math.max(1,Math.round(canvas.clientWidth*dpi)),h=Math.max(1,Math.round(canvas.clientHeight*dpi));
-      if(canvas.width!==w) canvas.width=w;
-      if(canvas.height!==h) canvas.height=h;
-      table.classList.toggle('has-handset',insertion===1);
-      table.classList.toggle('is-moving',!!transfer);
-      view=camera(w,h);
-      const paperChanged=paperText!==tag.textContent;
-      if(paperChanged) {
-        paperText=tag.textContent;
-        scene.props.paper.setText(paperText);
-      }
-      const phoneChanged=phoneMinute!==simulator.minute || phoneShade!==simulator.darkness ||
-        phonePhase!==simulator.skyPhase;
-      if(phoneChanged) {
-        phoneMinute=simulator.minute;
-        phoneShade=simulator.darkness;
-        phonePhase=simulator.skyPhase;
-        scene.props.phone.paint(phoneMinute,phoneShade,phonePhase);
-      }
-      draw(w,h,view,paperChanged,phoneChanged);
-      if(paperChanged) host.classList.add('has-paper');
-      if(transition || transfer) schedule();
-      else canvas.removeAttribute('aria-busy');
-    });
+    if (!frame && draw && visible) frame=requestAnimationFrame(paintFrame);
+  }
+  function paintFrame(time) {
+    frame=0;
+    if(!draw || !visible || !canvas.clientWidth || !canvas.clientHeight) return;
+    if(transition) slide(time);
+    if(transfer) {
+      const t=clamp((time-transfer.start)/simulator.phoneMs,0,1);
+      insertion=transfer.from+(Number(inside)-transfer.from)*t;
+      if(t===1) transfer=null;
+    }
+    const dpi=!hardware ? (simulator.fastForward ? Math.min(1,700/canvas.clientWidth) : Math.min(1.5,900/canvas.clientWidth))
+      : simulator.fastForward ? Math.min(devicePixelRatio,1600/canvas.clientWidth)
+      : Math.min(2,Math.max(1.6,devicePixelRatio),3200/canvas.clientWidth);
+    const w=Math.max(1,Math.round(canvas.clientWidth*dpi)),h=Math.max(1,Math.round(canvas.clientHeight*dpi));
+    if(canvas.width!==w) canvas.width=w;
+    if(canvas.height!==h) canvas.height=h;
+    table.classList.toggle('has-handset',insertion===1);
+    table.classList.toggle('is-moving',!!transfer);
+    view=camera(w,h);
+    const phoneChanged=phoneMinute!==simulator.minute || phoneShade!==simulator.darkness ||
+      phonePhase!==simulator.skyPhase;
+    if(phoneChanged) {
+      phoneMinute=simulator.minute;
+      phoneShade=simulator.darkness;
+      phonePhase=simulator.skyPhase;
+      scene.props.phone.paint(phoneMinute,phoneShade,phonePhase,simulator.twilight);
+    }
+    draw(w,h,view,phoneChanged);
+    if(!host.classList.contains('has-paper')) host.classList.add('has-paper');
+    if(transition || transfer) schedule();
+    else canvas.removeAttribute('aria-busy');
   }
   function mountRenderer() {
     const gl=canvas.getContext('webgl',{alpha:true,antialias:true});
     hardware=Boolean(gl);
-    paperText=phoneMinute=undefined;
+    phoneMinute=undefined;
     draw=gl ? webglRenderer(gl) : softwareRenderer(canvas.getContext('2d'));
     reset.disabled=false;
     status.textContent='';
@@ -583,7 +538,6 @@
       pending=null;status.textContent='Preview unavailable. Use the Full model link.';
     });
   }
-  function rotate(dx,dy) {studio.orbit(dx,dy);}
   function hit(e) {
     if(!draw || !view) return null;
     const rect=canvas.getBoundingClientRect();
@@ -658,14 +612,14 @@
     }
     const target=hit(e), key=typeof target==='number' ? target : 0;
     simulator.hover(key,e);
-    if(e.target.closest('#lock-table') && target===null) return;
+    if(target===null) return;
     // Keep focus on the canvas after a model press so keys 1–4 keep working.
-    if(target!==null) e.preventDefault();
+    e.preventDefault();
     e.stopPropagation();
     canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
     if(flash) {clearTimeout(flashTimer);flash=0;schedule();}
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,key,target,slop:e.pointerType==='touch' ? 10 : 6};
-    canvas.style.cursor=target!==null ? 'pointer' : '';
+    canvas.style.cursor='pointer';
     if(key) {
       // Show contact immediately, but allow a drag to start on a button
       // without changing the timer. Short taps still send both key edges.
@@ -681,14 +635,13 @@
       simulator.hover(typeof target==='number'?target:0,e);
       return;
     }
-    if(e.pointerId!==drag.id) return;
+    if(e.pointerId!==drag.id || drag.moving) return;
     const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
-    if(!drag.moving && Math.hypot(dx,dy)<drag.slop) return;
-    if(!drag.moving) simulator.clearHint();
+    if(Math.hypot(dx,dy)<drag.slop) return;
+    simulator.clearHint();
     drag.moving=true;
     if(drag.key) releaseKey(true);
-    canvas.style.cursor='grabbing';
-    rotate(-dx*.012,dy*.012);drag.x=e.clientX;drag.y=e.clientY;
+    canvas.style.cursor='';
   });
   canvas.addEventListener('pointerup',e=>{
     if(e.pointerId!==drag?.id) return;
@@ -705,8 +658,9 @@
   canvas.addEventListener('contextmenu',e=>{if(drag?.key) e.preventDefault();});
   window.addEventListener('blur',()=>endGesture(true));
   canvas.addEventListener('keydown',e=>{
+    if(document.getElementById('shop').dataset.mode!=='edit') return;
     const step={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.16],ArrowDown:[0,-.16]}[e.key];
-    if(draw && step) {e.preventDefault();simulator.clearHint();endGesture(true);rotate(...step);}
+    if(draw && step) {e.preventDefault();studio.orbit(...step);}
   });
   host.addEventListener('shop-lock-change',e=>{
     if(e.detail.lcd) lcdDirty=true;
@@ -729,7 +683,13 @@
       }
       else {transition=null;travel=Number(open);}
     }
-    schedule();
+    // The simulator updates the clock paper inside its animation frame.
+    // During fast-forward, even one extra frame can separate it from the
+    // phone by an hour of simulated time.
+    if(draw && visible && (e.detail.frameTime!=null || simulator.fastForward)) {
+      if(frame) cancelAnimationFrame(frame);
+      paintFrame(e.detail.frameTime ?? performance.now());
+    } else schedule();
   });
   reset.addEventListener('click',()=>{endGesture(true);studio.reset();});
   canvas.addEventListener('webglcontextlost',e=>{

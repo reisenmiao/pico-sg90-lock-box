@@ -7,17 +7,20 @@ window.shopScene=(()=>{
   const get=id=>document.getElementById(id);
   const rad=Math.PI/180, unit=4, clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
   const order=root.querySelector('.shop-order'), goals=root.querySelector('.shop-production');
+  const programSlip=get('program-slip'), programTab=get('program-tab'), programText=get('program-custom');
   const narrow=matchMedia('(max-width: 950px)');
-  const mobileTop={box:[0,0],socket:[-142,-55],phone:[-191,28],state:[-191,151],clock:[12,188],buttons:[-26,-140]};
+  // Keep the full tray travel on one row, with the loose phone above it.
+  const mobileTop={box:[-114,0],socket:[-245,-42],phone:[137,203],state:[-93,106],clock:[-82,210],buttons:[-26,-140]};
   const items=[
     ['box','Smartphone lock box',-112,30,0,198,97],
     ['phone','Smartphone',59,186,6,74,152],
     ['socket','USB socket',-306,93,0,15,15],
-    ['state','Status note',48,-92,-9,104,46],
+    ['state','Status note',48,-92,-9,104,46,get('lock-note')],
     ['arrow','Drawer sign',149,0,-2,70,43,get('funding-drawer-toggle')],
-    ['clock','Clock and time controls',-273,203,0,146,55,root.querySelector('.lock-time')],
+    ['clock','Clock and time controls',-273,221,0,146,55,root.querySelector('.lock-time')],
     // Keep the Period placement key so saved layouts anchor the entire stack here.
     ['period','Program notes',-83,177,2,162,100,get('lock-programs')],
+    ['custom-program','Your program',-255,146,-1,145,72,programSlip],
     ['buttons','Button notes',-213,-90,-1,268,90,get('lock-button-notes')],
     ['order','Preorder',334,116,2,271,184,order],
     ['goals','Preorder goals',352,-100,-1,271,119,goals]
@@ -33,6 +36,12 @@ window.shopScene=(()=>{
   let camera=defaults(), objects=new Map(), selected, callbacks, drag, view, request, editing=false;
   let revision=0, last;
   const refresh=()=>{revision++;request?.();};
+  programTab.onclick=()=>{
+    const open=programTab.getAttribute('aria-expanded')!=='true';
+    programTab.setAttribute('aria-expanded',String(open));
+    programTab.setAttribute('aria-label',open?'Tuck away the Pico Lab note':'Draw out the Pico Lab note');
+    refresh();
+  };
   function groups(make) {
     const all=items.map(([id,name,x,y,r,width,height,el])=>{
       const obj=make(id,name,x,y,r);
@@ -50,7 +59,7 @@ window.shopScene=(()=>{
     if(id==='order'||id==='goals') {
       if(narrow.matches) {
         size=1.48;
-        x+=-28-base.x;y+=(id==='order'?-534:-849)-base.y;
+        x+=-28-base.x;y+=(id==='order'?-634:-949)-base.y;
         h=id==='order'?235:157;
       }
     }
@@ -61,13 +70,19 @@ window.shopScene=(()=>{
     }
     if(narrow.matches && id==='period') {
       size=1.55;w=254;h=66;
-      x+=-28-base.x;y+=-287-base.y;
+      x+=-28-base.x;y+=-267-base.y;
       rotation-=base.rotation;
     }
+    if(narrow.matches && id==='custom-program') {
+      size=1.55;w=232;h=54;
+      x+=-28-base.x;y+=-366-base.y;
+    }
     if(id==='arrow') {
-      const b=pose(objects.get('box'),0),a=b.rotation*rad;
-      x+=b.x+extension*Math.cos(a)+base.x*(Math.cos(a)-1);
-      y+=b.y+(extension+base.x)*Math.sin(a);rotation+=b.rotation;
+      const b=pose(objects.get('box'),0);
+      // On phones, slide the sign toward the upper corner of the extended tray.
+      const lift=narrow.matches?extension*.4:0;
+      const [ax,ay]=relative(b,base.x+extension-lift,lift);
+      x+=ax-base.x;y+=ay;rotation+=b.rotation;
     }
     return {id,x,y,z,rotation,w:w*size,h:h*size,size,visible:obj.visible};
   }
@@ -75,9 +90,8 @@ window.shopScene=(()=>{
     const c=Math.cos(o.rotation*rad),s=Math.sin(o.rotation*rad);
     return [o.x+c*x-s*y,o.y+s*x+c*y];
   }
-  // The saved anchor centers the full travel, keeping the camera still.
-  // Don't select empty tabletop to the right of a tucked stack.
   function paperBounds(o) {
+    // Don't select empty tabletop to the right of a tucked stack.
     if(o?.id!=='buttons' || deck.querySelector('[aria-expanded=true]')) return o;
     const reach=travel*o.size/unit;
     const [x,y]=relative(o,-reach/2,0);
@@ -92,7 +106,7 @@ window.shopScene=(()=>{
         for(const y of [-o.h/2,o.h/2]) {
           const p=relative(o,x,y);
           result.push([...p,o.z]);
-          if(o.id==='box'||o.id==='phone') result.push([...p,o.z+(o.id==='box'?37:10)]);
+          if(o.id==='box'||o.id==='phone') result.push([...p,o.z+(o.id==='box'?37:o.thickness)]);
         }
       }
     }
@@ -109,6 +123,19 @@ window.shopScene=(()=>{
     el.style.setProperty('--slant',-o.rotation+'deg');
     el.style.setProperty('--note-scale',o.size);
     el.style.setProperty('--height',(view.inv?o.z*unit:0)+'px');
+  }
+  // Keep the saved placement as the extended position. Only move the paper
+  // on screen so pulling it out never changes the camera or the active program.
+  function pinProgramSlip(poses) {
+    const stack=poses.get('period'), note=poses.get('custom-program');
+    const tucked=!editing && stack.visible && programTab.getAttribute('aria-expanded')==='false';
+    programText.inert=tucked;
+    programTab.hidden=!stack.visible;
+    if(!tucked) return pin(programSlip,note);
+    // Let the lower left corner of the actual sheet peek out. The wide
+    // mobile paper needs less rotation for the same amount of exposed paper.
+    const [x,y]=relative(stack,-2*stack.size,-7*stack.size);
+    pin(programSlip,{...stack,x,y,rotation:stack.rotation+(narrow.matches?7.5:13.5),visible:note.visible});
   }
   // The clock hint shares the tabletop projection and never follows the cursor.
   function hintPose(o) {
@@ -163,7 +190,8 @@ window.shopScene=(()=>{
     stage.style.setProperty('--grid-step',narrow.matches?'96px':'64px');
     stage.style.setProperty('--travel',extension*unit+'px');
     for(const obj of objects.values()) {
-      if(obj.el) pin(obj.el,poses.get(obj.id));
+      if(obj.el===programSlip) pinProgramSlip(poses);
+      else if(obj.el) pin(obj.el,poses.get(obj.id));
     }
     drawLeaders(poses);
     const box=poses.get('box'),phone=poses.get('phone');
@@ -179,20 +207,21 @@ window.shopScene=(()=>{
     button.hidden=window.shopLock.active||!poses.get('arrow').visible;
     button.style.height=unit*Math.max(44,40/k)+'px';
   }
-  function project(w,h,extension) {
+  function project(w,h,extension,fullTravel,phoneHeight) {
     const key=[w,h,canvas.clientWidth,canvas.clientHeight,extension,window.shopLock.active,window.shopLock.inside,revision].join('/');
     if(last===key && view) return view;
     last=key;
     const poses=new Map([...objects].map(([id,obj])=>[id,pose(obj,extension)]));
+    poses.get('phone').thickness=phoneHeight;
     const {yaw,pitch,projection,zoom,panX,panY,frame}=camera;
     const s=Math.sin(yaw),c=Math.cos(yaw),v=Math.sin(pitch),t=Math.cos(pitch);
     const R=[c,s,0], U=[-s*v,c*v,t], E=[s*t,-c*t,v];
     const inv=projection==='perspective'?1/2200:0;
     const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-    // Frame the resting arrangement once. The drawer and its sign travel,
-    // but neither the papers nor the camera follow their moving bounds.
+    // Fit both ends of the travel up front. Opening the tray must never
+    // move the camera, even on a narrow phone screen.
     const fit=new Map(poses);
-    if(extension) fit.set('arrow',pose(objects.get('arrow'),0));
+    fit.set('arrow',pose(objects.get('arrow'),0));
     if(frame) for(const id of fit.keys()) {
       if(frame!==id && !(frame==='orders' && ['order','goals'].includes(id))) fit.delete(id);
     }
@@ -202,7 +231,9 @@ window.shopScene=(()=>{
       fit.set('socket',poses.get('socket'));
     }
     if(frame==='clock') fit.set('hint',hintPose(poses.get(frame)));
-    let points=bounds(fit,0);
+    const reach=fit.get('box')?.visible && !editing ? fullTravel : 0;
+    if(reach && fit.has('arrow')) fit.set('open-arrow',pose(objects.get('arrow'),reach));
+    let points=bounds(fit,reach);
     if(!points.length) points=[[-255,-165,0],[500,175,0]];
     const corners=points.map(p=>[dot(p,R),dot(p,U),1-dot(p,E)*inv]);
     const mid=i=>(Math.min(...corners.map(p=>p[i]))+Math.max(...corners.map(p=>p[i])))/2;
@@ -210,36 +241,6 @@ window.shopScene=(()=>{
     const span=i=>Math.max(5,...corners.map(p=>Math.abs(p[i]-(i?cy:cx))/p[2]));
     let scale=.46*Math.min(w/span(0),h/span(1))*zoom;
     cx+=panX;cy+=panY;
-    if(extension && !editing && poses.get('box').visible) {
-      // Only pull back if a projected tray corner leaves the viewport.
-      // Grow the visible area on the clipped side, keeping the other side fixed.
-      const box=poses.get('box');
-      const tray=[];
-      for(const x of [extension-box.w/2,extension+box.w/2]) {
-        for(const y of [-box.h/2,box.h/2]) {
-          const p=relative(box,x,y);
-          tray.push([...p,box.z],[...p,box.z+25]);
-        }
-      }
-      function overflow(axis,center,size) {
-        const half=size/scale/2;
-        const offsets=tray.map(p=>(dot(p,axis)-center)/(1-dot(p,E)*inv));
-        return [Math.max(0,-half-Math.min(...offsets)),Math.max(0,Math.max(...offsets)-half)];
-      }
-      const [left,right]=overflow(R,cx,w),[bottom,top]=overflow(U,cy,h);
-      const dx=(right-left)*.5,dy=(top-bottom)*.5;
-      if(left+right+top+bottom>0) {
-        cx+=dx;cy+=dy;
-        const margin=Math.min(1,(left+right+top+bottom)/48);
-        const limit=(points,fraction)=>Math.min(scale,...points.map(p=>
-          fraction*(1-dot(p,E)*inv)*Math.min(w/Math.abs(dot(p,R)-cx),h/Math.abs(dot(p,U)-cy))));
-        scale=limit(tray,.5-.02*margin);
-        if(poses.get('arrow').visible) {
-          const sign=bounds(new Map([['arrow',poses.get('arrow')]]),0);
-          scale+=(limit(sign,.48)-scale)*margin;
-        }
-      }
-    }
     if(drag?.id) ({cx,cy,scale}=drag.lock);
     view={cx,cy,scale,poses,R,U,E,inv,revision,yaw,pitch};
     align(view,poses,extension);
@@ -348,7 +349,7 @@ window.shopScene=(()=>{
       if(!item?.visible) continue;
       const o=paperBounds(item);
       const {id}=o;
-      const [x,y]=point(e,o.z+(id==='box'?36:id==='phone'?10:0));
+      const [x,y]=point(e,o.z+(id==='box'?36:o.thickness||0));
       const a=o.rotation*rad, dx=x-o.x,dy=y-o.y;
       const u=dx*Math.cos(a)+dy*Math.sin(a),v=dy*Math.cos(a)-dx*Math.sin(a);
       if(Math.abs(u)<=o.w/2 && Math.abs(v)<=o.h/2) return id;
@@ -363,26 +364,27 @@ window.shopScene=(()=>{
     changeCamera({zoom:clamp(camera.zoom*factor,.18,12)});
   }
   stage.addEventListener('wheel',e=>{
-    if(!view||e.ctrlKey||e.target.closest('input,dialog'))return;
-    if(narrow.matches&&!editing&&!e.shiftKey) return;
+    if(!editing||!view||e.ctrlKey||e.target.closest('input,dialog'))return;
     e.preventDefault();
     zoomBy(Math.exp(-clamp(e.deltaY,-400,400)*.0015));
   },{passive:false});
+  stage.addEventListener('contextmenu',e=>{if(editing) e.preventDefault();});
   stage.addEventListener('pointerdown',e=>{
-    if(!view||drag||!e.isPrimary||e.target.closest('.lock-foot')) return;
+    if(!editing||!view||drag||!e.isPrimary||e.button>2||e.target.closest('.lock-foot')) return;
     const pan=e.shiftKey||e.button===1;
-    const id=editing&&!pan?pick(e):null;
-    if(!editing&&!pan) return;
+    const rotate=e.button===2||e.pointerType==='touch';
+    const id=pan||e.button!==0?null:pick(e);
     e.preventDefault();e.stopPropagation();
+    canvas.focus({preventScroll:true});
     stage.setPointerCapture(e.pointerId);
-    if(editing) callbacks.onPick(id);
+    if(!pan && e.button===0) callbacks.onPick(id);
     const obj=objects.get(id);
     const z=obj?.z||0;
     drag={id,pointer:e.pointerId,x:e.clientX,y:e.clientY,start:point(e,z),z,
-      pan,lock:view,origin:obj&&[obj.x,obj.y],moved:false};
+      pan,rotate,lock:view,origin:obj&&[obj.x,obj.y],moved:false};
   },true);
   stage.addEventListener('pointermove',e=>{
-    if(!drag||drag.pointer!==e.pointerId) return;
+    if(!editing||!drag||drag.pointer!==e.pointerId) return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.moved && Math.hypot(dx,dy)<3) return;
     drag.moved=true;
@@ -392,7 +394,7 @@ window.shopScene=(()=>{
     } else if(drag.pan) {
       const k=canvas.width/(canvas.clientWidth*view.scale);
       changeCamera({panX:camera.panX-dx*k,panY:camera.panY+dy*k});
-    } else api.orbit(-dx*.006,dy*.006);
+    } else if(drag.rotate) api.orbit(-dx*.006,dy*.006);
     drag.x=e.clientX;drag.y=e.clientY;
   });
   function drop(e) {
@@ -410,6 +412,7 @@ window.shopScene=(()=>{
     if(editing&&!e.target.closest('.lock-foot')) {e.preventDefault();e.stopPropagation();}
   },true);
   canvas.addEventListener('keydown',e=>{
+    if(!editing) return;
     if(e.key==='Home') api.reset();
     else if(e.key.toLowerCase()==='f') renderer.frame(selected);
     else if(e.key==='+'||e.key==='=') zoomBy(1.2);
@@ -448,6 +451,12 @@ window.shopScene=(()=>{
     },
     setProjection(projection){changeCamera({projection},false);},
     getCamera(){return {...camera,target:[camera.panX,camera.panY,0]};},
+    navigate(x,y,forward) {
+      if(!editing || !view) return;
+      const span=canvas.height/view.scale;
+      changeCamera({panX:camera.panX+x*span,panY:camera.panY+y*span,
+        zoom:clamp(camera.zoom*Math.exp(forward),.18,12)});
+    },
     setCamera(value){changeCamera({...defaults(),...value},false);},
     frame(id){changeCamera({frame:id,panX:0,panY:0,zoom:id==='socket'?.2:1},false);},
     resize:refresh
@@ -457,10 +466,12 @@ window.shopScene=(()=>{
     connect(events){callbacks=events;return renderer;},
     onChange(fn){request=fn;},
     setEditing(value){
+      if(drag && !value) drop({pointerId:drag.pointer,type:'pointercancel'});
       editing=value;
+      stage.style.cursor='';
       releasePaper();
       window.shopLock.clearHint();
-      for(const el of [order,goals,get('lock-playback'),get('lock-button-notes'),get('funding-drawer-toggle'),get('lock-handset')]) el.inert=value;
+      for(const el of [order,goals,get('lock-playback'),programSlip,get('lock-note'),get('lock-button-notes'),get('funding-drawer-toggle'),get('lock-handset')]) el.inert=value;
       refresh();
     },
     orbit(dx,dy){changeCamera({yaw:camera.yaw+dx,pitch:clamp(camera.pitch+dy,.5,Math.PI/2)});},

@@ -62,6 +62,9 @@
   const viewport = shop ? document.getElementById('funding-drawer-canvas') : byId('poster-viewport');
   const printImage = byId('poster-print-view');
   const inspection = byId('poster-inspector');
+  const cameraInspector=byId('poster-camera-inspector');
+  const timeEditor=shop && byId('poster-time-editor');
+  if(timeEditor) inspection.querySelector('.studio-transform').before(timeEditor);
   const tree = byId('poster-tree');
   const prefix='smart-phone-lock.'+poster.id;
   const camerasKey = prefix+'Cameras.v1';
@@ -83,19 +86,27 @@
   }
   const layout = read(layoutKey);
   const placements = layout && typeof layout==='object' && !Array.isArray(layout) ? layout : {};
-  function item(id,name,x,y,rotation,href) {
-    const base = {x,y,z:0,rotation};
+  function item(id,name,x,y,rotation,href,z=0) {
+    const base = {x,y,z,rotation};
     const stored = placements[id];
     const pose = stored && labels.every(([key]) => Number.isFinite(stored[key])) ? stored : base;
     return {id,name,base,href,x:pose.x,y:pose.y,z:pose.z,rotation:pose.rotation,visible:!shop || stored?.visible!==false};
   }
   const deck = '#application-card';
-  const cardObjects = [
-    item('card-night','Good Night',-493,-164,0,deck), item('card-breath','A New Breath',-306,-164,0,deck),
-    item('card-rest','Rest',-119,-164,0,deck)
+  const examples = [
+    item('card-night','Good Night',-743,-190,0,deck,1), item('card-breath','A New Breath',-493,-190,0,deck,1),
+    item('card-rest','Rest',-243,-190,0,deck,1)
   ];
+  const ideas=window.posterIdeas.map(({id,name},i)=>{
+    const {x,y}=examples[i].base;
+    return item(id,name,x,y-19,0,deck);
+  });
+  const cardObjects=[...examples,...ideas];
   const contactPanel=item('contact-panel','Contact',51,-190,0,'#impressum');
-  const preorderPanel=item('preorder-panel','Preorder',192,-190,0,'#shop');
+  const preorderPanel=item('preorder-panel','Preorder now!',192,-190,0,'#shop');
+  preorderPanel.targetId='pico-open';
+  preorderPanel.roundShadow=true;
+  let preorderNote;
   const groups = shop ? shop.groups(item) : [
     {name:'Lock boxes', children:[
       {name:'Pico SG90 PCB Drawer', children:[
@@ -116,7 +127,7 @@
     typeof v.id==='string' && v.id.startsWith('saved-') && v.camera && Array.isArray(v.camera.target)) : [];
   let renderer, selected = null, activeCamera = 'orbit', started = false, printTimer, printDirty=true;
   const boardsPrefix=prefix+'TextBoards.v';
-  const boardsVersion=shop?6:8;
+  const boardsVersion=shop?6:13;
   const boardsKey=boardsPrefix+boardsVersion;
   const boardText=byId('poster-board-text');
   const boardStyle=byId('poster-board-style'),arrowTargets=byId('poster-arrow-targets');
@@ -129,7 +140,8 @@
       const input=document.createElement('input');
       input.type='checkbox';
       input.value=obj.id;
-      label.append(input,family.children?family.name+' · '+obj.name:obj.name);
+      input.dataset.caption=family.children?family.name+' · '+obj.name:obj.name;
+      label.append(input,input.dataset.caption);
       targetInputs.push(input);
       arrowTargets.append(label);
     }
@@ -156,12 +168,13 @@
     {id:'text-board-rotary-closed',text:'Closed',targetIds:['rotary-closed'],role:'state',side:'above',x:-805,y:228},
     {id:'text-board-rotary-open',text:'Open',targetIds:['rotary-open'],role:'state',side:'left',x:-732,y:110},
     {id:'text-board-pico-closed',text:'Closed',targetIds:['pico-clear'],role:'state',side:'above',x:-231,y:211},
-    {id:'text-board-pico-open',text:'Open',targetIds:['pico-open'],role:'state',side:'below',x:220,y:5}
+    {id:'text-board-pico-open',text:'Open',targetIds:['pico-open'],role:'state',side:'below',x:65,y:5}
   ];
-  const cardIds=cardObjects.map(card=>card.id);
+  const cardIds=examples.map(card=>card.id);
+  const programId='text-board-program-idea';
   const additions=[
     {id:'text-board-phone',text:'Smartphone',role:'caption',x:-550,y:-4,targetIds:['rotary-open'],side:'below'},
-    {id:'text-board-apps',text:'Application cards',role:'heading',x:-735,y:-162,
+    {id:'text-board-apps',text:'Application cards',role:'caption',x:-770,y:-42,
       targetIds:['card-night'],beside:cardIds,side:'above'}
   ];
   const defaultBoards=shop ? [] : [
@@ -170,6 +183,11 @@
   ];
   // Old versions wrote defaults even on a read-only visit. Upgrade those
   // automatically, but preserve edits and the spacing of custom card layouts.
+  if(!shop && savedVersion>0 && savedVersion<13) {
+    const title=savedBoards.find(board=>board?.id===titleId);
+    const previousTitle=savedVersion===12?'Project Smartphone Lock':'Smart Phone Lock';
+    if(title?.text===previousTitle) title.text=headings[0].text;
+  }
   const contact=placements[contactPanel.id];
   const untouchedV5=savedVersion===5 && Object.keys(placements).length===1 &&
     contact?.x===165 && contact.y===-210 && contact.z===0 && contact.rotation===0;
@@ -184,7 +202,15 @@
         JSON.stringify(old.targetIds)===JSON.stringify(board.targetIds||[]);
     });
   const legacy=!shop && savedVersion>0 && savedVersion<7 && !untouched;
+  const compactCards=legacy || read(prefix+'CompactCards')===true;
+  const customRow=!shop && (compactCards || examples.some(c=>placements[c.id]));
+  const migrateRow=customRow && savedVersion<11;
+  const defaultCardSize=compactCards || (migrateRow && savedVersion<10)?100:migrateRow?70:90;
   let initialBoards=savedVersion && !untouched?savedBoards.slice():defaultBoards.slice();
+  if(!shop && savedVersion<9) {
+    const apps=initialBoards.find(b=>b?.id==='text-board-apps');
+    if(apps?.role==='heading' && apps.text==='Application cards') apps.role='caption';
+  }
   if(!shop && savedVersion<8) {
     // Drop only the retired stock labels. Keep renamed boards and user poses.
     const retired={
@@ -201,6 +227,20 @@
     ...(savedVersion<4?stateTags:[]),...additions
   ]:[];
   initialBoards.push(...newAnnotations);
+  if(!shop && savedVersion<10) {
+    const apps=initialBoards.find(b=>b?.id==='text-board-apps');
+    if(!customRow && apps?.x===-735 && apps.y===-162 && apps.text==='Application cards') {
+      Object.assign(apps,{x:-770,y:-42,homeX:-770,homeY:-42});
+    }
+    initialBoards.push({id:programId,text:'combine your idea to your program',role:'caption',
+      x:-230,y:-38,targetIds:[customRow?'pico-open':'pico-clear']});
+  }
+  if(!shop && savedVersion<11) {
+    const open=initialBoards.find(b=>b?.id==='text-board-pico-open');
+    if(open?.x===220 && open.y===5 && open.text==='Open' && !placements['pico-open']) {
+      open.x=open.homeX=65;
+    }
+  }
   if(legacy && savedVersion<2) initialBoards.unshift(...headings);
   const boards=[];
   function boardName(id,text,role,targetIds) {
@@ -232,6 +272,9 @@
     const homeX=Number.isFinite(data.homeX)?data.homeX:data.x;
     const homeY=Number.isFinite(data.homeY)?data.homeY:data.y;
     const obj=item(data.id,boardName(data.id,text,role,targetIds),homeX,homeY,0,null);
+    // Keep saved connections. Only the cards feed into this caption.
+    if(!shop && obj.id==='text-board-apps') obj.incomingIds=cardObjects.map(card=>card.id);
+    if(obj.id===programId) obj.sourceIds=cardIds;
     return Object.assign(obj,{text,role,targetIds,visible:data.visible!==false,
       x:data.x,y:data.y,z:Number.isFinite(data.z)?data.z:0,rotation:Number.isFinite(data.rotation)?data.rotation:0});
   }
@@ -301,6 +344,7 @@
     byId('poster-reset-camera').onclick=()=>switchCamera('poster');
   }
   function selectObject(id) {
+    cameraInspector.hidden=true;
     selected=objects.has(id) ? id : null;
     const obj=objects.get(selected);
     renderer?.select(selected);
@@ -309,6 +353,7 @@
       row.querySelector('.node-label').setAttribute('aria-pressed',String(key===selected));
     }
     inspection.hidden=!obj;
+    if(timeEditor) timeEditor.hidden=id!=='clock';
     byId('poster-selection').textContent=obj ? obj.name : '';
     if(!obj) return;
     byId('poster-picked').textContent=obj.name;
@@ -318,10 +363,16 @@
       boardStyle.parentElement.hidden=obj.role==='title' || obj.role==='subtitle';
       boardStyle.value=obj.role;
       arrowTargets.hidden=!['caption','state','heading'].includes(obj.role);
-      for(const input of targetInputs) input.checked=obj.targetIds.includes(input.value);
+      arrowTargets.querySelector('legend').textContent=obj.incomingIds?'Arrows':'Arrows to';
+      for(const input of targetInputs) {
+        input.checked=obj.targetIds.includes(input.value);
+        const direction=obj.incomingIds?(obj.incomingIds.includes(input.value)?'From ':'To '):'';
+        input.nextSibling.textContent=direction+input.dataset.caption;
+      }
     }
-    sizePanel.hidden=obj.href!==deck;
+    sizePanel.hidden=!obj.originalMeshes;
     if(!sizePanel.hidden) {
+      sizePanel.querySelector('label').textContent=obj===preorderPanel?'Note size':'Card size';
       sizeSlider.value=obj.cardSize;
       sizePanel.querySelector('output').value=obj.cardSize+'%';
     }
@@ -348,10 +399,9 @@
   if(!shop) byId('poster-view-qr').onclick=showContactPanel;
   let readingIndex=0;
   function showCardFace(index) {
-    const faces=window.posterCardFaces();
+    const faces=window.posterReadingFaces();
     readingIndex=(index+faces.length)%faces.length;
     const face=faces[readingIndex];
-    face.classList.add('poster-slip');
     face.removeAttribute('tabindex');
     face.removeAttribute('title');
     byId('poster-reader-face').replaceChildren(face);
@@ -397,7 +447,11 @@
     for(const obj of nodes) {
       if(obj.children) {addObjects(branch(parent,obj.name),obj.children);continue;}
       const row=element('div','poster-node');
-      const label=button('node-label',()=>selectObject(obj.id));
+      const label=button('node-label',()=>{
+        selectObject(obj.id);
+        if(obj.originalMeshes) revealControls(sizePanel);
+        if(timeEditor && obj.id==='clock') revealControls(timeEditor);
+      });
       label.innerHTML=icon(obj===contactPanel||obj===preorderPanel?'qr':obj.text!==undefined?'title':obj.href===deck?'card':'box');
       label.append(element('span','',obj.name));
       label.setAttribute('aria-pressed','false');
@@ -449,13 +503,14 @@
       Object.assign(objects.get(id),placements[id]);
     }
   }
-  const compactCards=legacy || read(prefix+'CompactCards')===true;
   function prepareBoard(obj) {
     obj.art=window.createPosterTextBoard(obj.text,obj.role,stylePicker.value);
     obj.meshes=obj.art.meshes;
-    if(!shop && !compactCards && ['caption','state'].includes(obj.role)) {
+    if(!shop && ['caption','state'].includes(obj.role)) {
+      const scale=(compactCards?1:obj.role==='caption'?1.35:1.16) *
+        (obj.id===programId && obj.role==='caption'?1.36:1);
       for(const {positions} of obj.meshes) {
-        for(let i=0;i<positions.length;i++) if(i%3!==2) positions[i]*=obj.role==='caption'?1.35:1.16;
+        for(let i=0;i<positions.length;i++) if(i%3!==2) positions[i]*=scale;
       }
     }
   }
@@ -485,9 +540,26 @@
     }
     updatePose(obj,save);
   }
-  function revealBoardEditor() {
+  // Migrate a custom row once. Keep the example poses and expose just the
+  // bottom edge of each blank sheet. The six cards remain independently editable.
+  function tuckIdeas() {
+    const lift=Math.max(0,1-Math.min(...examples.map(c=>c.z)));
+    for(const [i,card] of examples.entries()) {
+      if(!placements[card.id]) {
+        Object.assign(card,savedVersion===10?{x:-795+i*135,y:-190}:{x:-493+i*187,y:-164});
+      }
+      card.z+=lift;
+      const sheet=ideas[i], angle=card.rotation*Math.PI/180;
+      const reveal=(compactCards?63.5:170)*card.cardSize/800;
+      Object.assign(sheet,{x:Math.round(card.x+reveal*Math.sin(angle)),
+        y:Math.round(card.y-reveal*Math.cos(angle)),z:0,rotation:card.rotation});
+      updatePose(card);
+      updatePose(sheet);
+    }
+  }
+  function revealControls(panel) {
     showTree(true);
-    byId('poster-board-editor').scrollIntoView({block:'nearest'});
+    panel.scrollIntoView({block:'nearest'});
   }
   byId('poster-add-board').onclick=()=>{
     const id='text-board-'+crypto.getRandomValues(new Uint32Array(4)).join('-');
@@ -499,7 +571,7 @@
     placeBeside(obj,shop?'box':contactPanel.id);
     selectObject(obj.id);
     frameObject(null);
-    revealBoardEditor();
+    revealControls(byId('poster-board-editor'));
     boardText.focus({preventScroll:true});
     boardText.select();
   };
@@ -550,14 +622,69 @@
     byId('poster-add-board').focus({preventScroll:true});
   };
   const cameraBranch=branch(collection,'Cameras');
+  // Match each renderer's native coordinates. The poster revolves around a
+  // 3D target. The fitted Shop camera pans in the plane of the screen.
+  const degrees=180/Math.PI;
+  const cameraFields=[
+    ...(shop ? [
+      ['panX','Pan X (mm)',-25000,25000],['panY','Pan Y (mm)',-25000,25000],
+      ['zoom','Zoom (%)',18,1200,100]
+    ] : [
+      [0,'Target X (mm)',-25000,25000],[1,'Target Y (mm)',-25000,25000],
+      [2,'Target Z (mm)',-25000,25000],['distance','Distance (mm)',12,25000]
+    ]),
+    ['yaw','Yaw (°)',-360,360,degrees],['pitch','Pitch (°)',shop?28.65:2,90,degrees]
+  ];
+  let resetView;
+  const cameraInputs=new Map();
+  for(const [key,name,min,max,factor=1] of cameraFields) {
+    const label=element('label','',name), input=element('input');
+    input.type='number'; input.step='any'; input.min=min; input.max=max;
+    input.onchange=()=>{
+      if(input.value && input.validity.valid) {
+        const state=renderer.getCamera(), value=input.valueAsNumber/factor;
+        if(typeof key==='number') state.target[key]=value;
+        else state[key]=value;
+        renderer.setCamera(state);
+        markCamera('orbit');
+      }
+      syncCameraFields();
+    };
+    cameraInputs.set(key,input);
+    label.append(input);
+    cameraInspector.querySelector('.camera-fields').append(label);
+  }
+  function syncCameraFields() {
+    if(cameraInspector.hidden || !renderer) return;
+    const state=renderer.getCamera();
+    for(const [key,,,,factor=1] of cameraFields) {
+      const value=typeof key==='number'?state.target[key]:state[key];
+      cameraInputs.get(key).value=Number(((key==='yaw'?value%(2*Math.PI):value)*factor).toFixed(2));
+    }
+    const name=cameraPicker.selectedOptions[0].textContent;
+    cameraInspector.querySelector('strong').textContent=name;
+    byId('poster-selection').textContent=name;
+  }
+  function inspectCamera() {
+    selectObject(null);
+    resetView={id:activeCamera,state:renderer.getCamera()};
+    cameraInspector.hidden=false;
+    syncCameraFields();
+    revealControls(cameraInspector);
+  }
+  cameraInspector.querySelector('button').onclick=()=>{
+    renderer.setCamera(resetView.state);
+    markCamera(cameraRows.has(resetView.id)?resetView.id:'orbit');
+  };
   function markCamera(id) {
     activeCamera=id;
     cameraPicker.value=id;
     for(const [key,label] of cameraRows) label.setAttribute('aria-pressed',String(key===id));
     const camera=renderer?.getCamera();
     if(camera) projection.value=camera.projection;
+    syncCameraFields();
   }
-  function switchCamera(id) {
+  function switchCamera(id,inspect=false) {
     if(!renderer) return;
     const savedView=savedViews.find(v=>v.id===id);
     if(savedView) renderer.setCamera(savedView.camera);
@@ -567,6 +694,7 @@
       renderer.setView(view.preset||id,id==='cards'?cardObjects.map(card=>card.id):null);
     }
     markCamera(id);
+    if(inspect) inspectCamera();
     queuePrintView();
   }
   function buildCameras() {
@@ -576,7 +704,7 @@
     for(const view of [...cameraViews,...savedViews]) {
       cameraPicker.add(new Option(view.name,view.id));
       const row=element('div','poster-node is-camera');
-      const label=button('node-label',()=>switchCamera(view.id));
+      const label=button('node-label',()=>switchCamera(view.id,true));
       label.innerHTML=icon('camera');
       label.append(document.createTextNode(view.name));
       row.append(label);
@@ -598,7 +726,7 @@
     markCamera(activeCamera);
   }
   buildCameras();
-  cameraPicker.onchange=()=>switchCamera(cameraPicker.value);
+  cameraPicker.onchange=()=>switchCamera(cameraPicker.value,true);
   byId('poster-save-camera').onclick=()=>{
     if(!renderer) return;
     let number=1;
@@ -608,6 +736,7 @@
     store(camerasKey,savedViews);
     activeCamera=view.id;
     buildCameras();
+    inspectCamera();
   };
   projection.onchange=()=>{renderer?.setProjection(projection.value);markCamera('orbit');queuePrintView();};
   function frameObject(id) {
@@ -619,11 +748,20 @@
   }
   byId('poster-fit').onclick=()=>frameObject(null);
   byId('poster-frame').onclick=()=>frameObject(selected);
+  // XY and rotation carry the socket with the drawer. Only a height edit
+  // needs a new bend so the end of the cable remains flush with the table.
+  function groundLead(obj) {
+    const lead=obj.meshes?.find(mesh=>mesh.atHeight);
+    if(!lead || lead.height===obj.z) return false;
+    obj.meshes=obj.meshes.map(mesh=>mesh===lead?lead.atHeight(obj.z):mesh);
+    return true;
+  }
   function updatePose(obj,save=true) {
     const pose=Object.fromEntries(labels.map(([key])=>[key,obj[key]]));
     if(shop) pose.visible=obj.visible;
-    if(obj.href===deck) pose.cardSize=obj.cardSize;
-    renderer?.setTransform(obj.id,pose);
+    if(obj.originalMeshes) pose.cardSize=obj.cardSize;
+    if(!shop && groundLead(obj)) renderer.setObjects([...objects.values()],false);
+    else renderer?.setTransform(obj.id,pose);
     if(save) {
       if(obj.text!==undefined) saveBoards();
       else {placements[obj.id]=pose;store(layoutKey,placements);}
@@ -673,12 +811,16 @@
     stylePicker.value=style;
     poster.dataset.style=style;
     if(!shop) {
-    byId('poster-download').href='assets/smart-phone-lock-poster'+(style==='monochrome'?'':'-'+style)+'.pdf';
+    byId('poster-download').href='assets/smart-phone-lock-poster'+(style==='monochrome'?'':'-'+style)+'.pdf?v=2663487024bbbc860d';
     const artwork=byId('poster-art'), url=new URL(artwork.src);
     url.hash=style==='monochrome'?'':style;
     if(url.href!==artwork.src) artwork.src=url.href;
     }
     renderer?.setStyle(style);
+    if(preorderNote) {
+      preorderNote.setStyle(style);
+      renderer.refreshTexture(preorderNote.texture);
+    }
     for(const {role,art} of boards) {
       if(art && role!=='board') {
         art.setStyle(style);
@@ -695,18 +837,64 @@
     try {localStorage.setItem(styleKey,stylePicker.value);} catch {}
   };
 
+  // Navigation belongs to the viewport only while the right button is held.
+  const viewArea=poster.querySelector('.studio-view'), keys=new Set();
+  let navigating=null, movement=0, lastMove;
+  function endNavigation() {
+    navigating=null;
+    keys.clear();
+    cancelAnimationFrame(movement);
+    movement=0;
+  }
+  function fly(now) {
+    movement=0;
+    if(navigating===null || !keys.size || poster.hidden) return;
+    const dt=Math.max(0,Math.min(.06,(now-lastMove)/1000));
+    lastMove=now;
+    const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
+    renderer.navigate(axis('d','a')*dt,axis('e','q')*dt,axis('w','s')*dt);
+    movement=requestAnimationFrame(fly);
+  }
+  viewArea.addEventListener('pointerdown',e=>{
+    if(e.button===2 && renderer && poster.dataset.mode==='edit' && e.target.closest('.studio-stage,.shop-stage')) {
+      navigating=e.pointerId;
+    }
+  },true);
+  for(const name of ['pointerup','pointercancel','lostpointercapture']) {
+    window.addEventListener(name,e=>{if(e.pointerId===navigating) endNavigation();},true);
+  }
+  window.addEventListener('keydown',e=>{
+    if(navigating===null || e.ctrlKey || e.altKey || e.metaKey || poster.hidden) return;
+    const key=e.key.toLowerCase();
+    if(!['w','a','s','d','q','e'].includes(key)) return;
+    e.preventDefault();
+    keys.add(key);
+    if(!movement) {
+      lastMove=performance.now();
+      movement=requestAnimationFrame(fly);
+    }
+  });
+  window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+  window.addEventListener('blur',endNavigation);
   modes(poster,shop ? expand : full,editing=>{
+    endNavigation();
     selectObject(null);
     if(shop) shop.setEditing(editing);
-    else viewport.setAttribute('aria-label',editing ?
-      'Poster editor. Drag a piece to move it, or use Transform in the hierarchy.' :
-      'Interactive poster. Drag to orbit, scroll to zoom, or click a card to read it.');
+    else {
+      viewport.setAttribute('aria-label',editing ?
+        'Poster editor. Drag a piece to move it, or use Transform in the hierarchy.' :
+        'Interactive poster. Click a card to read it. Switch to Edit to move the camera.');
+      viewport.setAttribute('aria-describedby','poster-title-copy poster-subtitle-copy'+(editing?' poster-camera-help':''));
+    }
     renderer?.resize();
   });
   if(shop) {
     for(const obj of boards) prepareBoard(obj);
     renderer=shop.connect({
-      onPick:selectObject,
+      onPick:id=>{
+        selectObject(id);
+        if(id==='clock') revealControls(timeEditor);
+      },
       onMove:moveOnTable,
       onCameraChange:()=>markCamera('orbit')
     });
@@ -784,7 +972,11 @@
         onPick:id=>{if(poster.dataset.mode==='edit') selectObject(id);},
         onTap:id=>{
           const obj=objects.get(id);
-          if(poster.dataset.mode==='edit') {if(obj?.art) revealBoardEditor();return;}
+          if(poster.dataset.mode==='edit') {
+            if(obj?.art) revealControls(byId('poster-board-editor'));
+            else if(obj?.originalMeshes) revealControls(sizePanel);
+            return;
+          }
           if(obj?.href===deck) openReader(id);
           else if(obj===contactPanel) showContactPanel();
           else if(obj===preorderPanel) location.hash=obj.href;
@@ -795,20 +987,34 @@
       });
       const revision=cardRevision;
       const [models,cards,contactMeshes]=await Promise.all([
-        window.loadPosterModels(),window.loadPosterCards(compactCards),window.loadPosterContactPanel(compactCards)
+        window.loadPosterModels(),window.loadPosterCards(compactCards),
+        window.loadPosterContactPanel(compactCards)
       ]);
-      contactPanel.meshes=contactMeshes;
-      preorderPanel.meshes=window.createPosterPreorderPanel(compactCards);
+      cards.set(contactPanel.id,contactMeshes);
+      preorderNote=window.createPosterPreorderNote(preorderPanel.name,compactCards,stylePicker.value);
+      cards.set(preorderPanel.id,preorderNote.meshes);
       for(const obj of boards) prepareBoard(obj);
       for(const obj of objects.values()) {
         if(cards.has(obj.id)) {
-          const size=placements[obj.id]?.cardSize;
-          sizeCard(obj,Number.isFinite(size)?Math.max(50,Math.min(400,size)):100,cards.get(obj.id));
+          const paired=examples[ideas.indexOf(obj)];
+          const size=paired && savedVersion<11 ? paired.cardSize : placements[obj.id]?.cardSize;
+          const initial=cardObjects.includes(obj)?defaultCardSize:100;
+          sizeCard(obj,Number.isFinite(size)?Math.max(50,Math.min(400,size)):initial,cards.get(obj.id));
         } else obj.meshes=obj.meshes || models.get(obj.id);
         if(!obj.meshes?.length) throw Error('Missing poster object: '+obj.id);
+        groundLead(obj);
+      }
+      if(migrateRow) tuckIdeas();
+      else if(savedVersion<11) {
+        // A previous visit may have saved only the detached blanks.
+        for(const sheet of ideas) if(placements[sheet.id]) {
+          Object.assign(sheet,sheet.base);
+          updatePose(sheet);
+        }
       }
       renderer.setObjects([...objects.values()]);
       // Place new annotations around the user's existing arrangement.
+      if(customRow && savedVersion<10) renderer.setVisible(programId,false);
       for(const {id} of newAnnotations) renderer.setVisible(id,false);
       if(legacy) {
         renderer.setVisible(preorderPanel.id,false);
@@ -823,6 +1029,10 @@
           renderer.setVisible(id,true);
           placeBeside(objects.get(id),beside||targetIds,side,false);
         }
+      }
+      if(customRow && savedVersion<10) {
+        renderer.setVisible(programId,true);
+        placeBeside(objects.get(programId),cardIds,'above',false);
       }
       if(legacy || untouched) store(layoutKey,placements);
       if(savedVersion<boardsVersion) saveBoards();
@@ -842,10 +1052,11 @@
     } finally {workspace.inert=false;printButton.disabled=false;}
   }
   viewport.onkeydown=e=>{
+    if(poster.dataset.mode!=='edit') return;
     if(e.key.toLowerCase()==='f'){e.preventDefault();frameObject(selected);}
     if(e.key==='Home'){e.preventDefault();switchCamera('poster');}
   };
-  new ResizeObserver(()=>{if(!poster.hidden){renderer?.resize();queuePrintView();}}).observe(viewport);
+  new ResizeObserver(()=>{if(!poster.hidden){renderer?.resize();syncCameraFields();queuePrintView();}}).observe(viewport);
   new MutationObserver(enterScene).observe(poster,{attributes:true,attributeFilter:['hidden']});
   enterScene();
   }
