@@ -33,10 +33,33 @@ main{grid-template-columns:210px minmax(500px,1fr) 330px;max-width:2000px}.viewp
 <nav class="project-nav" aria-label="Project navigation" lang="en">
   <a href="#model" aria-current="page">Model</a>
   <a href="#application-card">Cards</a>
-  <a href="#poster">Poster</a>
-  <a href="#shop">Shop</a>
-  <a href="#impressum" lang="de">Impressum</a>
+  <a href="https://clock-lock.netlify.app/design/index.html#poster" data-netlify>Poster</a>
+  <a href="https://clock-lock.netlify.app/design/index.html#shop" data-netlify>Shop</a>
+  <a href="https://clock-lock.netlify.app/design/index.html#impressum" data-netlify lang="de">Impressum</a>
 </nav>
+<script>
+(() => {
+  const links = Array.from(document.querySelectorAll('.project-nav a[data-netlify]'));
+  const query = new URLSearchParams(location.search);
+  const lang = query.get('lang');
+  if (lang === 'en' || lang === 'zh') {
+    for (const link of links) link.search = '?lang=' + lang;
+  }
+  function forward(event) {
+    const hash = location.hash === '#contact-donate' ? '#shop' : location.hash;
+    // Older layouts are stored in this origin's local storage.
+    if (hash === '#poster' && query.get('posterLayout') === 'previous') return;
+    const link = links.find(item => item.hash === hash);
+    if (!link) return;
+    const url = new URL(link.href);
+    if (query.get('qr') === '1') url.searchParams.set('qr', '1');
+    if (event) event.stopImmediatePropagation();
+    location.replace(url.href);
+  }
+  window.addEventListener('hashchange', forward);
+  forward();
+})();
+</script>
 </div>
 </header>
 <section class="project-section" id="application-card" hidden aria-label="Application cards" lang="en">
