@@ -34,13 +34,10 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
         vertices:part.vertices.map(point => point.map((v,i) => v+shift[i]))};
     });
   }
-  function highlightHatPeg(part) {
-    // On the installed hat the socket opens toward -Z. Only the pilot lies
-    // within 1 mm of the axis on this side of the hat's midplane.
-    const [cx, cy, cz] = [0,1,2].map(i => (part.bounds[i] + part.bounds[i+3]) / 2);
-    const onPeg = part.vertices.map(([x,y,z]) => (x-cx)**2 + (y-cy)**2 < 1 && z < cz);
-    const amber = [1,.60,.14];
-    return {...part, colors:part.faces.map((face, i) => face.every(v => onPeg[v]) ? amber : part.colors[i])};
+  function highlightGrip(part) {
+    const colors = part.colors.slice();
+    for (const i of part.gripFaces) colors[i] = [1,.60,.14];
+    return {...part, colors};
   }
   function cameraFor(canvas, tag) {
     const view = new KitModelView(canvas.id, 'print', tag?.id, {webgl:!!tag});
@@ -169,19 +166,6 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
     close.onclick = () => dialog.close();
     const tools = make('div'), label = make('label'), picker = make('select');
     const boardViews = make('div'), copper = makeCopperView(), focus = make('select'), focusLabel = make('label','Focus on ');
-    const gripViews = make('div');
-    gripViews.className = 'catalog-board-views';
-    gripViews.setAttribute('role','group');
-    gripViews.setAttribute('aria-label','Grip test design');
-    for (const [id, name] of [['Button-Grip-Test','Four jaws'],['Square-Grip-Test','Two-rib socket'],
-      ['Square-Grip-Four-Sided','Four-sided lip']]) {
-      const button = make('button',name);
-      button.dataset.design = id;
-      button.onclick = () => {
-        if (active.id !== id) show(cards.get('print-preview-' + id), opener);
-      };
-      gripViews.append(button);
-    }
     focusLabel.append(focus);
     for (const [ref, name, mesh] of [['','Whole board',''],['U1','U1 · Pico','pico'],['J1','J1 · LCD','j1'],['J2','J2 · SG90','j2'],
       ['B1','B1 · Unit','button-1'],['B2','B2 · Increase','button-2'],['B3','B3 · Decrease','button-3'],['B4','B4 · Start','button-4']]) {
@@ -215,7 +199,7 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
     const note = make('p'), status = make('p'), downloads = make('div');
     downloads.className = 'catalog-preview-downloads';
     status.setAttribute('role','status');
-    dialog.append(header, boardViews, gripViews, tools, stage, note, downloads, status);
+    dialog.append(header, boardViews, tools, stage, note, downloads, status);
     document.body.append(dialog);
     let active, opener, camera, parts, mode, regularCamera, boardCamera, socketSide;
     const isCopper = () => mode === 'top' || mode === 'bottom';
@@ -309,8 +293,6 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
       if (card.route) setViewLink(card.route);
       title.textContent = card.title;
       note.hidden = boardViews.hidden = stage.hidden = tools.hidden = downloads.hidden = true;
-      gripViews.hidden = !card.grip;
-      for (const button of gripViews.children) button.setAttribute('aria-pressed',String(button.dataset.design === card.id));
       regularCanvas.hidden = !!card.board;
       boardCanvas.hidden = !card.board;
       focus.value = '';
@@ -327,16 +309,15 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
       parts = loaded;
       label.hidden = !card.inspectPieces;
       if (card.inspectPieces) {
-        label.replaceChildren(card.grip ? 'Sample ' : 'Part ', picker);
+        label.replaceChildren('Part ', picker);
         picker.replaceChildren();
         const option = (value, text) => {
           const item = make('option', text);
           item.value = value;
           picker.append(item);
         };
-        if (!card.grip) option('all', card.allLabel || 'Both pieces');
+        option('all', card.allLabel || 'Both pieces');
         parts.forEach((part, i) => option(i, part.name));
-        if (card.grip) option('all', card.allLabel || 'All four samples');
         if (card.showSocketFirst) picker.value = '0';
       }
       const canvas = card.board ? boardCanvas : regularCanvas;
@@ -472,19 +453,10 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
     },
     printable(item) {
       const {id, label:title, file} = item;
-      const hat = /^Cap[1-4]$/.test(id);
-      const eye = hat ? [.55,1,-.85] : ['LiftOffLid','ReceiverBase'].includes(id) ? [1,.75,.9] : defaultEye;
-      const note = hat ? 'The tapered center peg enters the round hole in the switch stem. The two side lips catch under the square head.' : '';
-      return media({id, title, eye, note, socketEye:hat ? [.20,-.70,1.8] : undefined, read:async () => {
+      const eye = ['LiftOffLid','ReceiverBase'].includes(id) ? [1,.75,.9] : defaultEye;
+      return media({id, title, eye, read:async () => {
         const data = await load('pico-print-production-meshes', () => picoPrintProductionMeshes);
-        const mesh = data[file.replace(/\.stl$/i,'')];
-        const lastHat = id === 'Cap4';
-        const color = hat ? face => {
-          // The raised icon and rim sit on the bed for a socket-up print.
-          const raised = face.some(i => mesh.vertices[i][2] < .39);
-          return raised ? (lastHat ? white : blue) : (lastHat ? blue : dark);
-        } : dark;
-        return [colored(mesh, id, title, color)];
+        return [colored(data[file.replace(/\.stl$/i,'')], id, title, dark)];
       }});
     },
     gauge(id, title) {
@@ -502,38 +474,17 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
           colored(data[slider], slider, 'Slider', [.96,.64,.37])];
       }});
     },
-    grips(previewLinks, grip) {
-      return media({id:'Button-Grip-Test', title:'Button grip test', grip:true, route:grip, inspectPieces:true, previewLinks, eye:[.55,-1,1.15],
-        note:'The center peg enters the round hole and the shoulder rests on top of the stem. The four amber faces grip the sides of the square head.',
-        read:async () => {
-          const data = await load('pico-button-grip-preview', () => lockboxGripMeshes);
-          return data.map(mesh => {
-            const faces = new Set(mesh.gripFaces);
-            const name = mesh.notches + (mesh.notches === 1 ? ' notch' : ' notches') + ' · ' + mesh.gap.toFixed(2) + ' mm gap';
-            return colored(mesh, mesh.id, name, (_, i) => faces.has(i) ? [1,.60,.14] : [.31,.57,.53]);
-          });
-        }});
-    },
-    squareSockets(item, previewLinks) {
+    referenceHats(item, previewLinks) {
       const {key:id, name:title, view:route} = item;
-      const grip = !item.fit, lowProfile = id === 'Low-Profile-Hats';
-      const fourSides = id.endsWith('Four-Sided') || lowProfile;
-      const socketEye = item.showSocketFirst ? [.72,-.28,1.8] : [.20,-.70,1.8];
-      return media({id, title, grip, route, showSocketFirst:item.showSocketFirst, inspectPieces:item.stls.length > 1, previewLinks,
-        eye:grip ? socketEye : [.25,.55,-1.7], socketEye:grip ? undefined : socketEye,
-        allLabel:grip ? 'Both square samples' : 'All four hats',
-        iconNote:lowProfile ? 'The rim stands 0.60 mm above the drawer roof at rest and 0.20 mm above it at full press in the model.' : undefined,
-        note:item.socketNote || (lowProfile ? 'Four braces join the 0.80 mm face to the square socket. The center peg aligns the hat. The lip highlighted in amber catches under all four edges of the stem head and prints in the body color.' :
-          fourSides ? 'The amber highlight marks the lip on all four inside walls. The lip sits beneath the square stem head when the socket is seated. It prints in the body color.' :
-          'Two broad ribs inside the continuous square wall catch beneath the stem head. The amber highlight marks those ribs. They print in the socket’s body color.'),
+      return media({id, title, route, showSocketFirst:true, inspectPieces:true, previewLinks,
+        eye:[.25,.55,-1.7], socketEye:[.72,-.28,1.8], allLabel:'All four hats', note:item.socketNote,
         read:async () => {
           const data = await load('pico-square-grip-meshes', () => picoSquareGripMeshes);
           return data[id].map((mesh,index) => {
             const ridge = new Set(mesh.gripFaces);
-            const label = grip && !fourSides ? ['Light · 1 notch · 3.65 mm','Firm · 2 notches · 3.45 mm'][index] : item.stls[index][0];
+            const label = item.stls[index][0];
             return colored(mesh,mesh.id,label,(face,i) => {
               if (ridge.has(i)) return [1,.60,.14];
-              if (grip) return [.31,.57,.53];
               const icon = face.some(v => mesh.vertices[v][2] < .39);
               return index === 3 ? (icon ? white : blue) : (icon ? blue : dark);
             });
@@ -553,15 +504,11 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
         return [colored(mesh, id, title, ink)];
       }});
     },
-    openGripFrom(button) {
-      if (!modal) modal = makeModal();
-      modal(cards.get('print-preview-Button-Grip-Test'), button);
-    },
     openHatSocketFrom(part, button) {
       if (!modal) modal = makeModal();
-      modal({title:part.title + ' · center peg', eye:[.12,.28,-1], live:true,
-        note:'The amber peg enters the round stem hole and leaves 0.50 mm of clearance at the bottom. The two side lips catch under the square head.',
-        read:() => [highlightHatPeg(part)]}, button);
+      modal({title:part.title + ' · Reference-grip socket', eye:[.12,.28,-1], live:true,
+        note:'The two amber lips grip the square switch head. The other two walls guide the stem into the flat socket.',
+        read:() => [highlightGrip(part)]}, button);
     },
     refresh() {
       for (const card of cards.values()) if (card.visible) render(card);

@@ -362,8 +362,8 @@
   $('detailTitle').after(detailTools);
   detailTools.append($('partReset'));
   const hatControl = make('label'), showHat = make('input');
-  const inspectPeg = make('button', 'Inspect center peg');
-  inspectPeg.setAttribute('aria-haspopup', 'dialog');
+  const inspectGrip = make('button', 'Inspect button socket');
+  inspectGrip.setAttribute('aria-haspopup', 'dialog');
   if (boardIds.length) {
     hatControl.hidden = true;
     showHat.type = 'checkbox';
@@ -1209,7 +1209,7 @@
     const timeCards = new Map();
     const catalogPreviews = createPrintCatalogPreview(make, setViewLink, new URL(document.currentScript.src).search);
     const grid = make('div');
-    let refreshPrintMaterial, instructions = printList, hatCards = [];
+    let refreshPrintMaterial, instructions = printList, hatCard;
     function printDuration(seconds) {
       if (seconds < 60) return seconds + ' s';
       if (seconds < 120 && seconds % 60) return '1 min ' + (seconds % 60) + ' s';
@@ -1219,19 +1219,21 @@
       return minutes % 60 ? hours + ' h ' + (minutes % 60) + ' min' : hours + ' h';
     }
     if (printProfiles) {
-      detailTools.append(inspectPeg);
-      inspectPeg.onclick = () => catalogPreviews.openHatSocketFrom(meshes.get('Cap' + controlKeys.get(current.id)), inspectPeg);
+      $('nativeModel').title = 'The FreeCAD file uses the original center pegs. For the fitted sockets shown here, download the Reference-grip hats from Print List.';
+      detailTools.append(inspectGrip);
+      inspectGrip.onclick = () => catalogPreviews.openHatSocketFrom(meshes.get('Cap' + controlKeys.get(current.id)), inspectGrip);
+      const hats = lockboxPrintList.filter(item => /^Cap[1-4]$/.test(item.id));
       const partNames = new Map([...lockboxPrintList, ...fitChecks].map(item => [
         (item.file || item.id).replace(/\.stl$/i, ''), item.label
       ]));
       const catalog = createPrintCatalog({
         make, list:printList, grid, previews:catalogPreviews, directory:cadDirectory, fabricationBoard,
-        profiles:printProfiles, timeCards, printDuration, partNames, phoneLimit:PRODUCT_DATA.config.phoneLimit, springTipButton,
+        profiles:printProfiles, timeCards, printDuration, partNames, hats, phoneLimit:PRODUCT_DATA.config.phoneLimit, springTipButton,
         materialPreference:read('phone-lock.pico-drawer.indx-8t.filament'),
         onFilter:() => showPrintPreviews?.()
       });
       printViewButtons = catalog.viewButtons;
-      hatCards = catalog.hatCards;
+      hatCard = catalog.hatCard;
       refreshPrintMaterial = catalog.refresh;
       instructions = catalog.assembly;
     } else {
@@ -1249,7 +1251,7 @@
       switchSource.href = 'https://www.thingiverse.com/thing:493721';
       const license = make('a', 'CC BY-SA 3.0');
       license.href = 'https://creativecommons.org/licenses/by-sa/3.0/';
-      switchNote.append(switchSource, ' by Sergey Chernyshev (', license, '). Print one hat first, with the icon and rim on the bed and the socket facing up. Align the center peg with the round hole in the stem, then press straight down. The two lips inside the square socket catch under the stem head. Check the fit with a light tug and a full press and release.');
+      switchNote.append(switchSource, ' by Sergey Chernyshev (', license, '). Print one hat first, with the icon and rim on the bed and the socket facing up. Align the square switch stem between the guide walls of the Reference-grip socket and press straight down. The two lips catch under the stem head. Check the fit with a light tug and a full press and release.');
       instructions.append(switchNote);
       const steps = make('ol');
       const rearCableRun = Math.round((lid.bounds[4]-meshes.get('UsbCable').bounds[1])*10)/10;
@@ -1262,8 +1264,8 @@
         'Plug the four jumper leads onto the LCD backpack. Lift the LCD through the underside opening, align the glass with the window and line up the four corner holes with the roof bosses. Fit one M2.5 × 6 mm screw through each hole, then tighten from underneath with a straight 1.5 mm hex key before installing the mainboard.',
         'Solder the Pico and all four switches to the mainboard. The Pico sits on two straight 20-pin strips with its USB socket facing the rear wall. Fit B1–B4 with their stems facing the roof. Copper traces connect each button directly to the Pico. Solder both right-angle headers with their pins pointing out toward the display-side long edge. Dry-fit the SG90 lead and shorten and recrimp it to leave a small service bend between the LCD and servo.',
         'With its components facing the roof, bring the mainboard through the underside. Align its four holes with the bosses and hold it 10 mm short of its seat. From the display side, slide the four LCD leads onto J1 and the three-wire servo plug onto J2. Match pin 1 to ground. Raise the board the last 10 mm, folding the service bend into the gap between the LCD and servo, clear of the horn and tray. Install four M2.5 × 6 mm screws from the solder side, inside the shell.',
-        `With the drawer and outlet insert removed, pass the Micro-B plug (up to 9 × 4 mm) inward through the exposed rectangular opening in the rear wall. Raise the 3 mm jacket into the upper half of the outlet and seat the plug fully in the Pico. About ${rearCableRun} mm of jacket lies between the molded plug and the rear face.`,
-        'Bring the printed insert up through the underside with its fork tilted about 18° away from the roof. Tuck the panel end into the rear wall first, then pivot the fork up behind the tapered shoulder of the seated plug. The two prongs capture the molded body and transfer an outward pull to the fixed rear wall. The insert closes the Ø3.6 mm outlet around the jacket.',
+        `With the drawer and outlet insert removed, feed the Micro-B plug through the 16 × 9 mm rear window. The fork fits the illustrated 9 × 4 mm molded plug. Raise the 3 mm jacket into the upper half of the outlet and seat the plug fully in the Pico. About ${rearCableRun} mm of jacket lies between the molded plug and the rear face.`,
+        'Bring the printed insert up through the underside with its fork tilted about 18° away from the roof. Slide the panel end 5 mm toward the rear wall into the window, then pivot the fork up behind the tapered shoulder of the seated plug. The two prongs capture the molded body and transfer an outward pull to the fixed rear wall. The insert closes the Ø3.6 mm outlet around the jacket.',
         'Loop one 2.5 mm nylon tie around the printed saddle, jacket and insert tongue to hold the fork in place. For service, remove the tray and release the tie. Tilt the fork clear of the plug, withdraw the insert inward, then unplug the cable by its molded body.',
         'Starting at the USB end, fit the Unit, Increase, Decrease and Start hats in that order. Press each hat through the roof onto its square switch stem and check that each button springs back.',
         'Test with the drawer empty and the servo horn at 0°. Push past the click to the stop, then pull straight out using the finger recess. The catch should release in one smooth pull. Repeat several times before loading a phone.',
@@ -1278,9 +1280,9 @@
       ['Badge-Dial', 'Lock dial'], ['Badge-Blank', 'Blank cover']
     ].map(([id, label]) => ({id, label}));
     const productionNotes = {
-      ReceiverBase:'Print floor down. The small ramp at the inner end engages the spring in the matching shell. Insert the drawer from the right with the finger recess facing out.',
-      LiftOffLid:'Print roof down. The rails, cable saddle and spring catch print with the shell. Clear any strings around the spring before inserting the drawer.',
-      UsbCableGate:'Print the flat exterior face on the bed using the same filament as the shell. The integral fork fits behind the molded Micro-B plug. Its retaining shoulders seat inside the rear wall.'
+      ReceiverBase:'Print floor down. The rear lip rises 2.4 mm above the floor and the phone stop rises 3 mm. Keep the taller ramp intact so the drawer clicks shut. Insert the drawer from the right with the finger recess facing out.',
+      LiftOffLid:'Print roof down. Clear the 16 × 9 mm USB window and fit the matching wide clip. Clear any strings around the spring before inserting the drawer.',
+      UsbCableGate:'Print the flat exterior face on the bed using the same filament as the shell. Use the shell with the 16 × 9 mm window. Check the fork on your plug with the USB jig first. The fitted clip leaves a 3.6 mm round outlet for the 3 mm cable.'
     };
     function printCard(item, directory) {
       const gauge = directory === 'fit-check/', badge = directory === 'print-badges/';
@@ -1318,16 +1320,10 @@
         }
         if (item.companion) {
           const companion = lockboxPrintList.find(part => part.id === item.companion);
-          const link = make('a', item.companion === 'Cap1' ? 'B1 hat STL' : 'USB outlet clip STL');
+          const link = make('a', item.companion === 'Cap1' ? 'B1 Reference-grip STL' : 'USB outlet clip STL');
           link.download = companion.file;
           link.href = cadDirectory + 'print/' + link.download;
           details.append(link);
-        }
-        if (item.id === 'Switch-Fit-Jig' && printViewButtons?.has('button-grip')) {
-          const related = make('button', 'View button grips in 3D');
-          related.setAttribute('aria-haspopup','dialog');
-          related.onclick = () => catalogPreviews.openGripFrom(related);
-          details.append(make('p', 'If the hat slips off the bare switch, try the button grip samples.'), related);
         }
         body.append(details);
       } else if (badge) {
@@ -1373,9 +1369,13 @@
       return card;
     }
     for (const item of fitChecks) grid.append(printCard(item, 'fit-check/'));
-    for (const item of lockboxPrintList) grid.append(printCard(item, 'print/'));
+    for (const item of lockboxPrintList) {
+      // The four PCB drawer hats share one card and one material-specific plate.
+      if (hatCard && /^Cap[1-4]$/.test(item.id)) continue;
+      grid.append(printCard(item, 'print/'));
+    }
     if (printProfiles) {
-      grid.append(...hatCards);
+      grid.append(hatCard);
       for (const item of badgeItems) grid.append(printCard(item, 'print-badges/'));
     }
     refreshPrintMaterial?.();
@@ -1385,7 +1385,7 @@
     modes.append(warning);
     const downloads = make('div');
     downloads.className = 'scene-plan-downloads';
-    const hats = make('a', boardIds.length ? 'Download four icon hats (STL)' : 'Download four button posts (STL)');
+    const hats = make('a', boardIds.length ? 'Download Reference-grip hats (STL ZIP)' : 'Download four button posts (STL)');
     hats.href = PRODUCT_DATA.config.cadDirectory + 'Pico-Button-Hats.zip';
     hats.download = 'Pico-Button-Hats.zip';
     downloads.append(download, hats);
@@ -1830,7 +1830,7 @@
     editor.hidden = !editing;
     detailTools.hidden = editing || designing;
     hatControl.hidden = !boardIds.length || !/^button-[1-4]$/.test(node.id);
-    inspectPeg.hidden = hatControl.hidden;
+    inspectGrip.hidden = hatControl.hidden;
     const inspecting = !$('model-parts-sidebar').hidden;
     if (mode === 'model' && inspecting) inspectedNode = node;
     const activeMode = printing ? printMode : designing ? surfaceMode : editing ? editMode :

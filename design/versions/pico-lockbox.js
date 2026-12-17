@@ -30,7 +30,7 @@ window.PRODUCT_DATA = (() => {
     return bounds;
   }
   const rgbFromHex = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-  for (const {id, title, parent, color, vertices, faces, faceColors, outerFaces} of lockboxMechanics) {
+  for (const {id, title, parent, color, vertices, faces, faceColors, outerFaces, gripFaces} of lockboxMechanics) {
     const rgb = rgbFromHex(color);
     const colors = faces.map(() => rgb);
     for (const [hex, indices] of Object.entries(faceColors || {})) {
@@ -38,6 +38,7 @@ window.PRODUCT_DATA = (() => {
       for (const i of indices) colors[i] = accent;
     }
     const mesh = {id, name: id, title, group: parent, vertices, faces, colors, baseColor: rgb};
+    if (gripFaces) mesh.gripFaces = gripFaces;
     if (pcb && id.includes('Screw')) mesh.screwFinish = rgb;
     if (outerFaces) {
       const indices = [...new Set(outerFaces.flatMap(i => faces[i]))];
@@ -55,6 +56,8 @@ window.PRODUCT_DATA = (() => {
       // Extend the shell down from the existing roof without moving its editing pivot.
       if (openBottom && id === 'LiftOffLid') center[2] = 23.75;
     }
+    // Extending the panel downward must not move the fork in saved layouts.
+    if (pcb && id === 'UsbCableGate') center[2] = 11.29;
     if (pcb && /^Cap[1-4]$/.test(id)) {
       // Keep the pivot from the original flat-bottom post for saved layouts.
       const switchZ = lockboxMounts['button-' + id.slice(3)][0][2];
@@ -298,9 +301,9 @@ window.PRODUCT_DATA = (() => {
     {id:'SG90-Fit-Cradle', label:'SG90 mounting cradle', orientation:'Roof face down',
       check:'Check that an M2.5 screw passes through each original ear hole. Tap both printed pilots M2.5 × 0.45, seat the servo, and fit both M2.5 × 6 mm screws. Each head should sit flat on its ear and hold the servo steady.'},
     {id:'Pico-USB-Fit-Jig', label:'Pico and USB cable jig', orientation:'Roof face down', companion:'UsbCableGate',
-      check:'First pass a 2.5 mm nylon tie through the printed saddle. Seat your Pico, plug in the Micro-B cable and fit the outlet clip behind the molded plug. Secure the clip and cable with the tie. A gentle pull on the cable should leave the plug fully seated.'},
-    {id:'Switch-Fit-Jig', label:'Switch and button hat jig', orientation:'Closed side on the bed, C opening upright', companion:'Cap1',
-      check:'Slide the bare switch in from the side. Seat all four leads and both pegs, then fit the B1 hat from above. It should spring back freely through the 15 mm opening. Tap the pilot M2.5 × 0.45 and check one M2.5 × 6 mm screw.'}
+      check:'First pass a 2.5 mm nylon tie through the printed saddle. Seat your Pico, feed the Micro-B plug through the 16 × 9 mm window and plug it in. Fit the wide outlet clip behind the molded plug. Secure the clip and cable with the tie. A gentle pull on the cable should leave the plug fully seated.'},
+    {id:'Switch-Fit-Jig', label:'Switch mounting jig', orientation:'Closed side on the bed, C opening upright', companion:'Cap1',
+      check:'Slide the bare switch in from the side. Seat all four leads and both pegs, then fit the B1 Reference-grip hat from above. It should spring back freely through the 15 mm opening. Tap the pilot M2.5 × 0.45 and check one M2.5 × 6 mm screw.'}
   ] : [];
   return {config: {version, title: versions[version], viewerOnly: true, cadDirectory, fitChecks, phoneLimit,
     cadFrontY: slide ? slide.direction[1] : -1,

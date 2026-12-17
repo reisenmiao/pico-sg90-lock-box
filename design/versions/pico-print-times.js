@@ -24,8 +24,8 @@ const picoPrintTimes = {
         "SG90-Fit-Cradle",
         "Switch-Fit-Jig"
       ],
-      "seconds": 3185,
-      "grams": 16.08
+      "seconds": 3204,
+      "grams": 16.25
     },
     "Mainboard-Fit-Check": {
       "parts": [
@@ -39,38 +39,22 @@ const picoPrintTimes = {
         "Rail-Housing",
         "Badge-Blank"
       ],
-      "seconds": 10915,
-      "grams": 115.36
+      "seconds": 10932,
+      "grams": 115.22
     },
     "Phone-Drawer": {
       "parts": [
         "Phone-Drawer"
       ],
-      "seconds": 7128,
-      "grams": 81.07
+      "seconds": 6978,
+      "grams": 78.17
     },
     "Cable-Outlet-Insert": {
       "parts": [
         "Cable-Outlet-Insert"
       ],
-      "seconds": 433,
-      "grams": 0.78
-    },
-    "B1-B2-B3": {
-      "parts": [
-        "B1-Unit",
-        "B2-Increase",
-        "B3-Decrease"
-      ],
-      "seconds": 747,
-      "grams": 3.16
-    },
-    "B4-Start": {
-      "parts": [
-        "B4-Start"
-      ],
-      "seconds": 452,
-      "grams": 1.08
+      "seconds": 522,
+      "grams": 1.0
     },
     "USB-and-POWER": {
       "parts": [
@@ -94,61 +78,6 @@ const picoPrintTimes = {
       "seconds": 97,
       "grams": 0.37
     },
-    "Square-Grip-Test": {
-      "parts": [
-        "Square-Grip-Light",
-        "Square-Grip-Firm"
-      ],
-      "seconds": 673,
-      "grams": 2.49
-    },
-    "Square-Hats-Light": {
-      "parts": [
-        "B1-Unit-Square-Light",
-        "B2-Increase-Square-Light",
-        "B3-Decrease-Square-Light",
-        "B4-Start-Square-Light"
-      ],
-      "seconds": 1750,
-      "grams": 4.99
-    },
-    "Square-Hats-Firm": {
-      "parts": [
-        "B1-Unit-Square-Firm",
-        "B2-Increase-Square-Firm",
-        "B3-Decrease-Square-Firm",
-        "B4-Start-Square-Firm"
-      ],
-      "seconds": 1739,
-      "grams": 5.0
-    },
-    "Square-Grip-Four-Sided": {
-      "parts": [
-        "Square-Grip-Four-Sided"
-      ],
-      "seconds": 479,
-      "grams": 1.25
-    },
-    "Square-Hats-Four-Sided": {
-      "parts": [
-        "B1-Unit-Square-Four-Sided",
-        "B2-Increase-Square-Four-Sided",
-        "B3-Decrease-Square-Four-Sided",
-        "B4-Start-Square-Four-Sided"
-      ],
-      "seconds": 1746,
-      "grams": 5.02
-    },
-    "Low-Profile-Hats": {
-      "parts": [
-        "B1-Unit-Low-Profile",
-        "B2-Increase-Low-Profile",
-        "B3-Decrease-Low-Profile",
-        "B4-Start-Low-Profile"
-      ],
-      "seconds": 1021,
-      "grams": 2.54
-    },
     "Reference-Grip-Hats": {
       "parts": [
         "B1-Unit-Reference-Grip",
@@ -166,49 +95,22 @@ const picoPrintTimes = {
     "Latch-Guided-Housing": 2042,
     "Latch-Guided-Slider": 481,
     "LCD-Fit-Frame": 1318,
-    "Pico-USB-Fit-Jig": 1005,
+    "Pico-USB-Fit-Jig": 1107,
     "SG90-Fit-Cradle": 1084,
     "Switch-Fit-Jig": 815,
     "Mainboard-Fit-Check": 1503,
-    "Rail-Housing": 10897,
+    "Rail-Housing": 10912,
     "Badge-Blank": 41,
-    "Phone-Drawer": 7128,
-    "Cable-Outlet-Insert": 433,
-    "B1-Unit": 451,
-    "B2-Increase": 449,
-    "B3-Decrease": 448,
-    "B4-Start": 452,
+    "Phone-Drawer": 6978,
+    "Cable-Outlet-Insert": 522,
     "Badge-USB": 68,
     "Badge-POWER": 72,
     "Badge-LOCK": 67,
     "Badge-Dial": 97,
-    "Square-Grip-Light": 480,
-    "Square-Grip-Firm": 480,
-    "B1-Unit-Square-Light": 478,
-    "B2-Increase-Square-Light": 480,
-    "B3-Decrease-Square-Light": 475,
-    "B4-Start-Square-Light": 482,
-    "B1-Unit-Square-Firm": 477,
-    "B2-Increase-Square-Firm": 475,
-    "B3-Decrease-Square-Firm": 476,
-    "B4-Start-Square-Firm": 478,
-    "Square-Grip-Four-Sided": 479,
-    "B1-Unit-Square-Four-Sided": 478,
-    "B2-Increase-Square-Four-Sided": 477,
-    "B3-Decrease-Square-Four-Sided": 475,
-    "B4-Start-Square-Four-Sided": 480,
-    "B1-Unit-Low-Profile": 249,
-    "B2-Increase-Low-Profile": 247,
-    "B3-Decrease-Low-Profile": 245,
-    "B4-Start-Low-Profile": 249,
     "B1-Unit-Reference-Grip": 416,
     "B2-Increase-Reference-Grip": 414,
     "B3-Decrease-Reference-Grip": 413,
     "B4-Start-Reference-Grip": 417
-  },
-  "gripPlate": {
-    "seconds": 480,
-    "grams": 1.05
   }
 };
 const picoPlaPrintTimes = {
@@ -236,8 +138,8 @@ const picoPlaPrintTimes = {
         "SG90-Fit-Cradle",
         "Switch-Fit-Jig"
       ],
-      "seconds": 2869,
-      "grams": 15.7
+      "seconds": 2888,
+      "grams": 15.87
     },
     "Mainboard-Fit-Check": {
       "parts": [
@@ -251,38 +153,22 @@ const picoPlaPrintTimes = {
         "Rail-Housing",
         "Badge-Blank"
       ],
-      "seconds": 10343,
-      "grams": 112.63
+      "seconds": 10360,
+      "grams": 112.49
     },
     "Phone-Drawer": {
       "parts": [
         "Phone-Drawer"
       ],
-      "seconds": 6579,
-      "grams": 79.16
+      "seconds": 6436,
+      "grams": 76.33
     },
     "Cable-Outlet-Insert": {
       "parts": [
         "Cable-Outlet-Insert"
       ],
-      "seconds": 403,
-      "grams": 0.76
-    },
-    "B1-B2-B3": {
-      "parts": [
-        "B1-Unit",
-        "B2-Increase",
-        "B3-Decrease"
-      ],
-      "seconds": 657,
-      "grams": 3.09
-    },
-    "B4-Start": {
-      "parts": [
-        "B4-Start"
-      ],
-      "seconds": 427,
-      "grams": 1.05
+      "seconds": 477,
+      "grams": 0.98
     },
     "USB-and-POWER": {
       "parts": [
@@ -306,61 +192,6 @@ const picoPlaPrintTimes = {
       "seconds": 95,
       "grams": 0.36
     },
-    "Square-Grip-Test": {
-      "parts": [
-        "Square-Grip-Light",
-        "Square-Grip-Firm"
-      ],
-      "seconds": 587,
-      "grams": 2.43
-    },
-    "Square-Hats-Light": {
-      "parts": [
-        "B1-Unit-Square-Light",
-        "B2-Increase-Square-Light",
-        "B3-Decrease-Square-Light",
-        "B4-Start-Square-Light"
-      ],
-      "seconds": 1522,
-      "grams": 4.87
-    },
-    "Square-Hats-Firm": {
-      "parts": [
-        "B1-Unit-Square-Firm",
-        "B2-Increase-Square-Firm",
-        "B3-Decrease-Square-Firm",
-        "B4-Start-Square-Firm"
-      ],
-      "seconds": 1519,
-      "grams": 4.88
-    },
-    "Square-Grip-Four-Sided": {
-      "parts": [
-        "Square-Grip-Four-Sided"
-      ],
-      "seconds": 446,
-      "grams": 1.22
-    },
-    "Square-Hats-Four-Sided": {
-      "parts": [
-        "B1-Unit-Square-Four-Sided",
-        "B2-Increase-Square-Four-Sided",
-        "B3-Decrease-Square-Four-Sided",
-        "B4-Start-Square-Four-Sided"
-      ],
-      "seconds": 1523,
-      "grams": 4.9
-    },
-    "Low-Profile-Hats": {
-      "parts": [
-        "B1-Unit-Low-Profile",
-        "B2-Increase-Low-Profile",
-        "B3-Decrease-Low-Profile",
-        "B4-Start-Low-Profile"
-      ],
-      "seconds": 944,
-      "grams": 2.48
-    },
     "Reference-Grip-Hats": {
       "parts": [
         "B1-Unit-Reference-Grip",
@@ -378,48 +209,21 @@ const picoPlaPrintTimes = {
     "Latch-Guided-Housing": 1934,
     "Latch-Guided-Slider": 458,
     "LCD-Fit-Frame": 1236,
-    "Pico-USB-Fit-Jig": 929,
+    "Pico-USB-Fit-Jig": 1031,
     "SG90-Fit-Cradle": 1031,
     "Switch-Fit-Jig": 765,
     "Mainboard-Fit-Check": 1321,
-    "Rail-Housing": 10324,
+    "Rail-Housing": 10341,
     "Badge-Blank": 41,
-    "Phone-Drawer": 6579,
-    "Cable-Outlet-Insert": 403,
-    "B1-Unit": 425,
-    "B2-Increase": 424,
-    "B3-Decrease": 422,
-    "B4-Start": 427,
+    "Phone-Drawer": 6436,
+    "Cable-Outlet-Insert": 477,
     "Badge-USB": 65,
     "Badge-POWER": 68,
     "Badge-LOCK": 64,
     "Badge-Dial": 95,
-    "Square-Grip-Light": 445,
-    "Square-Grip-Firm": 446,
-    "B1-Unit-Square-Light": 447,
-    "B2-Increase-Square-Light": 447,
-    "B3-Decrease-Square-Light": 445,
-    "B4-Start-Square-Light": 449,
-    "B1-Unit-Square-Firm": 447,
-    "B2-Increase-Square-Firm": 445,
-    "B3-Decrease-Square-Firm": 445,
-    "B4-Start-Square-Firm": 448,
-    "Square-Grip-Four-Sided": 446,
-    "B1-Unit-Square-Four-Sided": 447,
-    "B2-Increase-Square-Four-Sided": 447,
-    "B3-Decrease-Square-Four-Sided": 445,
-    "B4-Start-Square-Four-Sided": 449,
-    "B1-Unit-Low-Profile": 233,
-    "B2-Increase-Low-Profile": 232,
-    "B3-Decrease-Low-Profile": 231,
-    "B4-Start-Low-Profile": 234,
     "B1-Unit-Reference-Grip": 398,
     "B2-Increase-Reference-Grip": 396,
     "B3-Decrease-Reference-Grip": 395,
     "B4-Start-Reference-Grip": 399
-  },
-  "gripPlate": {
-    "seconds": 409,
-    "grams": 1.02
   }
 };
