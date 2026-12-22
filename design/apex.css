@@ -73,6 +73,25 @@ body:has(#model.apex-workspace:not([hidden])) .project-nav a[aria-current=page] 
 .apex-fit-actions {display:flex;align-items:center;flex:0 1 552px;flex-wrap:wrap;gap:6px}
 .apex-slide output {min-width:58px;font-weight:650;text-align:right}
 .apex-slide .apex-fit-actions {flex:0 1 auto}
+#model .apex-wheel:not([hidden]) {padding:6px 10px;gap:8px 14px}
+#model .apex-wheel button {min-width:86px;background:var(--ink);color:white;border-color:var(--ink)}
+#model .apex-wheel button:hover {background:#354a62}
+.apex-wheel .apex-measure {flex:1;gap:10px}
+.apex-wheel output {min-width:37px;text-align:right;font-weight:650}
+#model .apex-card-tool .purchase-actions button {
+  color:var(--ink);background:#fff3e9;border:1px solid #f4cba9;gap:7px
+}
+#model .apex-card-tool .purchase-actions button::before {
+  content:'';width:11px;height:11px;border-radius:50%;background:var(--accent)
+}
+#model .apex-card-tool .purchase-actions button:hover {background:#ffe5cf;border-color:var(--accent)}
+@media(max-width:480px) {
+  #model .apex-wheel:not([hidden]) {gap:6px;padding:5px}
+  #model .apex-wheel button {min-width:70px}
+  .apex-wheel .apex-measure {gap:4px}
+  .apex-wheel .apex-measure label {min-width:0}
+  .apex-wheel output {font-size:12px;min-width:33px}
+}
 .apex-deck strong {font-size:14px;letter-spacing:-.02em}
 .apex-deck-views {display:flex;align-items:stretch;gap:3px;padding:3px;border-radius:9px;background:#e2e8ef}
 #model .apex-deck-views button {background:transparent;border-color:transparent;padding:6px 12px;color:#425368}

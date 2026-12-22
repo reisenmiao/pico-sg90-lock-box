@@ -1,6 +1,6 @@
 'use strict';
 
-window.mountApexPrint = function mountApexPrint(container, data, files, adjustCharger, chargerFit, testCover, previewDeck) {
+window.mountApexPrint = function mountApexPrint(container, data, files, adjustCharger, chargerFit, testCover, previewDeck, previewTool) {
   const folder = data.config.nativePath.slice(0, data.config.nativePath.lastIndexOf('/') + 1);
   const ends = data.parts.filter(p => p.guide === 'end');
   const sides = data.parts.filter(p => p.guide === 'side');
@@ -245,6 +245,19 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     card.append(preview,body);
     return card;
   }
+  function toolCard() {
+    const card=make('article','','purchase-tile apex-card-tool');
+    card.dataset.category='Screws';
+    const body=make('div','','purchase-body'), actions=make('div','','purchase-actions');
+    const preview=make('button','Try the dial');
+    preview.onclick=previewTool;
+    actions.append(preview,download('Tool-card.3mf','Download 3MF','Download the four-piece tool card as 3MF'));
+    body.append(make('small','07e · Optional hand tool · 4 pieces','catalog-category'),
+      make('h3','Tool card with thumbwheel'),
+      make('p','Use the left socket for the hex head and slot, or the center socket for an M3 nut. The orange dial turns socket 07d below the card.'),actions);
+    card.append(previews.plate('apex-tool-card','Tool card',data.toolCard.parts,[-.27,-1,1.3]),body);
+    return card;
+  }
   const printedNotes = {
     HexDriver:'Print both sockets facing up. The left socket grips the hex head and slot together. The right socket seats an M3 nut. Use the narrow tip for recessed screws.',
     InlineSocket:'Print upright with the key up. Slide the rectangular end over the wrench tip for vertical use. Align the key with the slot and seat the hex head.',
@@ -316,6 +329,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     tile('09','Camera','Camera clamp panel',2,'Orange PETG',
       'Print flat with Ø5.8 mm recesses up. Fit over pins 1–3 and 9–11 counting from the antenna. Use two M2.5 × 10 mm nylon screws per panel.',
       part('Clamp'),files.Clamp,[.25,-1,1.6]),
+    ...(data.toolCard?[toolCard()]:[]),
     ...data.fasteners.map(p => tile(p.file.split('-')[0], 'Screws', p.title, p.qty,
       ['HexDriver','InlineSocket'].includes(p.name) ? 'Hand tool' : 'Fit check only', printedNotes[p.name], p, p.file,
       p.name === 'HexDriver' ? [-.23,-.68,1.6] : p.name === 'PrintedNut' || p.name === 'InlineSocket' ? [.45,-1,1.3] : [-1.65,-1,.35])),

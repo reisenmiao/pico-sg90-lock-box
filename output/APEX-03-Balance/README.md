@@ -70,7 +70,10 @@ For a Bambu Lab A1 with a 0.4 mm nozzle, open the [PETG screw project](Balance-S
 | [07a · Hex wrench with M3 nut seat](07a-Hex-driver-x1.stl) | 1 | Hand tool for the printed pairs |
 | [07b · 16 mm hex-head screw](07b-Printed-screw-16-x6.stl) | 6 | Three feet and three roof joints |
 | [07c · 45 mm hex-head screw](07c-Printed-screw-45-x3.stl) | 3 | Roof through spacer to empty pendant |
-| [07d · Vertical socket](07d-Inline-socket-x1.stl) | 1 | Removable socket for the tip of 07a |
+| [07d · Vertical socket](07d-Inline-socket-x1.stl) | 1 | Fits the wrench and the tool card |
+| [07e · Tool card](07e-Tool-card-x1.stl) | 1 | Two fixed sockets and the dial bearing |
+| [07f · Thumbwheel](07f-Thumbwheel-x1.stl) | 1 | Turns 07d below the card |
+| [07g · Retaining clip](07g-Retainer-x1.stl) | 1 | Fits into the groove on 07f |
 | [08 · Matching nut](08-Printed-nut-x9.stl) | 9 | One per screw, 5.5 mm across flats and 2.4 mm thick |
 
 ### Using the 07a wrench and 07d vertical socket
@@ -83,6 +86,18 @@ The [driver](07a-Hex-driver-x1.stl) is one 54 × 13.2 × 3.6 mm part. Print it f
 - **Tip** — The socket rim cannot enter the deck and roof recesses. Switch to the narrow blade as the rim approaches the frame. Turn the unloaded deck over to reach the lower screws. Insert the 3.6 × 0.8 mm blade straight into the slot. Stop if it flexes or slips.
 
 The [CORE One+ test plate](Driver-test.3mf) contains the wrench, vertical socket, one printed 16 mm screw and one matching printed nut. Select your printer and material in the slicer. See the [tool](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=HexDriver#model) or the [socket cutaway](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=HexDriver&driver=section#model) for the assembly orientation.
+
+### Tool card with a rotary dial
+
+[Spin the dial](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=ToolCard#model) · [Exploded view](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=ToolCard&tool=exploded#model) · [Four-piece 3MF](Tool-card.3mf) · [Assembly STEP](Tool-card.step)
+
+The card measures 72 × 34 × 3.6 mm. With the dial and socket installed, the assembly is 22 mm thick. The left socket grips the outer hex and straight slot of an APEX printed screw together. The center seat holds a 5.5 mm hex nut and lets the screw pass through. The 26 mm dial turns the vertical socket below the card while the card stays still.
+
+1. Open the 3MF at 100% in PrusaSlicer and select the CORE One+ and your filament profile. Start with PETG, a 0.4 mm nozzle, 0.16 mm layers and four perimeters. Print the card sockets up, the wheel face down with the shaft upright, the clip flat, and 07d with its hex facing up. Check that the blade slices correctly and that the bridges over the fingertip recess and inside 07d stay clear.
+2. Remove any first-layer flare. Insert the shaft through the card from above. Slide the open end of the clip sideways into the groove just below the card. Check that the clip stays seated and the dial turns freely. Stop if the clip cracks or the dial binds.
+3. Slide the rectangular end of 07d over the shaft until it meets the shoulder. Hold it in place, align the key with the screw slot and turn the dial gently. Remove 07d for final seating with the narrow tip when the screw enters a recess. The socket is a slip fit and can come off if unsupported.
+
+The CAD model allows 0.30 mm radial clearance at the bearing. STEP and STL checks covered a full turn and both printed screw lengths. Clip retention, friction and torque capacity still need a physical test.
 
 ## Balance in the CAD model
 

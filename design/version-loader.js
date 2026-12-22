@@ -22,7 +22,7 @@ const picoBox = version === 'pico-lockbox-pcb';
 const apexProduct = version === 'apex-03-balance';
 if(apexProduct){
  document.getElementById('model').classList.add('apex-workspace');
- for(const href of ['apex.css?v=94feff491a53','apex-print.css?v=4a78f6944059']){
+ for(const href of ['apex.css?v=4908010d87d3','apex-print.css?v=4a78f6944059']){
   const link=document.createElement('link');
   link.rel='stylesheet';link.href=href;document.head.appendChild(link);
  }
@@ -45,7 +45,7 @@ picker.onchange=()=>{
 };
 const englishPage = document.documentElement.lang === 'en';
 document.getElementById('versionSummary').textContent=(englishPage ? 'Loading ' : 'Loading ')+versions[version]+'…';
-const script=document.createElement('script');script.src=apexProduct?'versions/apex-03-balance.js?v=d66fc45ad5c4':'versions/'+(picoBox ? 'pico-lockbox' : version)+'.js?v=ece4ae924f41';
+const script=document.createElement('script');script.src=apexProduct?'versions/apex-03-balance.js?v=3f90a0690249':'versions/'+(picoBox ? 'pico-lockbox' : version)+'.js?v=ece4ae924f41';
 script.onerror=()=>{document.getElementById('versionSummary').textContent=englishPage ? 'Could not load the model. Reload to try again.' : 'Model failed to load. Check the versions folder. ';};
 let rearPrintLoading;
 window.ensureRearPrint=()=>{
@@ -66,7 +66,7 @@ script.onload=()=>{
  const viewer=document.createElement('script');viewer.src='viewer.js?v=e18b78f3f62f';
  viewer.onload=()=>{
   if(CONFIG.viewerOnly){
-   const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=aa9faa89b522':hierarchyView?'main-view.js?v=ece4ae924f41':'mailbox-view.js?v=b64a59151d82';
+   const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=bb43292b6b04':hierarchyView?'main-view.js?v=ece4ae924f41':'mailbox-view.js?v=b64a59151d82';
    mailbox.onerror=()=>{document.querySelector('.viewerPanel h2').textContent=englishPage ? 'Could not load the 3D viewer.' : 'Mailbox viewer failed to load';};
    document.body.appendChild(mailbox);return;
   }
@@ -90,7 +90,7 @@ script.onload=()=>{
 };
 async function loadModel() {
  if (picoBox || apexProduct) {
-  const dependencies = apexProduct ? ['print-catalog.js?v=0f28753982a1', 'print-catalog-preview.js?v=a66d19ce6235', 'apex-print.js?v=14c613f12369'] : ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
+  const dependencies = apexProduct ? ['print-catalog.js?v=0f28753982a1', 'print-catalog-preview.js?v=a66d19ce6235', 'apex-print.js?v=c3e4c0f59da3'] : ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
     'button-window', 'surface-defaults', 'surface-design', 'pico-latch-tip', 'pico-spring-inspection', 'pico-print-times']
     .map(file => 'versions/' + file + '.js?v=ece4ae924f41');
   if(picoBox) dependencies.push('print-catalog.js?v=ece4ae924f41', 'print-catalog-preview.js?v=a66d19ce6235');

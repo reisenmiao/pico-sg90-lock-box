@@ -18,6 +18,7 @@
   };
   const partKey = p => p.family==='PrintedFastener' ? p.name : p.guide || p.family || p.name;
   const hints = {
+    ToolCard:'The left socket grips the screw’s outer hex and engages its slot. The center holds an M3 nut. Turn the orange thumbwheel to drive socket 07d below the card.',
     HexDriver:'The left socket grips both the hex and slot. The right seat holds an M3 nut. Slide 07d onto the tip to drive the screw vertically.',
     InlineSocket:'Slide the rectangular opening onto tool 07a. The raised key enters the slot while the six walls grip the head. Print with the key up.',
     Printed16:'External hex · 5.5 mm across flats, 2 mm tall. Use the shallow slot when the head sits inside the deck. Fit three at the feet and three at the roof with matching printed nuts.',
@@ -146,8 +147,11 @@
     }
     delete p.runs; delete p.xyz; delete p.triangles;
   }
-  for(const p of [...PARTS,...data.extras,...data.fasteners]) decodeMesh(p);
+  const toolPieces=data.toolCard?.parts || [];
+  const [toolCard,thumbwheel,retainer,cardSocket]=toolPieces;
+  for(const p of [...PARTS,...data.extras,...data.fasteners,...toolPieces]) decodeMesh(p);
   const parts=[...PARTS,...data.extras.filter(p=>!p.name.endsWith('Finish')),...data.fasteners];
+  if(toolCard)parts.push(toolCard);
 
   // Shared navigation. Preserve the existing sidebar and model/inspector buttons.
   full.textContent='Main View';
@@ -257,6 +261,77 @@
   inspector.prepend(tools);
   tools.append($('detailTitle'),actions);
   actions.append(partReset);
+  const wheelPanel=element('div','apex-charge apex-wheel');
+  wheelPanel.hidden=true;
+  tools.after(wheelPanel);
+  const spin=element('button'), wheelRange=element('input'), wheelValue=element('output');
+  const wheelLabel=element('label','','Dial angle'), wheelMeasure=element('div','apex-measure');
+  wheelRange.type='range';
+  wheelRange.id='apexDialAngle';
+  wheelRange.min=0; wheelRange.max=360; wheelRange.value=0;
+  wheelLabel.htmlFor=wheelRange.id;
+  wheelValue.setAttribute('for',wheelRange.id);
+  wheelValue.setAttribute('aria-hidden','true');
+  wheelMeasure.append(wheelLabel,wheelRange,wheelValue);
+  wheelPanel.append(spin,wheelMeasure);
+  const toolViews={
+    assembled:['Assembled',[-.27,-1,1.3],hints.ToolCard],
+    underside:['Underside',[.25,-1,-1.25],'Hold socket 07d on the shaft while starting the screw. Pull it off to reach a recessed head with the narrow blade.'],
+    exploded:['Exploded',[-.58,1,.54],'Insert the dial from above. Slide the clip into the groove below the card, then slip socket 07d onto the rectangular shaft.']
+  };
+  let toolView=Object.hasOwn(toolViews,query.get('tool'))?query.get('tool'):'assembled';
+  const toolNote=element('span');
+  const toolButtons=Object.entries(toolViews).map(([key,[caption]])=>{
+    const b=element('button','',caption);
+    b.dataset.pose=key;
+    b.onclick=()=>{toolView=key;reset(detail);syncUrl();};
+    return b;
+  });
+  let spinFrame=0, wheelCos=1, wheelSin=0;
+  function toolPoint(v,p) {
+    const [x,y,z]=v, apart=toolView==='exploded';
+    if(p===retainer)return apart?[x,y+30,z-6]:v;
+    if(p!==thumbwheel && p!==cardSocket)return v;
+    const [cx,cy]=data.toolCard.axis;
+    const lift=apart?(p===thumbwheel?13:-13):0;
+    return [cx+wheelCos*(x-cx)-wheelSin*(y-cy),cy+wheelSin*(x-cx)+wheelCos*(y-cy),z+lift];
+  }
+  function turnWheel(degrees) {
+    // Positive dial readings turn clockwise when viewed from above.
+    const angle=-degrees*Math.PI/180;
+    wheelCos=Math.cos(angle); wheelSin=Math.sin(angle);
+    wheelRange.value=Math.round(degrees);
+    wheelValue.value=wheelRange.value+'°';
+    wheelRange.setAttribute('aria-valuetext',wheelRange.value+' degrees');
+  }
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  function stopSpin() {
+    cancelAnimationFrame(spinFrame);
+    spinFrame=0;
+    spin.textContent=reducedMotion.matches?'Turn 30°':'Spin dial';
+  }
+  spin.onclick=()=>{
+    if(spinFrame)return stopSpin();
+    const from=Number(wheelRange.value)%360;
+    if(reducedMotion.matches) {
+      turnWheel((from+30)%360);detail.draw();return;
+    }
+    const start=performance.now();
+    spin.textContent='Stop dial';
+    function tick(now) {
+      const progress=Math.min(1,Math.max(0,(now-start)/2100));
+      const angle=from+180*(1-Math.cos(progress*Math.PI));
+      turnWheel(angle>360?angle-360:angle);
+      detail.draw();
+      if(progress<1)spinFrame=requestAnimationFrame(tick);
+      else stopSpin();
+    }
+    spinFrame=requestAnimationFrame(tick);
+  };
+  wheelRange.oninput=()=>{stopSpin();turnWheel(Number(wheelRange.value));detail.draw();};
+  reducedMotion.addEventListener('change',stopSpin);
+  turnWheel(0);
+  stopSpin();
   const info=element('div','apex-info');
   inspector.append(info);
   $('viewer').setAttribute('aria-label','APEX camera tripod. Rotate or select a part to inspect.');
@@ -611,9 +686,11 @@
         (!fitting || ['Deck','Stop','Jaw','Shim','CableCover'].includes(p.family)) &&
         (p.family!=='CableCover'||withPuck) &&
         (p.family!=='Shim'||height<8)),...data.extras.filter(include)];
+      if(chosen===toolCard)return toolPieces;
       return isDriver(chosen) ? driverParts() : [chosen];
     }
     point(v,p) {
+      if(this.kind!=='full' && chosen===toolCard)return toolPoint(v,p);
       if (this.kind==='full' && sliding) return slidePoint(v,p);
       v=position(v,p);
       if (this.kind!=='full') return v;
@@ -667,7 +744,7 @@
       if (whole && sliding) flipSlide.textContent=Math.sin(this.tilt)<0?'Top view':'Underside';
       if (whole && deckMode) deckSide.textContent=Math.sin(this.tilt)<0?'Top view':'Underside';
       if ((whole && phone && !sliding && (!deckMode || deckMode==='stand')) || (!whole && chosen.name==='Phone')) this.paintScreen?.();
-      this.tag.textContent = whole ? '' : chosen.family ? 'Printed part' :
+      this.tag.textContent = whole ? '' : chosen===toolCard ? 'Tool card · 4 pieces' : chosen.family ? 'Printed part' :
         ['Camera','Phone'].includes(chosen.name)||isPuck(chosen)?'Reference device':'Assembly hardware';
     }
   }
@@ -697,6 +774,10 @@
       v.tilt=pose ? pose[1] : sliding ? .91 : fitting ? 1.33 : .536;
     } else if (chosen.name==='Camera') {
       return showBoardSide(true);
+    } else if (chosen===toolCard) {
+      toolButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pose===toolView)));
+      toolNote.textContent=toolViews[toolView][2];
+      return setCadView(v,toolViews[toolView][1]);
     } else if (isDriver(chosen)) {
       const inline=chosen.name==='InlineSocket';
       driverButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pose===driverView)));
@@ -719,7 +800,12 @@
     v.fit();
   }
   $('reset').onclick=()=>reset(view);
-  partReset.onclick=()=>reset(detail);
+  partReset.onclick=()=>{
+    if(chosen===toolCard) {
+      stopSpin();turnWheel(0);toolView='assembled';syncUrl();
+    }
+    reset(detail);
+  };
   function toggles() {
     slideButton.setAttribute('aria-pressed',String(sliding));
     slidePanel.hidden=!sliding;
@@ -829,7 +915,7 @@
   $('apexHardware').onclick=()=>{hardware=!hardware;toggles();};
   $('apexExplode').onclick=()=>{explode=!explode;view.zoom=1;toggles();};
   function groupOf(p) {
-    if(p.family==='PrintedFastener')return 'Printed screws';
+    if(p.family==='PrintedFastener' || p===toolCard)return 'Printed screws';
     if(p.family==='Stop')return 'Phone guides';
     if(['Jaw','Shim','CableCover'].includes(p.family))return 'Wireless charging';
     if(['Canopy','Spacer','Pendant','Clamp'].includes(p.family))return 'Camera mount';
@@ -839,7 +925,7 @@
   function showTree() {
     const filter=$('search').value.toLowerCase().trim();
     const active=parts.filter(p=>p.family!=='Shim'||shimSize);
-    const found=active.filter(p=>[p.title,p.name,p.family,groupOf(p),hints[partKey(p)]]
+    const found=active.filter(p=>[p.title,p.name,p.family,p.file,groupOf(p),hints[partKey(p)]]
       .join(' ').toLowerCase().includes(filter));
     const tree=$('parts');
     tree.replaceChildren();
@@ -868,14 +954,33 @@
     $('count').textContent=found.length+' of '+active.length+' entries · '+(PARTS.length-(shimSize<.2?1:0))+' printed pieces';
   }
   $('search').oninput=showTree;
+  function inspectTool(name,pose='tool') {
+    chosen=parts.find(p=>p.name===name);
+    driverView=pose;
+    if(chosen===toolCard)toolView='assembled';
+    $('search').value='';
+    setMode('parts-inspector');
+    (chosen===toolCard?spin:actions.firstChild).focus({preventScroll:true});
+  }
+  function toolLink(title,name,pose) {
+    const b=element('button','',title);
+    b.onclick=()=>inspectTool(name,pose);
+    return b;
+  }
   function updateDetail() {
     $('detailTitle').textContent=chosen.title;
+    const card=chosen===toolCard;
+    stopSpin();
+    // Let the GPU rotate the dial and socket without rebuilding the card mesh.
+    detail.rigidParts=card;
+    wheelPanel.hidden=!card;
+    $('partViewer').setAttribute('aria-label',card?'Tool card with an orange dial driving the vertical socket. Drag to rotate the view.':'Isolated component. Drag to rotate.');
     const camera=chosen.name==='Camera';
     const printedFastener=chosen.family==='PrintedFastener';
     const driver=isDriver(chosen);
     const inline=chosen.name==='InlineSocket';
     const screw=printedFastener && !driver && chosen.name!=='PrintedNut';
-    actions.classList.toggle('toolbar',camera || printedFastener);
+    actions.classList.toggle('toolbar',camera || printedFastener || card);
     if (camera) {
       actions.replaceChildren(lensSide,cardSide,partReset);
       const boardFiles=element('div','apex-board-files');
@@ -883,7 +988,8 @@
       info.replaceChildren(element('strong','','PCB · 67.6 × 28.3 mm incl. antenna'),element('span','',hints.Camera),boardFiles);
       return reset(detail);
     }
-    if(driver) {
+    if(card) actions.replaceChildren(...toolButtons,partReset);
+    else if(driver) {
       const options=inline?['tool','vertical','section','back']:['tool','head','section','nut','vertical','blade'];
       if(!options.includes(driverView))driverView='tool';
       driverButtons[0].textContent=inline?'Socket only':'Tool only';
@@ -893,35 +999,28 @@
     const key=partKey(chosen);
     const b=['Charger','ChargerLead','Shim','ChargerScrews','ChargerNuts'].includes(key)
       ? bounds(chosen.vertices.map(v=>position(v,chosen))) : chosen.bounds;
-    const dims=(chosen.stlSize || b.slice(3).map((v,i)=>Number((v-b[i]).toFixed(2)))).join(' × ')+' mm';
-    info.replaceChildren(element('strong','',(driver?'Tool size · ':'XYZ envelope · ')+dims),driver?driverNote:element('span','',hints[key]));
-    if(key==='Shim') {
+    const dims=(card?data.toolCard.size:chosen.stlSize || b.slice(3).map((v,i)=>Number((v-b[i]).toFixed(2)))).join(' × ')+' mm';
+    info.replaceChildren(element('strong','',(driver||card?'Tool size · ':'XYZ envelope · ')+dims),
+      card?toolNote:driver?driverNote:element('span','',hints[key]));
+    if(card) {
+      info.append(link('4 pieces · 3MF','Tool-card.3mf'),link('Tool card STEP','Tool-card.step'),
+        toolLink('07a wrench','HexDriver'),toolLink('07d socket','InlineSocket'));
+    } else if(key==='Shim') {
       info.append(shimURL?shimLink.cloneNode(true):element('strong','',shimNote()));
     } else if(chosen.family) {
       info.append(link('Download STL',printedFastener ? chosen.file : files[key]));
     }
     if(driver) {
-      const other=element('button','',inline?'View wrench':'Vertical cutaway');
-      other.onclick=()=>{
-        chosen=data.fasteners.find(p=>p.name===(inline?'HexDriver':'InlineSocket'));
-        driverView=inline?'tool':'section';
-        $('search').value='';showTree();updateDetail();syncUrl();
-      };
       info.append(link('Download STEP',inline?'07d-Inline-socket.step':'07a-Hex-driver.step'),
-        link('4-piece test · 3MF','Driver-test.3mf'),other);
+        link('4-piece test · 3MF','Driver-test.3mf'),
+        inline?toolLink('View wrench','HexDriver'):toolLink('Vertical cutaway','InlineSocket','section'));
+      if(toolCard)info.append(toolLink('07e tool card','ToolCard'));
     }
     if(screw || chosen.name==='PrintedNut') {
-      const tool=element('button','','View hand tool');
-      tool.onclick=()=>{
-        driverView=screw?'head':'nut';
-        chosen=data.fasteners.find(p=>p.name==='HexDriver');
-        $('search').value='';
-        showTree(); updateDetail(); syncUrl();
-      };
-      info.append(tool);
+      info.append(toolLink('View hand tool','HexDriver',screw?'head':'nut'));
     }
-    if(printedFastener || ['FootScrews','CrownScrews','LongScrews','LegNuts','PendantNuts'].includes(key)) {
-      const printed = element('button','',printedFastener?'Screw plates':'View printable screws');
+    if(card || printedFastener || ['FootScrews','CrownScrews','LongScrews','LegNuts','PendantNuts'].includes(key)) {
+      const printed = element('button','',card || printedFastener?'Screw plates':'View printable screws');
       printed.onclick=()=>{
         setMode('print-list');
         filterPrint('Screws');
@@ -953,6 +1052,8 @@
     if(mode==='parts-inspector') url.searchParams.set('part',chosen.name); else url.searchParams.delete('part');
     if(mode==='parts-inspector' && isDriver(chosen) && driverView!=='tool') url.searchParams.set('driver',driverView);
     else url.searchParams.delete('driver');
+    if(mode==='parts-inspector' && chosen===toolCard && toolView!=='assembled') url.searchParams.set('tool',toolView);
+    else url.searchParams.delete('tool');
     if(mode!=='print-list') url.searchParams.delete('category');
     if(fitting || radius!==28 || height!==6){
       url.searchParams.set('charger',diameter.range.value);
@@ -971,6 +1072,7 @@
   }
   const showModel=full.onclick, showInspector=inspect.onclick;
   function setMode(next) {
+    if(next!=='parts-inspector') {stopSpin();wheelPanel.hidden=true;}
     if(sliding && next!=='main')setSlide(false);
     if(deckMode && next!=='main')setDeck('');
     mode=next;
@@ -984,7 +1086,7 @@
         for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,...(data.coreDeck || []),data.panelFit]) if(!p.vertices) decodeMesh(p);
         filterPrint=window.mountApexPrint(printList,data,files,()=>{setMode('main');setFitting(true);},
           ()=>({size:dimensions(),note:shimNote(),stock:shimSize===2,shim:shimURL && shimLink.cloneNode(true)}),
-          ()=>{setMode('main');setSlide(true);},openDeck);
+          ()=>{setMode('main');setSlide(true);},openDeck,()=>inspectTool('ToolCard'));
       } else {
         filterPrint();
       }
