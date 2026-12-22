@@ -18,13 +18,15 @@
   };
   const partKey = p => p.family==='PrintedFastener' ? p.name : p.guide || p.family || p.name;
   const hints = {
-    Printed16:'Try a PH1 screwdriver in the 2 mm deep cross recess. Three screws fit the deck and three fit the roof. Use matching printed nuts.',
-    Printed45:'Try a PH1 screwdriver with the roof, spacers and empty pendant. Fit metal hardware before adding the camera.',
+    Printed16:'Use a flat blade in the 4 × 1 mm straight slot. Three screws fit the deck and three fit the roof. Use matching printed nuts.',
+    Printed45:'Use a flat blade in the 4 × 1 mm straight slot. Test with the roof, spacers and empty pendant. Fit metal hardware before adding the camera.',
     PrintedNut:'Fits both printed screw lengths. The 3.1 mm thread has a 1.2 mm pitch. Keep these nuts separate from standard M3 hardware.',
     Deck:'Feed the plug through the slot behind the puck. Press the cable into the underside channel and check that the deck sits flat.',
     Jaw:'Fit four with M2.5 × 6 mm screws. Align their outer ends with the same mark for a 40–60 mm puck.',
     Shim:'The shim sets the charging height and leaves room under the cover for the side lead.',
-    CableCover:'Print with the flat face down. Fit the ribs into the slot and slide the curved edge up to the puck. Check the lead moves freely underneath.',
+    CableCover:'Print with the hooks up. Slide the nut into the tab from the cable channel. Insert both hooks by the empty puck seat and slide toward the rear leg. Fasten from below.',
+    CoverScrew:'Insert one M2.5 × 10 mm screw up through the recessed slot under the deck. Loosen it slightly to slide the cover and tighten gently to lock.',
+    CoverNut:'Before fitting the cover, slide one M2.5 nut into the tab from the cable channel. Align the flats with the parallel walls of the 5.4 mm pocket.',
     Charger:'Use Charger fit to enter the diameter and thickness of your puck.',
     ChargerLead:'The side lead drops under the sliding cover. The channel underneath the deck runs past the rear screw to the rim.',
     ChargerScrews:'Use four M2.5 × 6 mm socket-head screws from above. Check the tips clear the desk.',
@@ -32,17 +34,17 @@
     Strut:'Three Twin legs stand 120° apart around the deck.',
     end:'Fit one M2.5 × 10 mm socket-head screw from above and an M2.5 nut under the deck.',
     side:'Use an M2.5 × 10 mm screw from above. Slide the M2.5 nut into the track under the deck.',
-    Pendant:'Fit the camera lens down. The USB-end posts support both PCB holes. Check for a small gap above each rectangular USB-C stop before tightening.',
-    Clamp:'Each slot clears three pins. Counting from the antenna, fit panel 1 over pins 1–3 and panel 2 over pins 9–11. Use two M2.5 × 16 mm screws per panel.',
+    Pendant:'Fit the camera lens down on the USB-end posts. Check clearance at both USB-C stops. Six 5.4 × 6.4 mm rectangular pockets hold four panel nuts and two USB nuts.',
+    Clamp:'Face the screw recesses up. Counting from the antenna, fit panel 1 over pins 1–3 and panel 2 over pins 9–11. Each panel takes two M2.5 × 10 mm nylon screws.',
     Spacer:'The three 28 mm sleeves keep the camera cradle level.',
     Canopy:'The outer holes secure the legs. The inner three suspend the camera.',
     Camera:'diymore ESP32-S3-CAM N16R8 · OV5640 · Component heights are estimated.',
     Phone:'150 × 71.9 mm reference phone. Keep its camera bump toward the engraved front edge, clear of the charger lead.',
-    ClampScrews:'Fit two M2.5 × 16 mm screws per panel before attaching the pendant to the roof.',
-    ClampNuts:'Seat four M2.5 hex nuts in the shallow pockets under the pendant.',
-    USBScrews:'Check the actual board holes against the 24.9 mm spacing. Fit two M2.5 × 12 mm screws with insulating washers before installing the roof.',
+    ClampScrews:'Fit two M2.5 × 10 mm nylon screws per panel before attaching the roof. The Ø5.8 mm head recesses are 1.4 mm deep. Check the fit with sample 00h.',
+    ClampNuts:'Insert four M2.5 nylon nuts from below. Align two flats with the long walls of each 5.4 × 6.4 mm rectangular pocket. Seat each nut 5.2 mm into the pendant.',
+    USBScrews:'Check the actual board holes against the 24.9 mm spacing. Fit two M2.5 × 10 mm nylon screws and the 1 mm insulating washers before installing the roof.',
     USBWashers:'Use 1 mm thick insulating washers, Ø5 mm with a Ø2.7 mm bore. Trim each flat 1.65 mm from the center and face it toward the adjacent USB tab.',
-    USBNuts:'Fit two M2.5 nuts underneath the USB supports. Tighten gently with the board sitting flat.',
+    USBNuts:'Seat two M2.5 nylon nuts in the 2 mm deep USB pockets. Align the flats with the long walls, parallel to the USB edge. Tighten gently with the board sitting flat.',
     FootScrews:'Three M3 × 16 mm screws run up from below the deck.',
     CrownScrews:'Three M3 × 16 mm screws join the canopy and leg tabs.',
     LegNuts:'One M3 nut at each end of the three legs.',
@@ -74,10 +76,10 @@
   function addRenders(header) {
     const renders=[
       ['APEX-03-Balance','Front'],['Angle','Side angle'],['Above','Above'],['Plan','Plan'],
-      ['Exploded','Exploded view'],['Top','Top'],['Roof','Circular roof'],['Pendant','Camera cradle'],
-      ['Mount','Slotted camera panels'],['Supports','USB-C stops and board supports'],['USB','USB-C assembly'],
-      ['ESP32-S3-CAM','ESP32-S3-CAM · Both faces'],['Floor','Wireless charger'],
-      ['Underside','Charging cable under the deck'],['Seat','Adjustable stops and shim']
+      ['Exploded','Exploded view'],['Top','Top'],['Roof','Circular roof'],['Pendant','Camera cradle · original hardware'],
+      ['Mount','Slotted camera panels · original hardware'],['Supports','USB-C stops · original supports'],['USB','USB-C assembly · original hardware'],
+      ['ESP32-S3-CAM','ESP32-S3-CAM · Both faces'],['Floor','Wireless charger · earlier cover'],
+      ['Underside','Cable route · earlier deck'],['Seat','Stops and shim · earlier deck']
     ];
     const open=element('button','apex-renders','Renders');
     const thumb=element('img');
@@ -159,6 +161,8 @@
   $('nativeModel').before(downloads);
   downloads.append(step,$('nativeModel'));
   $('nativeModel').textContent='FreeCAD';
+  const nativeRevision=data.revisions?.[data.config.nativePath.slice(root.length)];
+  if(nativeRevision && location.protocol!=='file:') $('nativeModel').search='?v='+nativeRevision;
   for(const a of downloads.children) icon(a,'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5');
   const printList=element('section');
   printList.id='apexPrint'; printList.hidden=true;
@@ -171,7 +175,7 @@
   addRenders(command);
   bar.replaceChildren($('reset'));
   bar.insertAdjacentHTML('afterbegin',
-    '<button id="apexCharge">Charger fit</button>'+
+    '<button id="apexCharge">Charger fit</button><button id="apexSlide">Cover slide</button>'+
     '<button id="apexPhone">Phone</button><button id="apexHardware">Hardware</button>'+
     '<button id="apexExplode">Exploded view</button>');
   icon($('reset'),'M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7');
@@ -237,6 +241,67 @@
   let fitting=query.has('charger') && query.get('fit')!=='0', withPuck=true;
   let phone=!fitting, hardware=true, explode=false;
   let radius=+diameter.range.value/2, height=+thickness.range.value;
+  // Test 00g and 12 on their own, without the puck obstructing the
+  // loading end. The same cover and fastener meshes serve the assembly.
+  const slideButton=$('apexSlide');
+  const slidePanel=element('div','apex-charge apex-slide');
+  adjust.after(slidePanel);
+  const slideBar=element('div','apex-measure'), slideControls=element('div','apex-fit-actions');
+  const slideInput=element('input'), slideValue=element('output'), slideLabel=element('label','','Cover travel');
+  slideInput.type='range'; slideInput.id='apexCoverTravel';
+  slideInput.min=0;slideInput.max=10;slideInput.step=.1;
+  slideInput.value=String(30-radius);
+  slideLabel.htmlFor=slideInput.id;
+  slideLabel.append(element('small','','0–10 mm'));
+  slideBar.append(slideLabel,slideInput,slideValue);
+  const lock=element('button'), remove=element('button'), flipSlide=element('button','','Underside');
+  const slideNote=element('span','apex-charge-note');
+  slideNote.setAttribute('aria-live','polite');
+  slideControls.append(lock,remove,flipSlide,link('Test plate · 3MF','Charger-test.3mf'));
+  slidePanel.append(slideBar,slideControls,slideNote);
+  let sliding=query.get('cover')==='slide' && !query.has('view') && !query.has('part');
+  let fastened=false, unloaded=false, loading=0, slideFrame=0;
+  const seat={...data.chargerKit[0],name:'SlideSeat'};
+  decodeMesh(seat);
+  const slidePieces=[seat,...parts.filter(p=>['CableCover','CoverScrew','CoverNut'].includes(p.name))].map(p=>{
+    const tint={SlideSeat:[.24,.31,.39],CableCover:[1,.36,.04],CoverScrew:[.74,.81,.87],CoverNut:[.82,.85,.89]}[p.name];
+    return {...p,colors:Array(p.faces.length).fill(tint)};
+  });
+  const slideOffset=()=>Number(slideInput.value)-2;
+  function slidePoint(v,p) {
+    if(p===slidePieces[0])return v.map((a,i)=>a-data.slideOrigin[i]);
+    const shift=slideOffset(), run=Math.min(1,loading/.75);
+    if(p.name==='CableCover'||p.name==='CoverNut')return [v[0]+shift+(30-shift)*run,v[1],v[2]+Math.max(0,loading-.75)*64];
+    return [v[0]+shift,v[1],v[2]+(p.name==='CoverScrew' && !fastened ? -.25 : 0)];
+  }
+  function updateSlide() {
+    slideInput.disabled=fastened||unloaded||!!slideFrame;
+    lock.textContent=fastened?'Loosen screw':'Tighten screw';
+    lock.disabled=unloaded||!!slideFrame;
+    remove.disabled=fastened||!!slideFrame;
+    remove.textContent=unloaded?'Insert cover':'Show rails';
+    slideValue.textContent=Number(slideInput.value).toFixed(1)+' mm';
+    slideInput.setAttribute('aria-valuetext',slideValue.textContent);
+    slideNote.textContent=unloaded
+      ? 'Load the nut from inside the cable channel. Hold the lead low, lower both hooks by the empty puck seat and slide toward the rear leg.'
+      : fastened ? 'Locked from below with one M2.5 × 10 mm screw. Loosen it before adjusting the cover.'
+      : 'Test seat 00g · The nut sits inside the orange cover. Select Underside to see the recessed M2.5 × 10 mm screw that locks the slide.';
+  }
+  function toggleRails() {
+    const start=performance.now(), from=loading;
+    unloaded=!unloaded;
+    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:900;
+    const tick=now=>{
+      const t=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
+      loading=from+((unloaded?1:0)-from)*t*t*(3-2*t);
+      if(t<1)slideFrame=requestAnimationFrame(tick);
+      else {slideFrame=0;updateSlide();}
+      view.draw();
+    };
+    slideFrame=requestAnimationFrame(tick);
+    updateSlide();
+  }
+  if(sliding) {fitting=false;phone=true;}
   const jawDirs=[55,125,235,305].map(angle=>[Math.cos(angle*Math.PI/180),Math.sin(angle*Math.PI/180)]);
   const isPuck=p=>p.name==='Charger'||p.name==='ChargerLead';
   // The shim has only cylindrical sides and level end faces. Z-only scaling
@@ -286,7 +351,7 @@
     const tick=Math.floor(radius*2/5)*5;
     const travel=Number((radius-tick/2).toFixed(2));
     const mark=travel?travel+' mm outward from the '+tick+' mark':'at the '+tick+' mark';
-    guideText.textContent='Align the outer ends of all four stops '+mark+'. '+shimNote()+' Slide the cover toward the puck.';
+    guideText.textContent='Align the outer ends of all four stops '+mark+'. '+shimNote()+' Set a 0.25 mm gap and tighten the cover screw from below.';
     if (radius>29) guideText.textContent+=' Check the camera bump. A 45 mm bump needs a phone at least '+(radius*2+92).toFixed(1)+' mm long for 1 mm clearance.';
     parts.find(p=>p.name==='Charger').title='Wireless charger · '+dimensions();
     parts.find(p=>p.family==='Shim').title='Charger shim · '+shimSize+' mm';
@@ -301,7 +366,7 @@
         jawDirs[y>=0?(x>0?0:1):(x<0?2:3)];
       return [x+(radius-28)*u,y+(radius-28)*w,z];
     }
-    if(p.family==='CableCover') return [x+28-radius,y,z];
+    if(p.family==='CableCover'||p.name==='CoverScrew'||p.name==='CoverNut') return [x+28-radius,y,z];
     if(p.family==='Shim') return [x,y,6+(z-6)*shimSize/2];
     if(p.name==='Charger') return [x*radius/28,y*radius/28,6+shimSize+(z-8)*height/6];
     if(p.name==='ChargerLead') {
@@ -319,6 +384,7 @@
   const include = p => {
     if (p.name==='Phone') return phone;
     if (isPuck(p)) return withPuck;
+    if(p.name==='CoverScrew'||p.name==='CoverNut') return withPuck && hardware;
     if (fitting && !/^(DeckFinish|Charger|SideGuide|EndGuide)/.test(p.name)) return false;
     if (p.name.endsWith('Finish')) return true;
     return p.name==='Camera'||hardware;
@@ -334,7 +400,7 @@
     if (name.startsWith('Clamp_')) return [0,0,90];
     if (p.family==='Jaw') return [0,0,9];
     const dz={Canopy:142,Pendant:55,Phone:63,Camera:71,ClampScrews:109,ClampNuts:42,
-      Charger:31,ChargerLead:31,CableCover:49,Shim:12,ChargerNuts:-16,ChargerScrews:28,
+      Charger:31,ChargerLead:31,CableCover:49,CoverScrew:-19,CoverNut:49,Shim:12,ChargerNuts:-16,ChargerScrews:28,
       USBScrews:105,USBWashers:84,USBNuts:41,
       FootScrews:-31,CrownScrews:162,LegNuts:35,LongScrews:173,
       PendantNuts:37,EndGuideScrews:44,SideGuideScrews:44,EndGuideNuts:-16,SideGuideNuts:-16};
@@ -392,6 +458,7 @@
   }
   class ApexView extends KitModelView {
     visible() {
+      if (this.kind==='full' && sliding) return loading || slideFrame ? slidePieces.filter(p=>p.name!=='CoverScrew') : slidePieces;
       if (this.kind==='full') return [...PARTS.filter(p=>
         (!fitting || ['Deck','Stop','Jaw','Shim','CableCover'].includes(p.family)) &&
         (p.family!=='CableCover'||withPuck) &&
@@ -399,6 +466,7 @@
       return [chosen];
     }
     point(v,p) {
+      if (this.kind==='full' && sliding) return slidePoint(v,p);
       v=position(v,p);
       if (this.kind!=='full') return v;
       if (explode) v=this.separate(v,p);
@@ -444,7 +512,8 @@
         lensSide.setAttribute('aria-pressed',String(x<-.99999 && z<-.99999));
         cardSide.setAttribute('aria-pressed',String(x>.99999 && z>.99999));
       }
-      if ((whole && phone) || (!whole && chosen.name==='Phone')) this.paintScreen?.();
+      if (whole && sliding) flipSlide.textContent=Math.sin(this.tilt)<0?'Top view':'Underside';
+      if ((whole && phone && !sliding) || (!whole && chosen.name==='Phone')) this.paintScreen?.();
       this.tag.textContent = whole ? '' : chosen.family ? 'Printed part' :
         ['Camera','Phone'].includes(chosen.name)||isPuck(chosen)?'Reference device':'Assembly hardware';
     }
@@ -454,7 +523,7 @@
   view.buttonControls={
     idFor:finishTarget,press(){},
     release(name,activate){
-      if(!activate)return;
+      if(!activate||sliding)return;
       const part=parts.find(item=>item.name===name);
       if(part) { chosen=part; $('search').value=''; setMode('parts-inspector'); }
     }
@@ -470,8 +539,8 @@
   screwFace.onclick=()=>setCadView(detail,[-1,0,0]);
   function reset(v) {
     if (v===view) {
-      v.yaw=0;
-      v.tilt=fitting ? 1.33 : .536;
+      v.yaw=sliding ? -.15 : 0;
+      v.tilt=sliding ? .91 : fitting ? 1.33 : .536;
     } else if (chosen.name==='Camera') {
       return showBoardSide(true);
     } else if (chosen.family==='PrintedFastener' && chosen.name!=='PrintedNut') {
@@ -489,17 +558,46 @@
   $('reset').onclick=()=>reset(view);
   partReset.onclick=()=>reset(detail);
   function toggles() {
+    slideButton.setAttribute('aria-pressed',String(sliding));
+    slidePanel.hidden=!sliding;
+    for(const id of ['apexPhone','apexHardware','apexExplode']) $(id).hidden=sliding;
+    if(sliding)updateSlide();
+    main.querySelector('.hint').textContent=sliding?'Drag to rotate · Scroll to zoom':'Select a part to inspect · Drag to rotate · Scroll to zoom';
     adjust.hidden=!fitting;
     charge.setAttribute('aria-pressed',String(fitting));
     puck.textContent=withPuck?'Hide puck':'Show puck';
-    readout.hidden=fitting;
+    readout.hidden=fitting||sliding;
     $('apexPhone').setAttribute('aria-pressed',String(phone));
     $('apexHardware').setAttribute('aria-pressed',String(hardware));
     $('apexExplode').setAttribute('aria-pressed',String(explode));
     view.fit(false);
   }
   let savedAssembly;
+  function setSlide(on) {
+    if(slideFrame)cancelAnimationFrame(slideFrame);
+    slideFrame=0;loading=0;unloaded=false;fastened=false;
+    sliding=on;
+    if(on) {
+      slideInput.value=String(30-radius);
+      if(fitting){
+        phone=savedAssembly?.phone??true;
+        explode=savedAssembly?.explode??false;
+        withPuck=true;
+        fitting=false;
+      }
+    }
+    toggles();reset(view);syncUrl();
+  }
+  slideButton.onclick=()=>setSlide(!sliding);
+  slideInput.oninput=()=>{updateSlide();view.draw();};
+  lock.onclick=()=>{fastened=!fastened;updateSlide();view.draw();};
+  remove.onclick=toggleRails;
+  flipSlide.onclick=()=>{
+    view.tilt=Math.sin(view.tilt)<0 ? .91 : -1.3;
+    view.fit();
+  };
   function setFitting(on) {
+    if(sliding)setSlide(false);
     if(on) {
       if(!fitting) savedAssembly={phone,explode};
       phone=false; explode=false; withPuck=true;
@@ -630,10 +728,15 @@
       };
       info.append(printed);
     }
-    if(['Deck','Jaw','Shim','Charger','ChargerLead','CableCover'].includes(key)) {
+    if(['Deck','Jaw','Shim','Charger','ChargerLead','CableCover','CoverScrew','CoverNut'].includes(key)) {
       const size=element('button','','Adjust charger');
       size.onclick=()=>{setMode('main');setFitting(true);};
       info.append(size);
+      if(['Deck','CableCover','CoverScrew','CoverNut'].includes(key)) {
+        const test=element('button','','Test cover slide');
+        test.onclick=()=>{setMode('main');setSlide(true);};
+        info.append(test);
+      }
     }
     reset(detail);
   }
@@ -650,11 +753,14 @@
     }
     if(!fitting && url.searchParams.has('charger')) url.searchParams.set('fit','0');
     else url.searchParams.delete('fit');
+    if(sliding && mode==='main') url.searchParams.set('cover','slide');
+    else url.searchParams.delete('cover');
     url.searchParams.delete('leg');
     history.replaceState(null,'',url);
   }
   const showModel=full.onclick, showInspector=inspect.onclick;
   function setMode(next) {
+    if(sliding && next!=='main')setSlide(false);
     mode=next;
     const listing=mode==='print-list', inspecting=mode==='parts-inspector';
     if(inspecting) showInspector(); else showModel();
@@ -663,9 +769,10 @@
     ports.hidden=listing;printList.hidden=!listing;
     if(listing) {
       if(!filterPrint) {
-        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit]) decodeMesh(p);
+        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,data.panelFit]) decodeMesh(p);
         filterPrint=window.mountApexPrint(printList,data,files,()=>{setMode('main');setFitting(true);},
-          ()=>({size:dimensions(),note:shimNote(),stock:shimSize===2,shim:shimURL && shimLink.cloneNode(true)}));
+          ()=>({size:dimensions(),note:shimNote(),stock:shimSize===2,shim:shimURL && shimLink.cloneNode(true)}),
+          ()=>{setMode('main');setSlide(true);});
       } else {
         filterPrint();
       }

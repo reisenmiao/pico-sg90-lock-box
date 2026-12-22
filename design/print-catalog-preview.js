@@ -260,9 +260,13 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
     }
     picker.onchange = () => { frame(); showDownloads(); };
     focus.onchange = frame;
+    function updateSideLabel() {
+      const labels = active.sideLabels || ['Show socket side', 'Show icon face'];
+      hatSide.textContent = labels[socketSide ? 1 : 0];
+    }
     hatSide.onclick = () => {
       socketSide = !socketSide;
-      hatSide.textContent = socketSide ? 'Show icon face' : 'Show socket side';
+      updateSideLabel();
       frame();
     };
     reset.onclick = () => { focus.value = ''; frame(); };
@@ -287,7 +291,7 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
       mode = null;
       socketSide = !!card.showSocketFirst;
       hatSide.hidden = !card.socketEye;
-      hatSide.textContent = socketSide ? 'Show icon face' : 'Show socket side';
+      updateSideLabel();
       dialog.classList.toggle('catalog-board-dialog',!!card.board);
       dialog.classList.toggle('catalog-socket-dialog',!!card.previewLinks);
       if (card.route) setViewLink(card.route);
@@ -411,8 +415,9 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
   }
   return {
     part(id, title, read, eye) { return media({id, title, read, eye, live:true}); },
-    plate(id, title, parts, eye) {
-      return media({id, title, eye, inspectPieces:true, allLabel:'All ' + parts.length + ' pieces',
+    plate(id, title, parts, eye, flip) {
+      return media({id, title, eye, socketEye:flip?.eye, sideLabels:flip?.labels,
+        iconNote:flip?.top, note:flip?.bottom, inspectPieces:true, allLabel:'All ' + parts.length + ' pieces',
         read:async () => parts.map(p => ({...p, name:p.title}))});
     },
     mainboard(board, info) {

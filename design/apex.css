@@ -71,6 +71,16 @@ body:has(#model.apex-workspace:not([hidden])) .project-nav a[aria-current=page] 
 #model .apex-measure input:invalid {border-color:#b12914;background:#fff2ee}
 .apex-measure:has(input:invalid) small {color:#b12914;font-weight:600}
 .apex-fit-actions {display:flex;align-items:center;flex:0 1 552px;flex-wrap:wrap;gap:6px}
+.apex-slide output {min-width:58px;font-weight:650;text-align:right}
+.apex-slide .apex-fit-actions {flex:0 1 auto}
+#model .apex-slide :is(button,input):disabled {opacity:.52;cursor:default}
+#model.apex-workspace .apex-head button[hidden] {display:none}
+#model.apex-workspace .apex-head .toolbar button[aria-pressed=true] {background:var(--ink);color:white}
+#model .apex-slide .apex-fit-actions button:first-child {color:white;background:#235c47;border-color:#235c47}
+@media(max-width:760px) {
+  #model .apex-slide .apex-fit-actions {flex:1 1 100%;grid-template-columns:repeat(2,1fr)}
+  #model .apex-slide .apex-fit-actions :is(a,button) {grid-column:span 1}
+}
 .apex-charge-note {flex:1 0 100%;font-size:12px;line-height:1.45;color:var(--muted)}
 #model .apex-charge :is(a,button) {
   background:white;color:var(--ink);border:1px solid var(--line);border-radius:7px;
