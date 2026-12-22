@@ -49,27 +49,40 @@ Slice the revised camera and charger plates in Bambu Studio for current time and
 
 Choose only one frame B plate for your build. The standard A1 layouts use a 256 × 256 mm bed. Plate A leaves 6 mm per side before adding any brim. Check the bed exclusions in your slicer.
 
-### Optional printed slotted screws and nuts
+### Optional printed hex-head screws and nuts
 
 [Inspect the screw head](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=Printed16#model) · [Print screws](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=print-list&category=screws#model)
 
-All six 16 mm screws and three 45 mm screws have a round head 6 mm across and 3 mm high. A single straight slot (−) measures 4 × 1 mm and is 1.64 mm deep with a 0.1 mm entry chamfer. There is 1.36 mm of material beneath the slot. The shafts, threads and nut seats are unchanged. Reuse the printed nuts, joint samples and frame from the first test.
+All six 16 mm screws and three 45 mm screws have external hex heads with [M3 head dimensions](https://art-med-sklep.com/file/6196/_.pdf#page=1) of 5.5 mm across flats and 2 mm high. Each has a 0.2 mm edge bevel and a straight slot (−) for access in narrow recesses. The slot measures 4 × 1 mm and is 0.92 mm deep, leaving 1.08 mm of material beneath it. Reuse the printed nuts, joint samples and frame.
 
-The three lower heads fit inside the original counterbores with 0.4 mm clearance above the desk in CAD. Check that the deck sits flat and the charging lead stays in the channel underneath.
+The hex measures 6.35 mm across corners. The tightest counterbores give about 0.17 mm of radial clearance in the print meshes. The three lower heads clear the desk by 1.4 mm in CAD on both deck versions. A 5.5 mm socket may be too wide to enter the recess, so use the slot there.
 
 Use metal M2.5 hardware for the six phone guides, four charger stops and sliding cable cover. Use M2.5 × 10 mm nylon screws for both USB posts and both orange panels. The nine frame positions accept the printed pairs below for an unloaded trial assembly. **Use a printed screw with its matching printed nut only.** Their 3.1 mm diameter, 1.2 mm pitch threads are incompatible with standard M3 hardware.
 
 For a Bambu Lab A1 with a 0.4 mm nozzle, open the [PETG screw project](Balance-Screws-A1-PETG.3mf) in Bambu Studio. Choose plate 1 for the test pair. Plate 2 contains the complete set. Slice the selected plate after checking your printer, filament and bed. The supplied profile uses textured PEI. For other printers, use the two geometry-only files below.
 
-1. Print the [thread test](Thread-test.3mf) with the round head on the bed, recess facing down and threads pointing up. Use PETG at 100% scale, a 0.4 mm nozzle, 0.12 mm layers, a 0.20 mm first layer, four walls, 100% aligned rectilinear infill, a 4 mm outside brim and no supports. Keep the recess clear. Slice the revised screws to get current estimates.
-2. Trim the brim and check the recess for first-layer flare. Try a 3.5 × 0.6 mm flat blade by hand. Check that the blade seats fully in the slot. Start the nut on the tapered tip by hand, turn it along the thread and back it off. Test the pair in the joint samples. Tighten gently until seated. Stop if the tip slips or the threads bind or skip.
-3. Print [Plate C](Plate-C.3mf) once the test pair fits. It contains all nine pairs. The screw meshes were checked for closed surfaces and unchanged thread geometry. Screwdriver fit and load capacity still need physical testing. **Fit the metal hardware below before installing the camera or phone.**
+1. Print the [wrench, socket, screw and nut test plate](Driver-test.3mf) or the [thread test](Thread-test.3mf) for just the screw and nut. Keep the screw head on the bed, slot facing down and threads pointing up. Use PETG at 100% scale, a 0.4 mm nozzle, 0.12 mm layers, a 0.20 mm first layer, four walls, 100% aligned rectilinear infill and no supports. Apply a 4 mm outside brim to the screw. Keep the slot clear.
+2. Trim the brim and check that all six corners turn freely in samples 00a and 00c. Try the flat end of 07a in the slot. Start the nut on the tapered tip by hand, turn it along the thread and back it off. Test the pair in the joint samples. Tighten gently until seated. Stop if the blade slips or the threads bind or skip.
+3. Print [Plate C](Plate-C.3mf) once the test pair fits. It contains all nine pairs. Both screw meshes passed checks for closed surfaces and unchanged thread geometry. Tool fit and load capacity still need physical testing. **Fit the metal hardware below before installing the camera or phone.**
 
 | Individual STL | Quantity | Position |
 | --- | ---: | --- |
-| [07b · 16 mm slotted screw](07b-Printed-screw-16-x6.stl) | 6 | Three feet and three roof joints |
-| [07c · 45 mm slotted screw](07c-Printed-screw-45-x3.stl) | 3 | Roof through spacer to empty pendant |
+| [07a · Hex wrench with M3 nut seat](07a-Hex-driver-x1.stl) | 1 | Hand tool for the printed pairs |
+| [07b · 16 mm hex-head screw](07b-Printed-screw-16-x6.stl) | 6 | Three feet and three roof joints |
+| [07c · 45 mm hex-head screw](07c-Printed-screw-45-x3.stl) | 3 | Roof through spacer to empty pendant |
+| [07d · Vertical socket](07d-Inline-socket-x1.stl) | 1 | Removable socket for the tip of 07a |
 | [08 · Matching nut](08-Printed-nut-x9.stl) | 9 | One per screw, 5.5 mm across flats and 2.4 mm thick |
+
+### Using the 07a wrench and 07d vertical socket
+
+The [driver](07a-Hex-driver-x1.stl) is one 54 × 13.2 × 3.6 mm part. Print it flat with **both sockets facing up**, without a brim or supports. Check that the slicer includes the raised key and the narrow tip. Trim any first-layer flare before use. The [STEP file](07a-Hex-driver.step) is available for fit adjustments.
+
+- **Screw socket** — Line up the straight slot with the raised center key. Press the head all the way into the socket. The six walls surround the 5.5 mm hex while the key enters the slot. The opening is 5.8 mm across flats and 1.8 mm deep. The key measures 2.4 × 0.76 × 0.76 mm. Use light finger pressure. How much torque each surface carries depends on the print.
+- **Vertical socket** — Print [07d](07d-Inline-socket-x1.stl) upright with its key up and rectangular opening down. Keep supports out of both openings. Check the short bridges in the slicer. Slip the rectangular end 4.6 mm onto the wrench tip until the shaft shoulders seat. The socket engages the same two surfaces as the wrench. Hold the socket in place by hand. It slides off for final seating in deep recesses. [Socket STEP](07d-Inline-socket.step) · [Vertical fit](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=InlineSocket&driver=vertical#model) · [Vertical cutaway](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=InlineSocket&driver=section#model)
+- **Nut seat** — The 2.1 mm deep pocket supports a [standard M3 hex nut](https://www.tme.eu/Document/c024ef5d527d71462cbdb32e7b9d0ba0/BN_599_1_Bossard_1.pdf#page=1) measuring 5.5 mm across flats and 2.4 mm tall. The nut stands 0.3 mm above the rim. A 4 mm through-hole clears the screw. Keep the pocket facing up to start the nut. It also fits printed nut 08. Pair each nut with its matching thread.
+- **Tip** — The socket rim cannot enter the deck and roof recesses. Switch to the narrow blade as the rim approaches the frame. Turn the unloaded deck over to reach the lower screws. Insert the 3.6 × 0.8 mm blade straight into the slot. Stop if it flexes or slips.
+
+The [CORE One+ test plate](Driver-test.3mf) contains the wrench, vertical socket, one printed 16 mm screw and one matching printed nut. Select your printer and material in the slicer. See the [tool](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=HexDriver#model) or the [socket cutaway](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=HexDriver&driver=section#model) for the assembly orientation.
 
 ## Balance in the CAD model
 

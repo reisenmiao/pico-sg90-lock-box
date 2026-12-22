@@ -73,6 +73,23 @@ body:has(#model.apex-workspace:not([hidden])) .project-nav a[aria-current=page] 
 .apex-fit-actions {display:flex;align-items:center;flex:0 1 552px;flex-wrap:wrap;gap:6px}
 .apex-slide output {min-width:58px;font-weight:650;text-align:right}
 .apex-slide .apex-fit-actions {flex:0 1 auto}
+.apex-deck strong {font-size:14px;letter-spacing:-.02em}
+.apex-deck-views {display:flex;align-items:stretch;gap:3px;padding:3px;border-radius:9px;background:#e2e8ef}
+#model .apex-deck-views button {background:transparent;border-color:transparent;padding:6px 12px;color:#425368}
+#model .apex-deck-views button[aria-pressed=true] {color:var(--ink);background:white;box-shadow:0 1px 3px #1f32431a}
+#model .apex-deck a:last-of-type {margin-left:auto;background:white;color:var(--ink);border-color:var(--line)}
+#model .apex-deck>button:last-of-type {background:var(--ink);color:white;border-color:var(--ink)}
+#model .apex-deck:not([hidden]) {gap:8px 10px}
+#model .apex-deck .apex-charge-note {font-size:13px}
+#model .apex-preview-deck {display:inline-flex;align-items:center;gap:8px}
+#model .apex-preview-deck::before {content:'';display:block;width:14px;height:14px;border:1px solid #fff9;border-radius:50%;background:linear-gradient(125deg,#dce5ed 54%,transparent 55% 63%,#ff7b32 64%)}
+#model .apex-preview-deck:hover,#model .apex-deck>button:last-of-type:hover {background:#354a62}
+@media(max-width:760px) {
+  .apex-deck-views {display:grid;grid-template-columns:repeat(2,1fr);flex:1 1 100%}
+  #model .apex-deck-views button {padding:6px 4px}
+  #model .apex-deck>button,#model .apex-deck>a {flex:1;text-align:center}
+  #model .apex-deck .apex-charge-note {font-size:11px}
+}
 #model .apex-slide :is(button,input):disabled {opacity:.52;cursor:default}
 #model.apex-workspace .apex-head button[hidden] {display:none}
 #model.apex-workspace .apex-head .toolbar button[aria-pressed=true] {background:var(--ink);color:white}

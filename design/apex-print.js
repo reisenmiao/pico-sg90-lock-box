@@ -1,6 +1,6 @@
 'use strict';
 
-window.mountApexPrint = function mountApexPrint(container, data, files, adjustCharger, chargerFit, testCover) {
+window.mountApexPrint = function mountApexPrint(container, data, files, adjustCharger, chargerFit, testCover, previewDeck) {
   const folder = data.config.nativePath.slice(0, data.config.nativePath.lastIndexOf('/') + 1);
   const ends = data.parts.filter(p => p.guide === 'end');
   const sides = data.parts.filter(p => p.guide === 'side');
@@ -65,7 +65,9 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     jobs.append(deck,
       plate('Core-One-Plus-A','CORE One+ · Job 1','Main section'),
       plate('Core-One-Plus-B','CORE One+ · Job 2','Arc + 2 connector plates'));
-    deckOptions.append(instructions,jobs);
+    const preview=make('button','Preview split deck','apex-preview-deck');
+    preview.onclick=previewDeck;
+    deckOptions.append(instructions,preview,jobs);
     shell.append(deckOptions);
   }
   const settings = make('details', '', 'apex-settings');
@@ -100,19 +102,20 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   tuning.append(
     make('summary', 'Screw settings · PETG · 0.12 mm layers'),
     make('p', 'Open the A1 project in Bambu Studio. Plate 1 holds the test pair and plate 2 holds the full set. For other printers, use the separate Thread test and Plate C files.'),
-    make('p', 'Place the round heads on the bed with the threads pointing up. Use a 0.4 mm nozzle, four walls, 100% infill, 100% scale and a 4 mm outer brim. Keep the recess clear of supports and brim material.'),
-    make('p', 'Try a 3.5 × 0.6 mm flat blade on the first pair. Tighten gently and stop if the tip slips. The matching printed nuts still fit the 3.1 mm thread with 1.2 mm pitch. Use metal M3 hardware for the working frame.')
+    make('p', 'Place the hex heads flat on the bed with the threads pointing up. Use a 0.4 mm nozzle, four walls, 100% infill, 100% scale and a 4 mm outer brim. Keep the slot clear.'),
+    make('p', 'Print 07a flat and 07d upright with both keys facing up. Keep support material out of the sockets. Check the keys, thin blade and rear opening in the slicer. Slide 07d over the tip to drive vertically. Remove it for final seating in recesses. Use metal M3 hardware for the working frame.')
   );
   guide.append(
-    make('h3', 'Slotted screws · unloaded fit check'),
-    make('p', 'All nine printed heads have a single 4 × 1 mm slot, 1.64 mm deep, for a flat-blade screwdriver. Test one pair before printing the set. Use matching printed nuts only.'),
+    make('h3', 'Hex-head screws · unloaded fit check'),
+    make('p', 'The external hex measures 5.5 mm across flats and 2 mm high. Use the shallow straight slot in tight recesses. Test one pair first. The 3.1 mm thread has a 1.2 mm pitch and needs the matching printed nut.'),
     tuning
   );
   const kits = make('div', '', 'apex-plates');
   kits.append(
+    plate('Driver-test','Tool test','Wrench, socket, screw + nut'),
     plate('Balance-Screws-A1-PETG','A1 project','PETG · Both plates'),
-    plate('Thread-test','Thread test','1 slotted screw + nut'),
-    plate('Plate-C','Plate C','9 slotted pairs')
+    plate('Thread-test','Thread test','1 hex-head screw + nut'),
+    plate('Plate-C','Plate C','9 hex-head pairs')
   );
   screws.append(guide, kits);
   const next = make('section', '', 'apex-thread-kit');
@@ -156,7 +159,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     screws.hidden = key !== 'screws';
     next.hidden = !test;
     subtitle.textContent = data.config.title + (key==='screws'
-      ? ' · Slotted screws · Bambu Lab A1 · PETG · 0.12 mm layers'
+      ? ' · Hex-head screws · PETG · 0.12 mm layers'
       : test
       ? ' · 3 test plates · 18 pieces · Slice the updated plates for current estimates'
       : key==='deck' ? ' · Ø244 mm deck · One piece or two sections'
@@ -243,7 +246,9 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     return card;
   }
   const printedNotes = {
-    Printed16:'Fit three from below the deck and three through the roof. The lower heads sit 0.4 mm above the desk.',
+    HexDriver:'Print both sockets facing up. The left socket grips the hex head and slot together. The right socket seats an M3 nut. Use the narrow tip for recessed screws.',
+    InlineSocket:'Print upright with the key up. Slide the rectangular end over the wrench tip for vertical use. Align the key with the slot and seat the hex head.',
+    Printed16:'Fit three from below the deck and three through the roof. The lower heads sit 1.4 mm above the desk.',
     Printed45:'Pass through the inner roof holes, spacers and empty pendant. Fit metal screws before mounting the camera.',
     PrintedNut:'Fits both printed screw lengths. The nut measures 5.5 mm across flats and 2.4 mm thick.'
   };
@@ -312,8 +317,8 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
       'Print flat with Ø5.8 mm recesses up. Fit over pins 1–3 and 9–11 counting from the antenna. Use two M2.5 × 10 mm nylon screws per panel.',
       part('Clamp'),files.Clamp,[.25,-1,1.6]),
     ...data.fasteners.map(p => tile(p.file.split('-')[0], 'Screws', p.title, p.qty,
-      'Fit check only', printedNotes[p.name], p, p.file,
-      p.name === 'PrintedNut' ? [.45,-1,1.3] : [-1.65,-1,.35])),
+      ['HexDriver','InlineSocket'].includes(p.name) ? 'Hand tool' : 'Fit check only', printedNotes[p.name], p, p.file,
+      p.name === 'HexDriver' ? [-.23,-.68,1.6] : p.name === 'PrintedNut' || p.name === 'InlineSocket' ? [.45,-1,1.3] : [-1.65,-1,.35])),
     tile('00a','Fit checks','Joint seat',1,'Optional sample',
       'Pair with the foot sample. Fit a 16 mm M3 screw from below to check the joint.',
       data.samples[0],'00a-Optional-joint-seat.stl'),

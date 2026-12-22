@@ -18,8 +18,10 @@
   };
   const partKey = p => p.family==='PrintedFastener' ? p.name : p.guide || p.family || p.name;
   const hints = {
-    Printed16:'Use a flat blade in the 4 × 1 mm straight slot. Three screws fit the deck and three fit the roof. Use matching printed nuts.',
-    Printed45:'Use a flat blade in the 4 × 1 mm straight slot. Test with the roof, spacers and empty pendant. Fit metal hardware before adding the camera.',
+    HexDriver:'The left socket grips both the hex and slot. The right seat holds an M3 nut. Slide 07d onto the tip to drive the screw vertically.',
+    InlineSocket:'Slide the rectangular opening onto tool 07a. The raised key enters the slot while the six walls grip the head. Print with the key up.',
+    Printed16:'External hex · 5.5 mm across flats, 2 mm tall. Use the shallow slot when the head sits inside the deck. Fit three at the feet and three at the roof with matching printed nuts.',
+    Printed45:'External hex · 5.5 mm across flats, 2 mm tall. Use the shallow slot in the roof recess. Test with the spacers and empty pendant. Install metal hardware before adding the camera.',
     PrintedNut:'Fits both printed screw lengths. The 3.1 mm thread has a 1.2 mm pitch. Keep these nuts separate from standard M3 hardware.',
     Deck:'Feed the plug through the slot behind the puck. Press the cable into the underside channel and check that the deck sits flat.',
     Jaw:'Fit four with M2.5 × 6 mm screws. Align their outer ends with the same mark for a 40–60 mm puck.',
@@ -175,7 +177,7 @@
   addRenders(command);
   bar.replaceChildren($('reset'));
   bar.insertAdjacentHTML('afterbegin',
-    '<button id="apexCharge">Charger fit</button><button id="apexSlide">Cover slide</button>'+
+    '<button id="apexDeck">Split deck</button><button id="apexCharge">Charger fit</button><button id="apexSlide">Cover slide</button>'+
     '<button id="apexPhone">Phone</button><button id="apexHardware">Hardware</button>'+
     '<button id="apexExplode">Exploded view</button>');
   icon($('reset'),'M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7');
@@ -187,6 +189,69 @@
   const actions=element('div','apex-part-actions'), partReset=$('partReset');
   const lensSide=element('button','','Lens side'), cardSide=element('button','','Card side');
   const screwFace=element('button','','Screw head');
+  const isDriver=p=>p.name==='HexDriver' || p.name==='InlineSocket';
+  const driverViews = {tool:'Tool only', head:'Screw fit', section:'Cutaway', nut:'Nut fit', vertical:'Vertical fit', blade:'Bare tip', back:'Back'};
+  const driverNotes = {
+    tool:hints.HexDriver,
+    head:'Line up the straight slot with the raised key. Press the screw head into the hex socket and turn gently. Switch to the tip when the rim reaches the frame.',
+    section:'The blue key enters the slot in the orange screw. The socket walls surround the six flats. This section shows the seated head and the base of the shaft.',
+    nut:'The ledge supports a 5.5 mm hex nut and the 4 mm through-hole clears the screw. The matching printed nut is shown. Use standard M3 nuts with metal M3 screws.',
+    vertical:'The slip-on socket grips the slot and the outer hex together. Hold it in place while starting the screw. Remove it to reach recessed heads with the bare tip.',
+    back:'The rectangular socket grips the shaft of 07a. A deeper groove keeps pressure off the thin blade.',
+    blade:'The short blade reaches the slot inside the deck and roof recesses. Keep the tool straight and stop if the blade flexes.'
+  };
+  const driverNote=element('span','',hints.HexDriver);
+  const driverButtons = Object.entries(driverViews).map(([key,title])=>{
+    const b=element('button','',title);
+    b.dataset.pose=key;
+    b.onclick=()=>{driverView=key; reset(detail); syncUrl();};
+    return b;
+  });
+  let driverView=Object.hasOwn(driverViews,query.get('driver'))?query.get('driver'):'tool';
+  const driverMates=new Map();
+  function driverParts() {
+    if(driverView==='tool' || driverView==='back')return [chosen];
+    if(driverView==='section') {
+      const section=chosen.name==='InlineSocket'?data.inlineSection:data.driverSection;
+      for(const p of section) if(!p.vertices) decodeMesh(p);
+      return section;
+    }
+    if(driverView==='vertical') {
+      if(!driverMates.has('vertical')) {
+        const handle=data.fasteners.find(p=>p.name==='HexDriver');
+        const adapter=data.fasteners.find(p=>p.name==='InlineSocket');
+        const screw=data.fasteners.find(p=>p.name==='Printed16');
+        const {center,shoulder,thickness}=handle.fit;
+        const {floor,insert}=adapter.fit;
+        function upright(p,pose) {
+          const vertices=p.vertices.map(pose);
+          const id=p.name+'-upright';
+          return {...p,id,name:id,vertices,bounds:bounds(vertices)};
+        }
+        driverMates.set('vertical',[
+          upright(handle,([x,y,z])=>[y-center,thickness/2-z,shoulder-x-insert]),
+          upright(adapter,([x,y,z])=>[x,-y,-z]),
+          upright(screw,([x,y,z])=>[-z,-y,-floor-x])
+        ]);
+      }
+      return driverMates.get('vertical');
+    }
+    if(!driverMates.has(driverView)) {
+      // The web screw runs along +X from its face. Rotate it to +Z so the
+      // slot (local Y) meets the key (tool X) at the socket floor.
+      const {ring,nut,shoulder,center,drive,seat,thickness}=chosen.fit;
+      const source=data.fasteners.find(p=>p.name===(driverView==='nut'?'PrintedNut':'Printed16'));
+      const pose={
+        head:([x,y,z])=>[ring+y,center+z,drive+x],
+        nut:([x,y,z])=>[nut-y,center+x,seat+z],
+        blade:([x,y,z])=>[shoulder+x,center-z,thickness/2+y]
+      };
+      const vertices=source.vertices.map(pose[driverView]);
+      const id='Driver-'+driverView;
+      driverMates.set(driverView,{...source,name:id,id,vertices,bounds:bounds(vertices)});
+    }
+    return [chosen,driverMates.get(driverView)];
+  }
   actions.setAttribute('role','group');
   actions.setAttribute('aria-label','Part views');
   inspector.prepend(tools);
@@ -456,20 +521,104 @@
     };
     screen.src='data:image/png;base64,'+data.wallpaper;
   }
+  // Print coordinates on the CORE One+ plates differ from the deck's CAD
+  // frame. Keep the three original meshes intact for the individual STL tiles.
+  const deckButton=$('apexDeck');
+  const deckPanel=element('section','apex-charge apex-deck');
+  deckPanel.id='apex-deck-preview';
+  deckPanel.setAttribute('aria-label','Split deck preview');
+  deckButton.setAttribute('aria-controls',deckPanel.id);
+  deckButton.hidden=data.coreDeck?.length!==3;
+  slidePanel.after(deckPanel);
+  const deckViews=element('div','apex-deck-views');
+  const deckSide=element('button','','Underside'), deckPrints=element('button','','Deck prints');
+  const deckNote=element('span','apex-charge-note');
+  deckNote.setAttribute('aria-live','polite');
+  const deckStates={
+    stand:['Full assembly','The blue front arc joins the main deck with two orange plates. All three legs mount to the main section.'],
+    split:['Deck only','The blue arc fits over three dovetails. Two orange plates bridge the seam.'],
+    exploded:['Exploded deck','Lower the arc vertically onto the keys, then seat the two plates. Fit the nuts from above and the four M2.5 × 6 mm screws from below.'],
+    joint:['Joint detail','One of two connectors. The 5.4 × 6.4 mm rectangular pockets keep the nuts from turning. Flip the deck to see the screw heads.'],
+  };
+  let deckMode=!deckButton.hidden && !sliding && !query.has('view') && !query.has('part') &&
+    Object.hasOwn(deckStates,query.get('deck')) ? query.get('deck') : '';
+  if (deckMode) {fitting=false;phone=true;}
+  for (const [key,[title]] of Object.entries(deckStates)) {
+    const button=element('button','',title);
+    button.dataset.pose=key;
+    button.onclick=()=>setDeck(key);
+    deckViews.append(button);
+  }
+  deckPrints.onclick=()=>{setMode('print-list');filterPrint('Deck');printList.scrollTop=0;};
+  deckSide.onclick=()=>{
+    view.tilt=Math.sin(view.tilt)<0 ? 1.14 : -1.32;
+    view.fit();
+  };
+  deckPanel.append(element('strong','','Split deck · Ø244 mm'),deckViews,deckSide,
+    link('Split deck STEP','Core-One-Plus-deck.step'),deckPrints,deckNote);
+
+  function assembleDeck() {
+    const [base,arc,plate]=data.coreDeck;
+    for(const part of data.coreDeck) if(!part.vertices) decodeMesh(part);
+    const pieces=[];
+    function place(source, transform, tint, offset, fastener=false) {
+      const vertices=source.vertices.map(transform);
+      const name=source.name+'-'+pieces.length;
+      pieces.push({name,id:name,family:'SplitDeck',vertices,faces:source.faces,
+        colors:Array(source.faces.length).fill(tint),bounds:bounds(vertices),offset,fastener});
+    }
+    // Both deck sections were rotated 90 degrees on the print bed.
+    place(base,([u,v,w])=>[v-122,122-u,w],[.22,.29,.37],[0,0,0]);
+    place(arc,([u,v,w])=>[v+65.6,arc.bounds[3]/2-u,w],[.20,.52,.70],[58,0,18]);
+    const screw=data.extras.find(p=>p.name==='CoverScrew');
+    const nut=data.extras.find(p=>p.name==='CoverNut');
+    for (const y of [-40.5,40.5]) {
+      place(plate,([u,v,w])=>[51.5+u,y-7+v,4.6+w],[1,.36,.04],[29,0,48]);
+      for (const x of [57,74]) {
+        // Preserve the cover screw's socket and head. Only the 10 mm shank
+        // above the 2.8 mm shoulder shortens to 6 mm for the split deck.
+        place(screw,([u,v,w])=>[x+u+40.25,y+v-9.1,w<=2.8?w:2.8+(w-2.8)*.6],
+          [.53,.62,.72],[x<65.5?0:58,0,-29],true);
+        place(nut,([u,v,w])=>[x+u+40.25,y+v-9.1,w-4],
+          [.84,.87,.91],[29,0,74],true);
+      }
+    }
+    return pieces;
+  }
+  let deckPieces;
+  function previewDeck() {
+    const pieces=(deckPieces ||= assembleDeck()).filter(p=>hardware || !p.fastener);
+    if(deckMode!=='stand')return pieces;
+    return [...pieces,...PARTS.filter(p=>p.family!=='Deck' && (p.family!=='Shim'||height<8)),...data.extras.filter(include)];
+  }
+  function setDeck(next) {
+    if(next && sliding)setSlide(false);
+    if(next && fitting)setFitting(false);
+    deckMode=next;
+    toggles();reset(view);syncUrl();
+  }
+  deckButton.onclick=()=>setDeck(deckMode?'':'stand');
+  function openDeck() {
+    setMode('main');setDeck('stand');
+    deckViews.firstChild.focus({preventScroll:true});
+  }
+
   class ApexView extends KitModelView {
     visible() {
+      if (this.kind==='full' && deckMode) return previewDeck();
       if (this.kind==='full' && sliding) return loading || slideFrame ? slidePieces.filter(p=>p.name!=='CoverScrew') : slidePieces;
       if (this.kind==='full') return [...PARTS.filter(p=>
         (!fitting || ['Deck','Stop','Jaw','Shim','CableCover'].includes(p.family)) &&
         (p.family!=='CableCover'||withPuck) &&
         (p.family!=='Shim'||height<8)),...data.extras.filter(include)];
-      return [chosen];
+      return isDriver(chosen) ? driverParts() : [chosen];
     }
     point(v,p) {
       if (this.kind==='full' && sliding) return slidePoint(v,p);
       v=position(v,p);
       if (this.kind!=='full') return v;
-      if (explode) v=this.separate(v,p);
+      if (deckMode==='exploded') v=[v[0]+p.offset[0],v[1]+p.offset[1],v[2]+p.offset[2]];
+      if (explode && !deckMode) v=this.separate(v,p);
       // On Balance the phone slides in from +X. Show that side as Front.
       return [v[1],-v[0],v[2]];
     }
@@ -486,7 +635,10 @@
       if (!this.canvas.clientWidth || !this.canvas.clientHeight) return;
       if (resetZoom) this.zoom=1;
       const lo=[Infinity,Infinity,Infinity], hi=[-Infinity,-Infinity,-Infinity];
-      for(const part of this.visible()) {
+      // Center the close-up on a single connector while retaining the
+      // surrounding deck, including the screw heads when viewed from below.
+      const focus=this.kind==='full' && deckMode==='joint';
+      for(const part of focus ? [{bounds:[42,-57,0,89,-24,9]}] : this.visible()) {
         // Use the vertex envelope for the circular deck and angled struts.
         const vs=part.family?part.vertices:fitVertices(part);
         for(const v of vs) {
@@ -513,7 +665,8 @@
         cardSide.setAttribute('aria-pressed',String(x>.99999 && z>.99999));
       }
       if (whole && sliding) flipSlide.textContent=Math.sin(this.tilt)<0?'Top view':'Underside';
-      if ((whole && phone && !sliding) || (!whole && chosen.name==='Phone')) this.paintScreen?.();
+      if (whole && deckMode) deckSide.textContent=Math.sin(this.tilt)<0?'Top view':'Underside';
+      if ((whole && phone && !sliding && (!deckMode || deckMode==='stand')) || (!whole && chosen.name==='Phone')) this.paintScreen?.();
       this.tag.textContent = whole ? '' : chosen.family ? 'Printed part' :
         ['Camera','Phone'].includes(chosen.name)||isPuck(chosen)?'Reference device':'Assembly hardware';
     }
@@ -521,9 +674,9 @@
   const view=new ApexView('viewer','full','viewtag'), detail=new ApexView('partViewer','apex-item','partViewtag');
   view.retainOpaqueGeometry=detail.retainOpaqueGeometry=true;
   view.buttonControls={
-    idFor:finishTarget,press(){},
+    idFor:p=>deckMode || sliding ? null : finishTarget(p),press(){},
     release(name,activate){
-      if(!activate||sliding)return;
+      if(!activate||sliding||deckMode)return;
       const part=parts.find(item=>item.name===name);
       if(part) { chosen=part; $('search').value=''; setMode('parts-inspector'); }
     }
@@ -539,10 +692,20 @@
   screwFace.onclick=()=>setCadView(detail,[-1,0,0]);
   function reset(v) {
     if (v===view) {
-      v.yaw=sliding ? -.15 : 0;
-      v.tilt=sliding ? .91 : fitting ? 1.33 : .536;
+      const pose={split:[.42,1.05],exploded:[1.08,.72],joint:[1.34,1.03],stand:[.19,.56]}[deckMode];
+      v.yaw=pose ? pose[0] : sliding ? -.15 : 0;
+      v.tilt=pose ? pose[1] : sliding ? .91 : fitting ? 1.33 : .536;
     } else if (chosen.name==='Camera') {
       return showBoardSide(true);
+    } else if (isDriver(chosen)) {
+      const inline=chosen.name==='InlineSocket';
+      driverButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pose===driverView)));
+      driverNote.textContent=driverNotes[driverView];
+      if(inline && driverView==='tool')driverNote.textContent=hints.InlineSocket;
+      if(inline && driverView==='section')driverNote.textContent='The socket drives the orange screw through both the hex and the slot. The dark handle seats below, with space around its thin blade.';
+      const poses={tool:inline?[.52,-1,1.35]:[-.28,-.7,1.45],head:[-.58,-1,1.24],section:inline?[.19,-1,.24]:[.25,-1,.5],
+        nut:[-.3,-1,1.45],vertical:[.54,-1,.22],blade:[-.5,-1,.58],back:[.33,-1,-1.7]};
+      return setCadView(v,poses[driverView]);
     } else if (chosen.family==='PrintedFastener' && chosen.name!=='PrintedNut') {
       return setCadView(v,[-1.65,-1,.35]);
     } else if (chosen.family==='Strut') {
@@ -560,13 +723,23 @@
   function toggles() {
     slideButton.setAttribute('aria-pressed',String(sliding));
     slidePanel.hidden=!sliding;
-    for(const id of ['apexPhone','apexHardware','apexExplode']) $(id).hidden=sliding;
+    deckButton.setAttribute('aria-pressed',String(!!deckMode));
+    deckPanel.hidden=!deckMode;
+    if(deckMode) {
+      for(const b of deckViews.children) b.setAttribute('aria-pressed',String(b.dataset.pose===deckMode));
+      deckNote.textContent=deckStates[deckMode][1];
+    }
+    $('apexPhone').hidden=sliding || (!!deckMode && deckMode!=='stand');
+    $('apexHardware').hidden=sliding;
+    $('apexExplode').hidden=sliding || !!deckMode;
+    $('viewer').setAttribute('aria-label',deckMode?'APEX split deck · '+deckStates[deckMode][0]+'. Drag to rotate.':
+      sliding?'APEX cable cover slide. Drag to rotate.':'APEX camera tripod. Rotate or select a part to inspect.');
     if(sliding)updateSlide();
-    main.querySelector('.hint').textContent=sliding?'Drag to rotate · Scroll to zoom':'Select a part to inspect · Drag to rotate · Scroll to zoom';
+    main.querySelector('.hint').textContent=sliding||deckMode?'Drag to rotate · Scroll to zoom':'Select a part to inspect · Drag to rotate · Scroll to zoom';
     adjust.hidden=!fitting;
     charge.setAttribute('aria-pressed',String(fitting));
     puck.textContent=withPuck?'Hide puck':'Show puck';
-    readout.hidden=fitting||sliding;
+    readout.hidden=fitting||sliding||!!deckMode;
     $('apexPhone').setAttribute('aria-pressed',String(phone));
     $('apexHardware').setAttribute('aria-pressed',String(hardware));
     $('apexExplode').setAttribute('aria-pressed',String(explode));
@@ -574,6 +747,7 @@
   }
   let savedAssembly;
   function setSlide(on) {
+    if(on)deckMode='';
     if(slideFrame)cancelAnimationFrame(slideFrame);
     slideFrame=0;loading=0;unloaded=false;fastened=false;
     sliding=on;
@@ -597,6 +771,7 @@
     view.fit();
   };
   function setFitting(on) {
+    if(on)deckMode='';
     if(sliding)setSlide(false);
     if(on) {
       if(!fitting) savedAssembly={phone,explode};
@@ -697,8 +872,10 @@
     $('detailTitle').textContent=chosen.title;
     const camera=chosen.name==='Camera';
     const printedFastener=chosen.family==='PrintedFastener';
-    const screw=printedFastener && chosen.name!=='PrintedNut';
-    actions.classList.toggle('toolbar',camera || screw);
+    const driver=isDriver(chosen);
+    const inline=chosen.name==='InlineSocket';
+    const screw=printedFastener && !driver && chosen.name!=='PrintedNut';
+    actions.classList.toggle('toolbar',camera || printedFastener);
     if (camera) {
       actions.replaceChildren(lensSide,cardSide,partReset);
       const boardFiles=element('div','apex-board-files');
@@ -706,17 +883,42 @@
       info.replaceChildren(element('strong','','PCB · 67.6 × 28.3 mm incl. antenna'),element('span','',hints.Camera),boardFiles);
       return reset(detail);
     }
-    if(screw) actions.replaceChildren(screwFace,partReset);
+    if(driver) {
+      const options=inline?['tool','vertical','section','back']:['tool','head','section','nut','vertical','blade'];
+      if(!options.includes(driverView))driverView='tool';
+      driverButtons[0].textContent=inline?'Socket only':'Tool only';
+      actions.replaceChildren(...options.map(key=>driverButtons.find(b=>b.dataset.pose===key)),partReset);
+    } else if(screw) actions.replaceChildren(screwFace,partReset);
     else actions.replaceChildren(partReset);
     const key=partKey(chosen);
     const b=['Charger','ChargerLead','Shim','ChargerScrews','ChargerNuts'].includes(key)
       ? bounds(chosen.vertices.map(v=>position(v,chosen))) : chosen.bounds;
-    const dims=b.slice(3).map((v,i)=>Number((v-b[i]).toFixed(2))).join(' × ')+' mm';
-    info.replaceChildren(element('strong','','XYZ envelope · '+dims),element('span','',hints[key]));
+    const dims=(chosen.stlSize || b.slice(3).map((v,i)=>Number((v-b[i]).toFixed(2)))).join(' × ')+' mm';
+    info.replaceChildren(element('strong','',(driver?'Tool size · ':'XYZ envelope · ')+dims),driver?driverNote:element('span','',hints[key]));
     if(key==='Shim') {
       info.append(shimURL?shimLink.cloneNode(true):element('strong','',shimNote()));
     } else if(chosen.family) {
       info.append(link('Download STL',printedFastener ? chosen.file : files[key]));
+    }
+    if(driver) {
+      const other=element('button','',inline?'View wrench':'Vertical cutaway');
+      other.onclick=()=>{
+        chosen=data.fasteners.find(p=>p.name===(inline?'HexDriver':'InlineSocket'));
+        driverView=inline?'tool':'section';
+        $('search').value='';showTree();updateDetail();syncUrl();
+      };
+      info.append(link('Download STEP',inline?'07d-Inline-socket.step':'07a-Hex-driver.step'),
+        link('4-piece test · 3MF','Driver-test.3mf'),other);
+    }
+    if(screw || chosen.name==='PrintedNut') {
+      const tool=element('button','','View hand tool');
+      tool.onclick=()=>{
+        driverView=screw?'head':'nut';
+        chosen=data.fasteners.find(p=>p.name==='HexDriver');
+        $('search').value='';
+        showTree(); updateDetail(); syncUrl();
+      };
+      info.append(tool);
     }
     if(printedFastener || ['FootScrews','CrownScrews','LongScrews','LegNuts','PendantNuts'].includes(key)) {
       const printed = element('button','',printedFastener?'Screw plates':'View printable screws');
@@ -738,12 +940,19 @@
         info.append(test);
       }
     }
+    if(key==='Deck' && !deckButton.hidden) {
+      const preview=element('button','','Preview split deck');
+      preview.onclick=openDeck;
+      info.append(preview);
+    }
     reset(detail);
   }
   function syncUrl() {
     const url=new URL(location.href);
     if(mode==='main') url.searchParams.delete('view'); else url.searchParams.set('view',mode);
     if(mode==='parts-inspector') url.searchParams.set('part',chosen.name); else url.searchParams.delete('part');
+    if(mode==='parts-inspector' && isDriver(chosen) && driverView!=='tool') url.searchParams.set('driver',driverView);
+    else url.searchParams.delete('driver');
     if(mode!=='print-list') url.searchParams.delete('category');
     if(fitting || radius!==28 || height!==6){
       url.searchParams.set('charger',diameter.range.value);
@@ -755,12 +964,15 @@
     else url.searchParams.delete('fit');
     if(sliding && mode==='main') url.searchParams.set('cover','slide');
     else url.searchParams.delete('cover');
+    if(deckMode && mode==='main') url.searchParams.set('deck',deckMode);
+    else url.searchParams.delete('deck');
     url.searchParams.delete('leg');
     history.replaceState(null,'',url);
   }
   const showModel=full.onclick, showInspector=inspect.onclick;
   function setMode(next) {
     if(sliding && next!=='main')setSlide(false);
+    if(deckMode && next!=='main')setDeck('');
     mode=next;
     const listing=mode==='print-list', inspecting=mode==='parts-inspector';
     if(inspecting) showInspector(); else showModel();
@@ -769,10 +981,10 @@
     ports.hidden=listing;printList.hidden=!listing;
     if(listing) {
       if(!filterPrint) {
-        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,...(data.coreDeck || []),data.panelFit]) decodeMesh(p);
+        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,...(data.coreDeck || []),data.panelFit]) if(!p.vertices) decodeMesh(p);
         filterPrint=window.mountApexPrint(printList,data,files,()=>{setMode('main');setFitting(true);},
           ()=>({size:dimensions(),note:shimNote(),stock:shimSize===2,shim:shimURL && shimLink.cloneNode(true)}),
-          ()=>{setMode('main');setSlide(true);});
+          ()=>{setMode('main');setSlide(true);},openDeck);
       } else {
         filterPrint();
       }
