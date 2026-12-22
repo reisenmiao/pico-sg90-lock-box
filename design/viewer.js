@@ -507,7 +507,7 @@ class ModelView{
   return;
  }
  if(this.canvas.dataset?.poster)delete this.canvas.dataset.poster;
- const gl=this.gl,c=this.canvas,w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||!h)return;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}gl.viewport(0,0,c.width,c.height);gl.clearColor(.902,.922,.886,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const verts=[],translucent=[],selectionEdges=[],scale=this.baseScale*this.zoom;gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(this.opacityUniform,1);
+ const gl=this.gl,c=this.canvas,w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||!h)return;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}gl.viewport(0,0,c.width,c.height);if(this.transparentBackground)gl.clearColor(0,0,0,0);else gl.clearColor(.902,.922,.886,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const verts=[],translucent=[],selectionEdges=[],scale=this.baseScale*this.zoom;gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(this.opacityUniform,1);
  let remaining=this.visible(), retainedTriangles=0;
  if(this.retainOpaqueGeometry){
   const solid=[], overlay=[];
@@ -838,6 +838,7 @@ function switchOrbitFaces(part){
 
 // Both starter-kit scenes also support software rendering.
 class KitModelView extends ModelView {
+    transparentBackground = $('model').classList.contains('apex-workspace');
     partOpacity(){return 1;}
     draw(){
       if(this.gl){super.draw();return;}
@@ -850,7 +851,8 @@ class KitModelView extends ModelView {
         c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);
       }
       ctx.setTransform(ratio,0,0,ratio,0,0);ctx.globalAlpha=1;
-      ctx.fillStyle='#e6ebe2';ctx.fillRect(0,0,w,h);
+      if(this.transparentBackground)ctx.clearRect(0,0,w,h);
+      else {ctx.fillStyle='#e6ebe2';ctx.fillRect(0,0,w,h);}
       this.pickMeshes=[];
       this.drewMotionMesh=false;
       const scale=this.baseScale*this.zoom,faces=[];

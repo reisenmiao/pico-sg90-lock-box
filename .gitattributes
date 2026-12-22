@@ -8,3 +8,7 @@ output/cad/pico-lockbox-pcb/print-badges/*.stl binary
 output/cad/pico-lockbox-pcb/Pico-Drawer-Mainboard.kicad_pcb -text
 output/cad/pico-lockbox-pcb/Pico-Drawer-Mainboard-Single-Sided.kicad_pcb -text
 output/cad/pico-lockbox-pcb/Pico-Drawer-PCB-* -text
+
+# Preserve the exact APEX downloads, including the text-based STEP files.
+output/APEX-03-Balance/* binary
+output/APEX-03-Balance/README.md text eol=lf diff merge

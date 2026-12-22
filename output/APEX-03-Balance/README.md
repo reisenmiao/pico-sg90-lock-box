@@ -1,0 +1,206 @@
+# APEX / 03 Balance
+### A three-leg camera stand for ESP32-S3-CAM N16R8 with OV5640
+
+[Interactive model](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance#model) · [Parts inspector](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector#model) · [Test prints](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=print-list&category=test#model) · [Print list](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=print-list#model)
+
+![Front view of the stand with the phone centered between the legs](APEX-03-Balance.png)
+
+The three straight Twin legs sit 120° apart. Six adjustable guides center the phone under the lens. Four sliding stops hold a removable round wireless charger and support the phone. A sliding cover hides the side lead as it drops through the deck. The cable runs underneath and exits beside the single rear leg. The camera hangs from three rigid sleeves, with its USB cable on the left.
+
+[View the stand from an angle](Angle.png) · [Look straight down](Plan.png) · [Inspect the assembly in 3D](APEX-03-Balance-preview.glb)
+
+## Test prints
+
+Use the [checklist](Test-prints.pdf) to run ten checks before printing the deck and full legs. The frame and suspension use metal M3 hardware. The phone guides, camera board and charger stops use M2.5 hardware.
+
+1. **[Frame joints and guides](Fit-checks.3mf)** — 8 pieces, about 1 h 30 min and 27.8 g of PETG. Try an M3 × 16 mm screw from below through the [deck seat](00a-Optional-joint-seat.stl) into the [foot](00b-Optional-joint-foot.stl). Check the head clears the desk. Reuse the pair from above in the outer hole of the [roof seat](00c-Roof-seat.stl) with the [leg top](00d-Leg-top.stl). Both joints should sit flush. Try one [guide](04a-End-guide-M2.5-x4.stl) with an M2.5 × 10 mm screw and nut in the [side track](00e-Side-track.stl) and [end track](00f-End-track.stl). Check 15 and 18 mm of travel respectively. The nut should slide without spinning, then hold when tightened. Check the [spacer](06-Spacer-x3.stl) measures 28 mm and accepts an M3 × 45 mm screw.
+2. **[Camera mount](Camera-mount.3mf)** — 3 pieces, about 1 h 12 min and 21.4 g. Test the inner roof hole, spacer and empty pendant together on the bench with the M3 × 45 mm screw and nut. Check both ends sit flat and disassemble. With the board unplugged, test the two slotted panels and the USB supports as described in “Assemble the camera” below. Check the real board against the estimated geometry before tightening.
+
+3. **[Charger fit](Charger-test.3mf)** — 7 pieces, about 2 h 08 min and 50.1 g. Fit the [four stops](10-Charger-stop-x4.stl) to the [sample seat](00g-Charger-seat.stl). Try your USB plug in the slot. Check stop travel, charger height and cable clearance under the [sliding cover](12-Cable-cover-x1.stl) using the steps below. The supplied [2 mm shim](11-Charger-shim-2mm.stl) fits a 6 mm thick puck.
+
+**After all ten checks pass**, keep 04a, 05, 06, both panels (09), all four stops (10), the cover (12) and the shim (11) if it matches your charger. Set aside samples 00a–00g. Print [Plate A](Plate-A.3mf) and [Plate B after tests](Plate-B-after-tests.3mf) for the remaining 12 pieces. Skip the regular Plate B and Charger mount plates.
+
+Bambu Studio estimates **4 h 49 min and 99.3 g of PETG** for all three tests with the supplied shim. Settings were an A1, 0.4 mm nozzle, 0.20 mm layers, four walls, 20% infill, one color, Generic PETG, no supports and no brim. The 3MFs contain geometry and placement only. Set your printer and material in the slicer. Physical fit and charging remain unverified.
+
+## Other ways to print the stand
+
+- **New build without tests** — Print [Plate A](Plate-A.3mf), [Plate B](Plate-B.3mf) and [Charger mount](Charger-mount.3mf). These supply 22 printed pieces and an optional 2 mm shim.
+- **Converting an APEX / 03 Twin** — Print [Plate A](Plate-A.3mf), [Conversion B](Conversion-B.3mf) and [Charger mount](Charger-mount.3mf). Reuse the three legs, three sleeves and their M3 hardware.
+- **Adding charging to an earlier Balance** — Replace the [deck](01-Deck-x1.stl) and print [Charger mount](Charger-mount.3mf). Keep all existing M2.5 guides. Replace any M3 guides with the matching [side guides](04b-Side-guide-M2.5-x2.stl) or [end guides](04a-End-guide-M2.5-x4.stl).
+- **Hiding the cable on a Balance with charger stops** — Print [Plate A](Plate-A.3mf) and the [sliding cover](12-Cable-cover-x1.stl). Reuse the four stops, M2.5 guides and hardware. For pucks thinner than 6 mm, resize the shim in **Charger fit**.
+- **Updating the camera mount** — Reprint the [pendant](05-Pendant-x1.stl) for the two USB supports. Reuse both slotted orange panels. For a cord mount, print the entire [camera mount](Camera-mount.3mf) with the pendant and both panels.
+
+Choose only one B plate for your build. Use a 256 × 256 mm bed. Plate A leaves 6 mm per side before adding any brim. Check the bed exclusions in your slicer.
+
+### Optional printed screws and nuts
+
+Use metal M2.5 hardware for all six phone guides, four charger stops, both USB posts and both orange panels. The nine frame positions accept the printed pairs below for an unloaded trial assembly. **Use a printed screw with its matching printed nut only.** Their 3.1 mm diameter, 1.2 mm pitch threads are incompatible with standard M3 hardware.
+
+For a Bambu Lab A1 with a 0.4 mm nozzle, open the [PETG screw project](Balance-Screws-A1-PETG.3mf) in Bambu Studio. Choose plate 1 for the test pair. Plate 2 contains the complete set. Slice the selected plate after checking your printer, filament and bed. The supplied profile uses textured PEI. For other printers, use the two geometry-only files below.
+
+1. Print the [thread test](Thread-test.3mf). Start the nut on the tapered tip by hand, turn it along the thread and back it off. Check the 16 mm pair in the joint samples. Trim any brim and first-layer flare before assembly. Stop if the threads bind or skip.
+2. Print [Plate C](Plate-C.3mf) after the test fits. It includes all nine pairs, so you can keep the test pair as a spare. Stand screws on their heads with the sockets facing the bed. The starting settings are PETG at 100% scale, 0.4 mm nozzle, 0.12 mm layers, 0.20 mm first layer, four walls, 100% aligned rectilinear infill, a 4 mm outside brim and no supports.
+3. Use a 2.5 mm hex key with light finger pressure. Stop when the head touches the seat. The printed screws and nuts have been checked in CAD and sliced, but their physical fit and load capacity are untested. **Fit the metal hardware below before installing the camera or phone.**
+
+| Individual STL | Quantity | Position |
+| --- | ---: | --- |
+| [07b · 16 mm screw](07b-Printed-screw-16-x6.stl) | 6 | Three feet and three roof joints |
+| [07c · 45 mm screw](07c-Printed-screw-45-x3.stl) | 3 | Roof through spacer to empty pendant |
+| [08 · Matching nut](08-Printed-nut-x9.stl) | 9 | One per screw, 5.5 mm across flats and 2.4 mm thick |
+
+## Balance in the CAD model
+
+| Measure | Previous Twin | Balance |
+| --- | ---: | ---: |
+| Gaps between legs | 100° / 130° / 130° | 120° / 120° / 120° |
+| Roof solid volume | 77.1 cm³ | 51.1 cm³ |
+| Center of mass above desk | 66.8 mm | 61.502 mm |
+| Horizontal distance from the central axis | 2.28 mm | 0.260 mm |
+
+These calculations treat all printed parts as solid material of equal density. They exclude hardware, devices and cables. Walls, infill, device weights and cable tension will affect a physical build. Test fit and stability before placing the phone underneath.
+
+![The open roof and suspension screws](Roof.png)
+
+The **inner three screws** attach the camera cradle. The **outer three** attach the legs. The rear spoke is the only one with both screw centers lined up along the same radius.
+
+## Fit reference
+
+| Feature | Size |
+| --- | --- |
+| Circular base | 244 mm diameter |
+| Circular roof | 120 mm diameter, 8 mm thick, 36 mm center opening |
+| Twin legs | 18 × 11 mm, each with two 4 × 166 mm straight slots |
+| Height | 236 mm for the printed frame, 238 mm including the top screw heads |
+| Camera support surface | 200 mm above the desk |
+| Lens to reference phone display | Approximately 167 mm with the modeled camera and a 9 mm thick phone |
+| Phone envelope including case | 138–172 mm long, 64–92 mm wide, up to 16 mm thick in the CAD checks |
+| Phone supports | 14 mm above the desk with 6 mm of rear camera relief |
+| Round charger | Ø40–60 mm, 4–8 mm thick, with a centered side lead |
+| Charger seat | 6 mm above the desk, 16 mm center vent, 8 mm deck height |
+| Cable passage | 56 × 12 mm opening under the sliding cover, 6 mm wide × 4.8 mm deep channel underneath |
+| Camera board reference | 67.6 × 28.3 mm including the antenna, before USB-C shell overhang |
+| Board mounting | 30 mm channel, 22 mm opening, 0.85 mm side clearance and 3.15 mm ledge overlap per side when centered |
+
+## ESP32-S3-CAM reference
+
+![Lens side and microSD side of the diymore board](ESP32-S3-CAM.png)
+
+[Camera STEP](ESP32-S3-CAM.step) · [Camera GLB](ESP32-S3-CAM.glb)
+
+The diymore ESP32-S3-CAM N16R8 has a 62 mm carrier and a 17.9 mm wide antenna section. The OV5640 reference uses the pictured 8.2 mm square package, 20.8 mm overall flat flex assembly and 12.5 mm connector tail. The model shows the ribbon folded down to the socket.
+
+The optical axis is estimated at 19 mm from the antenna tip. Component positions and heights, including the 0.8 mm trimmed pin ends and the 0.45 mm USB-C overhang, are estimates from the photos. Measure your board before relying on these clearances. The markings illustrate the photographed layout. Use the pinout for your board revision when wiring.
+
+The camera STEP origin is at the optical axis on the front PCB surface, with +Y toward the antenna and +Z out through the lens. For the mounted position, rotate 180° about Y and translate 200.8 mm up along Z. The printed assembly files remain separate.
+
+## Print the pieces
+
+The frame plates contain geometry and placement only. Set your printer, filament and bed exclusions in your slicer.
+
+| Part | Quantity | Suggested finish |
+| --- | ---: | --- |
+| 01 Deck | 1 | Matte graphite |
+| 02 Twin leg | 3 | Silver grey |
+| 03 Circular roof | 1 | Matte graphite |
+| [04a End guide · M2.5](04a-End-guide-M2.5-x4.stl) | 4 | Matte graphite |
+| [04b Side guide · M2.5](04b-Side-guide-M2.5-x2.stl) | 2 | Signal orange |
+| [05 Extended pendant](05-Pendant-x1.stl) | 1 | Matte graphite |
+| 06 Spacer | 3 | Silver grey |
+| [09 Slotted camera panel](09-Orange-clamp-x2.stl) | 2 | Signal orange |
+| [10 Charger stop](10-Charger-stop-x4.stl) | 4 | Signal orange |
+| [11 Charger shim](11-Charger-shim-2mm.stl) | 0 or 1 | White, sized to puck thickness |
+| [12 Sliding cable cover](12-Cable-cover-x1.stl) | 1 | Matte graphite |
+
+Print at 100% in millimetres. Suggested starting settings are PETG, 0.4 mm nozzle, 0.20 mm layers, four perimeters, five top and bottom layers and 20% infill. Print the deck flat and the cover with the ribs up. Inspect the 6 mm bridge over the underside channel for sag before fitting the cable. The struts lie on their broad faces. Check bridging under the canopy recesses and bed adhesion for the upright spacers. Measure the three finished sleeves together. They should have the same height and flat ends. Paint the recessed marks, pendant groove and leg stripes orange if you want the finish shown.
+
+Remove any first-layer flare before checking the joints. Each panel measures 49.6 × 8.6 × 3 mm and prints flat. Assign orange PETG to the panels or print them separately.
+
+## Metal hardware for the working stand
+
+Use 25 metal screws and 25 matching nuts. Measure lengths under the screw head.
+
+| Quantity | Item | Use |
+| ---: | --- | --- |
+| 6 | M3 × 16 mm socket-head screws | Feet and canopy |
+| 3 | M3 × 45 mm socket-head screws | Suspend the camera |
+| 9 | M3 hex nuts, 5.5 mm across flats, 2.4 mm thick | Legs and camera suspension |
+| 4 | M2.5 × 6 mm socket-head screws | One per charger stop |
+| 6 | M2.5 × 10 mm socket-head screws | Four end guides and two side guides |
+| 2 | M2.5 × 12 mm socket-head screws | USB-end PCB mounting holes |
+| 2 | Insulating washers, 5 mm outside diameter, 2.7 mm bore, 1 mm thick | Trim a flat for the USB solder tabs |
+| 4 | M2.5 × 16 mm socket-head screws | Two per orange panel |
+| 16 | M2.5 hex nuts, 5 mm across flats, 2 mm thick | Six guides, four charger stops, two USB posts and four panel pockets |
+
+The model uses M2.5 heads 4.5 mm in diameter and 2.5 mm high, and M3 heads 5.5 mm in diameter and 3 mm high. Use a 2 mm hex key for the M2.5 screws, a 2.5 mm key for the M3 screws and a small spanner for the three exposed pendant nuts.
+
+All six guides share the same geometry, with 3.1 mm bores, matching slots and 5.3 mm nut tracks. The separate files let you choose the color for each set. Keep the M3 frame joints as designed. A 6 mm hole alone would leave just 0.25 mm of wall on each side of the spacer waist. M6 hardware would require larger spacers, new fastener seats and changes to the leg joints.
+
+## Assemble the camera
+
+![Slotted panels fitted over the ESP32 headers](Mount.png)
+
+**Install the panels before the roof.** The roof blocks straight screwdriver access. This mount assumes two rows of 20 pins with 2.54 mm pitch and 25.4 mm between rows. Check the header height and the pin positions on your board before tightening.
+
+1. Press the four M2.5 nuts into the hex pockets under the pendant. Each pocket is 1.6 mm deep, so the nut will stand about 0.4 mm proud. Place the unplugged board lens down with the USB sockets above the extended end. Center the lens and check that the ribbon, controls and connectors clear the frame.
+2. Count the pins on each row from the antenna. Lower the first orange panel over pins **1–3** and the second over **9–11**. Each 1.65 × 6.7 mm slot passes three pins. The panel undersides should rest on the yellow plastic header bases and the four raised stops. The CAD model leaves 0.46 mm minimum pin clearance and 0.73 mm above the microSD cover.
+3. Insert two M2.5 × 16 mm screws through each panel. Use a 2 mm hex key and alternate sides until the panels just seat. Stop if a pin touches the slot, the board bows, or a panel rocks. Check that the board is secure and both USB sockets are accessible.
+4. Check the [two support posts and USB-C stops](Supports.png). The post bores are Ø3 mm on 24.9 mm centers. The PCB should rest on both posts, with each solder anchor above the cutout. The two rectangular stops under the sockets leave a modeled 0.24 mm gap. If a shell takes the load or the holes do not line up, stop and check the board dimensions.
+5. Trim a flat on each 1 mm thick insulating washer, 1.65 mm from the hole center. Point the flat toward the nearest USB socket. Fit an M2.5 × 12 mm screw through each washer, board hole and post. Hold an M2.5 nut underneath and tighten just until seated. Check that the washers sit flat, both heads clear the solder tabs, the board stays flat and each plug can seat fully.
+
+![The two USB-C sockets between the supported board screws](USB.png)
+
+6. Lay out the **circular roof** with the orange ring facing up and the single rear spoke pointing away from you. The opening between the two front spokes faces you. Orient the board with the USB sockets on your left, as in the [overhead view](Plan.png). Put a 45 mm screw through each of the three inner mounting holes from above. Slide a printed spacer onto each screw from below.
+7. Bring the pendant up beneath all three sleeves and install a nut under each hole. Tighten gradually by hand until the sleeves seat flat. Check that the three outer holes in the canopy are still free for the legs.
+
+![Suspension, USB ports and camera from below](Pendant.png)
+
+## Fit the wireless charger
+
+![Empty charger seat with four sliding stops and a shim](Seat.png)
+
+**Install all four stops even if you leave the charger out.** Their raised ends support the phone. Supply your own round wireless charging puck.
+
+1. Measure the puck diameter and thickness, including any fixed feet. The seat fits Ø40–60 mm pucks that are 4–8 mm thick. Try the actual plug, cord and strain relief on sample 00g first. CAD checks use a 28 × 14 × 9 mm plug and a 4 mm round side lead centered on the puck edge.
+2. Enter both dimensions in **Charger fit**. For a puck of thickness *t* in mm, use the smaller of **8 − t** and **5 − t/2** for the shim thickness in mm. At 6 mm, use the supplied 2 mm shim. At 7.9 mm, use 0.1 mm shim stock. At 8 mm, omit the shim. For other sizes, download the sized STL and check the printed thickness with calipers. Below 6 mm, the charger sits up to 1 mm below the phone to clear the cover. For example, a 5.7 mm puck uses a 2.15 mm shim and leaves a 0.15 mm gap. Verify charging with your case fitted.
+3. With the puck unplugged, insert one M2.5 nut under each diagonal track. Point the four tall ends inward. Start an M2.5 × 6 mm screw through each stop from above. Each stop should slide 10 mm. Match the outer tails to the ticks for 40, 45, 50, 55 and 60 mm, reading outward from the center. Interpolate between ticks as needed.
+4. With the cover removed, feed the unplugged USB connector edgewise through the slot. Align the long side of the plug with the slot and the narrowest side across it. Center the shim over the vent and place the puck face up, with the lead pointing toward the single rear leg (−X). Guide the cable down through the slot in a gentle bend, then seat it in the underside channel all the way to the rear rim. The channel curves around the rear foot screw.
+5. Fit the cover ribs down, with the curved edge toward the puck. Slide it close to the puck, leaving about 0.25 mm clearance at the center. Check the lead and strain relief bend freely. The model allows 0.2 mm above a 4 mm lead at its highest position, 0.2 mm between the cover and phone, and 0.4 mm between the cord and desk. Stop if the cover lifts, the deck rocks or the cord is pinched.
+6. Adjust opposite stops evenly, leaving about 0.25 mm clearance on each side. Tighten the screws gently to lock the stops. The screw tips have only 0.2 mm nominal clearance above the desk.
+7. Check the actual camera bump with the case fitted. For a full-width bump extending 45 mm from the rear edge, allow **phone length ≥ puck diameter + 92 mm** for 1 mm clearance. A 56 mm puck then needs a phone at least 148 mm long. Other camera shapes need a direct fit check. The stops locate the puck horizontally and allow it to lift out.
+
+In **Main View → Charger fit**, type both measurements in millimeters or use the sliders. The instructions show where to place each stop between tick marks. Select **Underside** to see the cable path and **Top view** to return. **Hide puck** removes the puck, cover and lead to expose the slot. Close **Charger fit** to see your settings on the assembled stand. The URL keeps your dimensions. Under **Print List → Charger**, the test and mount plates each include a stock 2 mm shim. Remove that part before slicing if you need a different shim or none at all.
+
+[Set your charger diameter and thickness](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&charger=56&thickness=6#model) to preview the fit and download a matching shim.
+
+In **FreeCAD**, select **Deck → Data → Charging**. Edit **Puck Diameter** to slide the cover and all four stops. Edit **Puck Thickness** to resize the shim. Both values are in millimeters. At 8 mm the shim is hidden. Export only the visible solids for your assembly. The supplied STEP, print plates and render gallery retain the reference dimensions.
+
+![Charger with the cover installed over the side lead](Floor.png)
+
+![Charging cable running underneath the deck to the rear rim](Underside.png)
+
+## Build the tripod
+
+![Exploded assembly, with bottom screws omitted](Exploded.png)
+
+1. Face the engraved APEX / 03 edge of the base toward you. Check the charger cable sits inside the underside channel and exits under the rear rim, clear of the rear foot screw.
+2. Fit two **04a** guides at the front, two at the rear and one **04b** on each side. Place an M2.5 nut in each track from underneath and start an M2.5 × 10 mm screw from above. Point all six tall faces toward the center and leave the guides loose for now.
+3. Insert a nut sideways into each end of each leg. Both ends of each Twin leg fit the same style of pocket. Seat the lower tabs in the three base pockets so that the legs lean inward. Start the three 16 mm screws from underneath.
+4. Lower the assembled canopy onto all three upper tabs. Face the sockets to your left and center the single rear pair of screw holes over the rear leg. Fit the last three 16 mm screws from above. Tighten all six gradually by hand. Check that the deck is flat. The nominal desk clearance under the feet screws is 0.4 mm and under the guide screws is 0.5 mm.
+5. Check every joint over an empty desk. Plug the data cable into the socket marked OTG on your board while supporting the PCB by hand. Route the cable with slack to the left and support it on the desk. Keep it clear of the lens and check that cable movement cannot dislodge the board.
+
+## Position the phone
+
+Slide the phone in from the front, screen up and charging port first. Keep the camera bump toward the engraved front edge, away from the cable. Keep the back about 30 mm above the desk until it is centered over the stops. Lower it onto the four stops and two rear rests. Position the six guides close to the edges with a little space for removal. The model uses 0.65 mm per side. Tighten the screws gently and check that the guides clear the buttons and the camera bump clears the puck and deck.
+
+Connect the charger and confirm that the phone shows sustained charging. Check for unusual heat or repeated interruptions during a short supervised trial. If either occurs, unplug the charger and check fit and alignment against the charger's instructions. A magnetic puck may lift with the phone. Remove both before moving the stand.
+
+Check the raw camera image with automatic cropping off. Confirm that all four corners and a small border are visible before enabling crop or calibrating the pointer. The largest and thickest modeled phone needs a lens field of at least 57.2° horizontal and 32.7° vertical before any extra margin. If coverage is tight, test the actual lens at the intended distance before printing the full frame. Rotate the preview if the charging edge appears at the top.
+
+## Files and validation
+
+- **APEX-03-Balance-preview.glb** shows the assembly with illustrative devices, hardware and finish. **Above.png** shows the canopy and the three support points.
+- **APEX-03-Balance.step** and **APEX-03-Balance.FCStd** start with 23 printed solids, with stops set for a Ø56 × 6 mm puck and a 2 mm shim. The purchased charger and metal hardware are excluded.
+- **Circular-roof.step** and **03-Circular-roof-x1.stl** contain just the roof. Their lower face is at Z = 0, with the center at X = 60 and Y = 60 mm. Shift by (−60, −60, 228) mm to restore the location in the assembly.
+- CAD checks cover 25 screws and nuts, three spacer seats, camera and USB clearance, and the insertion and viewing paths for 138 × 64, 150 × 71.9 and 172 × 92 mm phones. The rear camera probe reserves a 45 mm long region projecting 5 mm below the back. The charger checks cover both deck and sample, the four stops, cover travel, plug insertion, cable clearance and Ø40, 46, 56 and 60 mm pucks paired with compatible phone lengths. These checks use simplified solid envelopes.
+
+![Roof from directly above](Top.png)

@@ -710,8 +710,8 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 .catalog-fullscreen .project-section,
 .catalog-fullscreen #model > :not(.middle),
 .catalog-fullscreen .middle > :not(#workspace-model),
-.catalog-fullscreen #workspace-model > :not(#lockbox-print-list) {display:none!important}
-.catalog-fullscreen #lockbox-print-list {
+.catalog-fullscreen #workspace-model > :not(#lockbox-print-list):not(#apexPrint) {display:none!important}
+.catalog-fullscreen :is(#lockbox-print-list,#apexPrint) {
  position:fixed;inset:0;z-index:10;overflow:auto;overscroll-behavior:contain;
  background:#f4f6f5;padding:0 clamp(10px,1vw,20px) 16px;
 }

@@ -411,6 +411,10 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
   }
   return {
     part(id, title, read, eye) { return media({id, title, read, eye, live:true}); },
+    plate(id, title, parts, eye) {
+      return media({id, title, eye, inspectPieces:true, allLabel:'All ' + parts.length + ' pieces',
+        read:async () => parts.map(p => ({...p, name:p.title}))});
+    },
     mainboard(board, info) {
       if (info.perfboard) {
         const layout = {sheetPrefix:'perfboard-', sheetName:'R2 hand-wired perfboard',

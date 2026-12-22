@@ -2,6 +2,7 @@
 const versions=Object.fromEntries(Array.from(document.getElementById('productVersion').options,o=>[o.value,o.text]));
 const query=new URLSearchParams(location.search);
 const aliases = new Map([
+ ['apex-03-round','apex-03-balance'],
  ['pico-box','empty'],
  ['pico-lockbox','pico-lockbox-pcb'],
  ['pico-lockbox-16x9','pico-lockbox-pcb'],
@@ -18,6 +19,14 @@ const picker=document.getElementById('productVersion');
 picker.value=version;
 if(version==='timer-mailbox')document.getElementById('model').classList.add('mailbox-workspace');
 const picoBox = version === 'pico-lockbox-pcb';
+const apexProduct = version === 'apex-03-balance';
+if(apexProduct){
+ document.getElementById('model').classList.add('apex-workspace');
+ for(const href of ['apex.css?v=5c60034d4a40','apex-print.css?v=4a78f6944059']){
+  const link=document.createElement('link');
+  link.rel='stylesheet';link.href=href;document.head.appendChild(link);
+ }
+}
 const hierarchyView = version === 'empty' || picoBox;
 if(hierarchyView)document.getElementById('model').classList.add('empty-workspace');
 if(picoBox) document.getElementById('model').classList.add('lockbox-workspace');
@@ -30,11 +39,13 @@ picker.onchange=()=>{
  url.searchParams.set('version',picker.value);
  url.searchParams.delete('opening');
  url.searchParams.delete('part');
+ url.searchParams.delete('category');
+ if(apexProduct)for (const key of ['leg','charger','thickness','fit']) url.searchParams.delete(key);
  location.assign(url.href);
 };
 const englishPage = document.documentElement.lang === 'en';
 document.getElementById('versionSummary').textContent=(englishPage ? 'Loading ' : 'Loading ')+versions[version]+'…';
-const script=document.createElement('script');script.src='versions/'+(picoBox ? 'pico-lockbox' : version)+'.js?v=ece4ae924f41';
+const script=document.createElement('script');script.src=apexProduct?'versions/apex-03-balance.js?v=b91913db71a4':'versions/'+(picoBox ? 'pico-lockbox' : version)+'.js?v=ece4ae924f41';
 script.onerror=()=>{document.getElementById('versionSummary').textContent=englishPage ? 'Could not load the model. Reload to try again.' : 'Model failed to load. Check the versions folder. ';};
 let rearPrintLoading;
 window.ensureRearPrint=()=>{
@@ -52,10 +63,10 @@ script.onload=()=>{
  document.getElementById('versionSummary').textContent=CONFIG.description;
  if(CONFIG.nativePath)document.getElementById('nativeModel').href=CONFIG.nativePath;
  document.getElementById('gearsView').textContent=CONFIG.driveType==='slider'?'Eccentric cam and sliding bolt':'Gear train';
- const viewer=document.createElement('script');viewer.src='viewer.js?v=b64a59151d82';
+ const viewer=document.createElement('script');viewer.src='viewer.js?v=e18b78f3f62f';
  viewer.onload=()=>{
   if(CONFIG.viewerOnly){
-   const mailbox=document.createElement('script');mailbox.src=hierarchyView?'main-view.js?v=ece4ae924f41':'mailbox-view.js?v=b64a59151d82';
+   const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=40b6df37c2cd':hierarchyView?'main-view.js?v=ece4ae924f41':'mailbox-view.js?v=b64a59151d82';
    mailbox.onerror=()=>{document.querySelector('.viewerPanel h2').textContent=englishPage ? 'Could not load the 3D viewer.' : 'Mailbox viewer failed to load';};
    document.body.appendChild(mailbox);return;
   }
@@ -78,11 +89,11 @@ script.onload=()=>{
  document.body.appendChild(viewer);
 };
 async function loadModel() {
- if (picoBox) {
-  const dependencies = ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
+ if (picoBox || apexProduct) {
+  const dependencies = apexProduct ? ['print-catalog.js?v=0f28753982a1', 'print-catalog-preview.js?v=ccac3bcedd72', 'apex-print.js?v=dd41588c5152'] : ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
     'button-window', 'surface-defaults', 'surface-design', 'pico-latch-tip', 'pico-spring-inspection', 'pico-print-times']
     .map(file => 'versions/' + file + '.js?v=ece4ae924f41');
-  dependencies.push('print-catalog.js?v=ece4ae924f41', 'print-catalog-preview.js?v=ece4ae924f41');
+  if(picoBox) dependencies.push('print-catalog.js?v=ece4ae924f41', 'print-catalog-preview.js?v=ccac3bcedd72');
   // Fetch in parallel while preserving execution order for the shared CAD globals.
   await Promise.all(dependencies.map(src => new Promise((resolve,reject) => {
    const dependency = document.createElement('script');

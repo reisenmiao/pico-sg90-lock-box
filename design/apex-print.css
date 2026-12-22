@@ -1,0 +1,111 @@
+.apex-print {
+  min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+  --catalog-ink:var(--ink);--catalog-muted:var(--muted);--catalog-line:var(--line);--catalog-green:var(--ink)
+}
+.apex-print .catalog-header {
+  gap:16px 24px;padding:clamp(16px,2vw,28px);background:linear-gradient(110deg,#1d2736,#39485c);
+  color:white;border-color:var(--ink)
+}
+.apex-print .catalog-header>div:first-child {flex:1 1 330px}
+.apex-print .catalog-header h2 {margin:0;font-size:clamp(24px,2vw,36px)}
+.apex-print .catalog-header p {margin:6px 0 0;font-size:14px;color:#dce4ef}
+.apex-plates {display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.apex-print .apex-plates .catalog-kit-download {
+  display:grid;grid-template-columns:1fr auto;justify-items:start;
+  flex:1 0 auto;gap:3px 14px;padding:10px 14px;min-height:54px;
+  background:white;color:var(--ink);border-color:transparent
+}
+.apex-print .apex-plates .catalog-kit-download:hover {border-color:var(--accent);background:#fff6ee}
+.apex-plates strong {font-weight:650;font-size:14px}
+.apex-plates span {font-weight:400;font-size:12px;color:var(--muted)}
+.apex-plates a::after {
+  content:"↓";font-size:20px;line-height:1;grid-area:1/2/3/3;
+  color:#c9581c;border-bottom:1px solid currentColor;
+}
+.apex-settings {margin:12px 0 0;padding:0 2px;color:var(--catalog-muted);font-size:13px}
+.apex-settings summary {font-weight:600;line-height:1.55;cursor:pointer}
+.apex-settings p {max-width:95ch;margin:7px 0;line-height:1.55}
+.apex-thread-kit {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;
+  margin-top:12px;padding:14px 16px;background:white;border:1px solid var(--line);border-radius:12px
+}
+.apex-thread-kit>div:first-child {flex:1 1 345px}
+.apex-thread-kit h3 {margin:0;color:var(--ink);font-size:17px;letter-spacing:-.02em}
+.apex-thread-kit p {margin:5px 0 0;line-height:1.5;font-size:13px;color:var(--muted);max-width:98ch}
+.apex-thread-kit .apex-settings {margin-top:5px;padding:0}
+.apex-thread-kit .apex-plates .catalog-kit-download {border-color:var(--line);background:var(--paper)}
+.apex-print .catalog-browsebar {padding-top:12px;margin-bottom:12px}
+.apex-print .catalog-fullscreen-toggle {border-color:var(--line)}
+.apex-print .catalog-fullscreen-toggle:hover {background:#e2e8ef}
+.catalog-fullscreen #apexPrint,.catalog-fullscreen #apexPrint .catalog-browsebar {background:var(--paper)}
+.apex-print .catalog-shell>[hidden],
+.apex-print .apex-plates .catalog-kit-download[hidden] {display:none}
+.apex-print .catalog-shell>.apex-settings {margin:0 0 14px}
+.apex-print .apex-thread-kit + .catalog-grid[data-filter=screws] {margin-top:16px}
+.apex-print .apex-charger-info {margin:0 0 16px}
+.apex-charger-info a {color:var(--ink);font-size:13px;font-weight:600;text-underline-offset:3px}
+#model .apex-charger-info button {background:var(--ink);color:white;border:0;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600}
+.apex-print .catalog-grid .purchase-body .part-print-time {color:#465a72;margin:0 0 8px}
+.apex-print .apex-test .catalog-category {display:block;color:#a24513}
+.apex-print .apex-checks {margin:0 0 14px;padding-top:6px;border-color:var(--line);font-size:13px;line-height:1.45;color:var(--muted)}
+.apex-print .apex-test .apex-checks {order:1}
+.apex-print .apex-test .purchase-actions {order:2}
+.apex-print [data-filter=test] .purchase-actions {order:0;margin:0 0 10px;padding:0;border:0}
+.apex-print [data-filter=test] .apex-checks {margin:0}
+.apex-print .apex-checks summary {color:var(--ink);font-weight:600;cursor:pointer;padding:4px 0}
+.apex-print .apex-checks label {
+  display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer
+}
+.apex-print .apex-checks strong {display:block;color:var(--ink);margin-bottom:3px}
+.apex-print .apex-checks input {width:16px;height:16px;flex:none;margin:2px 0;accent-color:var(--ink)}
+.apex-print .apex-checks label:has(:checked) strong {color:#964212}
+@container print-catalog (min-width:680px) {
+  .apex-print .catalog-grid.print-grid[data-filter=test] {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .apex-print [data-filter=test] .catalog-media canvas {max-height:clamp(155px,22vh,245px)}
+}
+@container print-catalog (min-width:1061px) {
+  .apex-print .catalog-grid.print-grid[data-filter=test] {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container print-catalog (min-width:1460px) {
+  .apex-print [data-filter=test] .purchase-body {display:grid;grid-template-columns:1fr auto;align-content:start;column-gap:12px}
+  .apex-print [data-filter=test] .purchase-actions {flex-direction:column-reverse;justify-content:center;align-items:flex-end;gap:6px}
+  .apex-print [data-filter=test] .apex-checks {grid-column:1/-1}
+}
+.apex-print .catalog-nav button[aria-pressed=false]:hover {background:#e2e8ef}
+.apex-print .catalog-media {background:var(--stage);border-color:var(--line)}
+.apex-print .catalog-media canvas {background:transparent}
+.apex-print .catalog-media .catalog-enlarge {
+  background:white;color:var(--ink);border-color:var(--line)
+}
+.apex-print .catalog-category {color:var(--muted)}
+.apex-print .catalog-grid .purchase-tile {border-color:var(--line);box-shadow:0 2px 6px #21314b09}
+.apex-print .catalog-grid .purchase-tile:is(:hover,:focus-within),
+.apex-print .catalog-media .catalog-enlarge:hover {border-color:#aab8ca}
+.apex-print .catalog-grid .purchase-actions {border-color:var(--line)}
+.apex-print .catalog-grid .purchase-actions :is(a,button):hover {background:#3a4b64}
+.apex-print .catalog-grid .catalog-download-buttons a:not(:last-child) {box-shadow:inset 0 0 0 1px var(--line)}
+.apex-print .catalog-grid .catalog-download-buttons a:not(:last-child):hover {background:var(--paper)}
+body:has(.apex-workspace) .catalog-preview-dialog {color:#202a38;background:white;border-color:#d6dde5}
+body:has(.apex-workspace) .catalog-preview-dialog::backdrop {background:#121c2caa}
+body:has(.apex-workspace) .catalog-preview-dialog .spring-inspection-stage {background:#edf1f6}
+body:has(.apex-workspace) .catalog-preview-dialog canvas {background:transparent}
+body:has(.apex-workspace) .catalog-preview-dialog button {color:#202a38;background:white;border-color:#d6dde5}
+.apex-print .purchase-body p {margin:0 0 14px}
+.apex-print .purchase-tile[hidden] {display:none!important}
+.apex-print .catalog-resources ul {
+  padding:0;list-style:none;line-height:1.5;color:var(--catalog-muted);font-size:14px;
+}
+.apex-print .catalog-resources li {padding:8px 0;border-bottom:1px solid var(--catalog-line)}
+@container print-catalog (min-width:1061px) {
+  .apex-print .catalog-grid.print-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container print-catalog (max-width:800px) {
+  .apex-plates {width:100%}
+  .apex-print .catalog-nav {flex:1 0 100%}
+  .apex-print .catalog-header p {font-size:13px}
+}
+@container print-catalog (max-width:540px) {
+  .apex-print .apex-plates .catalog-kit-download {padding:8px 10px;gap:2px 6px}
+  .apex-plates strong {font-size:13px}
+  .apex-plates a::after {font-size:16px}
+}

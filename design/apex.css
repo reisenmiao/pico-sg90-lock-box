@@ -1,0 +1,203 @@
+#model.apex-workspace {
+  --ink:#202a38;--muted:#58677a;--line:#d6dde5;--paper:#f1f4f8;--accent:#f07532;
+  --stage:radial-gradient(ellipse at 50% 40%,#fafbfc,#e8edf3);
+  color:var(--ink);background:var(--paper);accent-color:var(--ink)
+}
+body:has(#model.apex-workspace:not([hidden])) .project-header {border-color:#d6dde5}
+body:has(#model.apex-workspace:not([hidden])) .project-heading h1 {color:#202a38}
+body:has(#model.apex-workspace:not([hidden])) .project-nav a {color:#566477}
+body:has(#model.apex-workspace:not([hidden])) .project-nav a[aria-current=page] {color:#202a38;border-color:#f07532}
+#model.apex-workspace :focus-visible {outline:2px solid #b95319;outline-offset:2px}
+#model.apex-workspace :is(.middle,#workspace-model) {background:var(--paper)}
+#model.apex-workspace .model-tools label {color:var(--muted)}
+#model.apex-workspace :is(.workspace-bar select,#search) {
+  color:var(--ink);border:1px solid var(--line);border-radius:7px;background:white;
+  min-height:36px;font-size:13px;font-weight:550;padding:6px 10px
+}
+#model.apex-workspace .model-view-modes {
+  gap:2px;padding:3px;background:var(--paper);border-radius:9px
+}
+#model.apex-workspace :is(.model-view-modes button,.apex-head button,.apex-files a) {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+  color:var(--muted);background:white;border:1px solid var(--line);border-radius:7px;
+  font-size:13px;font-weight:550;min-height:34px;padding:6px 11px;text-decoration:none
+}
+#model.apex-workspace .model-view-modes button {border:0;background:transparent}
+#model.apex-workspace :is(.model-view-modes,.apex-head,.apex-files) svg {width:16px;height:16px;flex-shrink:0}
+#model.apex-workspace :is(.model-view-modes button,.apex-head button,.apex-files a):hover {
+  background:#e5eaf0;color:var(--ink);border-color:#b3becc
+}
+#model.apex-workspace .model-view-modes button[aria-pressed=true] {
+  background:var(--ink);color:white;box-shadow:0 1px 3px #14263a20
+}
+#model.apex-workspace :is(.workspace-tabs,.view-shortcuts,.motion-controls,#workspace-model>.notice,#allDrafts,#viewtag) {
+  display:none!important
+}
+#model.apex-workspace .workspace-bar {gap:10px 24px;flex-wrap:wrap;border-color:var(--line)}
+.apex-workspace .apex-files {display:flex;align-items:center;gap:8px;margin-left:auto}
+.apex-workspace .apex-info a {color:var(--ink);font-weight:600;text-underline-offset:3px}
+#model.apex-workspace .viewports:not([hidden]) {display:flex;flex:1;min-width:0;min-height:0}
+#model.apex-workspace .viewerPanel {
+  min-height:0;min-width:0;display:flex;flex-direction:column;flex:1;gap:12px;padding:14px;
+  border-color:var(--line);box-shadow:0 2px 6px #273c5506
+}
+#model.apex-workspace #workspace-model .viewerPanel>.viewport {
+  flex:1 1 0;min-height:205px;height:auto;position:relative;margin:0;overflow:hidden;
+  border-color:var(--line);
+  background:radial-gradient(circle,#70859b24 .85px,transparent 1px) center / 24px 24px,var(--stage)
+}
+#model.apex-workspace .viewerPanel canvas:is(#viewer,#partViewer) {
+  position:absolute;inset:0;width:100%;height:100%;background:transparent;
+  filter:drop-shadow(0 10px 8px #2c405018)
+}
+#model.apex-workspace .viewerPanel .toolbar {min-height:0;margin:0 0 0 auto;gap:6px}
+.apex-head {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.apex-charge:not([hidden]) {
+  display:flex;align-items:center;gap:9px 18px;flex-wrap:wrap;
+  background:#f3f6fa;border:1px solid var(--line);border-radius:10px;padding:12px 15px;
+  color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums
+}
+.apex-puck-size {min-width:85px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.apex-measure {display:flex;align-items:center;flex:1 1 245px;gap:12px;min-width:0}
+.apex-measure label {display:grid;min-width:64px;gap:2px;font-weight:600}
+.apex-measure small {font-size:11px;font-weight:400;color:var(--muted)}
+#model .apex-measure input[type=range] {
+  min-width:56px;flex:1 1 0;width:0;height:32px;padding:0;margin:0;cursor:pointer;accent-color:#c45216
+}
+#model .apex-measure input[type=number] {
+  color:var(--ink);background:white;border:1px solid #b3becc;border-radius:6px;margin:0;
+  width:72px;min-width:0;padding:7px 4px 7px 8px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums
+}
+#model .apex-measure input:invalid {border-color:#b12914;background:#fff2ee}
+.apex-measure:has(input:invalid) small {color:#b12914;font-weight:600}
+.apex-fit-actions {display:flex;align-items:center;flex:0 1 552px;flex-wrap:wrap;gap:6px}
+.apex-charge-note {flex:1 0 100%;font-size:12px;line-height:1.45;color:var(--muted)}
+#model .apex-charge :is(a,button) {
+  background:white;color:var(--ink);border:1px solid var(--line);border-radius:7px;
+  font-size:13px;font-weight:600;text-decoration:none;padding:8px 11px
+}
+#model .apex-charge a:last-of-type {
+  background:var(--ink);color:white;border-color:var(--ink)
+}
+#model .apex-charge :is(a,button):hover {border-color:var(--accent)}
+#model .apex-specs[hidden],#model .apex-charge[hidden],#model .apex-charge a[hidden] {display:none}
+@media(max-width:760px) {
+  #model .apex-charge {gap:6px;padding:7px}
+  .apex-fit-actions {flex:1 1 100%;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;text-align:center}
+  .apex-fit-actions button {grid-column:span 2}
+  .apex-fit-actions a {grid-column:span 3}
+  .apex-fit-actions a:has(+ a[hidden]) {grid-column:span 6}
+  .apex-puck-size {display:none}
+  #model .apex-charge label {font-size:12px}
+  #model .apex-measure input[type=number] {font-size:16px}
+  #model .apex-charge :is(button,a) {padding:7px 4px;font-size:12px}
+  #model .apex-charge-note {font-size:11px}
+  #model.apex-workspace #workspace-model:has(.apex-charge:not([hidden])) {overflow:auto}
+  #model.apex-workspace .viewports:has(.apex-charge:not([hidden])):not([hidden]) {min-height:540px}
+}
+#model.apex-workspace .apex-head h2 {margin:0;font-size:20px;letter-spacing:-.5px;color:var(--ink)}
+.apex-head .apex-part-actions {margin-left:auto}
+.apex-info .apex-board-files {display:flex;gap:14px;margin-left:auto;white-space:nowrap}
+#model.apex-workspace .apex-head .toolbar button[aria-pressed=true] {
+  color:var(--ink);border-color:#c8d1dd;background:#f4f6f9
+}
+.apex-head .toolbar button[aria-pressed]::before {
+  content:'';width:8px;height:8px;border:1.5px solid #96a4b7;box-sizing:border-box;border-radius:50%
+}
+.apex-head .toolbar button[aria-pressed=true]::before {background:var(--accent);border-color:var(--accent)}
+#model.apex-workspace .apex-head .apex-renders {padding:3px 10px 3px 4px;gap:7px;font-size:12px}
+.apex-renders img {width:29px;height:26px;object-fit:cover;border-radius:4px}
+.apex-photos {
+  width:min(92vw,76dvh,1080px);padding:0;border:0;border-radius:14px;
+  background:white;color:var(--ink);box-shadow:0 18px 80px #121e3280
+}
+.apex-photos::backdrop {background:#121c2caa}
+.apex-photos img {display:block;width:100%;height:auto;max-height:76dvh;object-fit:contain}
+.apex-photos div {display:flex;gap:6px;align-items:center;padding:10px 12px;font-size:14px}
+.apex-photos strong {flex:1;margin-left:6px}
+#model .apex-photos button {background:white;color:var(--ink);border-color:var(--line);min-width:36px;min-height:36px}
+#model .apex-photos button:not(:last-child) {font-size:20px;padding:0}
+#model .apex-photos button:hover {background:var(--paper)}
+#model.apex-workspace .cad-viewcube {
+  background:#ffffffd9;border:1px solid var(--line);color:var(--ink);box-shadow:0 3px 12px #2032490a
+}
+#model.apex-workspace .cad-viewcube button {background:white;color:var(--ink);border-color:var(--line)}
+#model.apex-workspace .cad-viewcube button:hover {background:var(--paper);border-color:#9cacc1}
+#model.apex-workspace .cad-viewcube button[aria-pressed=true] {background:var(--ink);color:white}
+#model.apex-workspace :is(.hint,#partViewtag) {color:var(--muted);background:#ffffffcf;border-color:var(--line)}
+.apex-specs {
+  position:absolute;top:18px;left:18px;display:grid;gap:4px;pointer-events:none;
+  font-size:12px;color:var(--muted);line-height:1.55
+}
+.apex-specs strong {font-size:11px;letter-spacing:1px;color:var(--ink)}
+.apex-specs strong::before {content:'';display:inline-block;width:7px;height:7px;border-radius:100%;margin-right:8px;background:#ed6826}
+.apex-info {display:flex;gap:8px 18px;font-size:13px;align-items:center;flex-wrap:wrap;line-height:1.5;color:var(--muted)}
+.apex-info strong {color:var(--ink)}
+.apex-info a {margin-left:auto}
+.apex-info button {
+  margin-left:auto;border:0;background:transparent;color:var(--ink);font-size:13px;
+  font-weight:600;text-decoration:underline;text-underline-offset:3px
+}
+.apex-info button:hover {color:#b95319;background:transparent}
+#model.apex-workspace aside {background:white;border-color:var(--line)}
+#model.apex-workspace aside :is(footer,.brand,.count) {color:var(--muted);border-color:var(--line)}
+.apex-workspace #parts details {padding:0 0 5px;margin:0}
+.apex-workspace #parts summary {font-size:13px;font-weight:650;cursor:pointer;padding:9px 5px;color:var(--ink)}
+.apex-workspace #parts summary small {float:right;font-weight:400;color:var(--muted)}
+.apex-workspace #parts .apex-part {display:block;text-align:left;width:100%;font-size:13px;line-height:1.5;border:0;background:transparent;color:var(--muted);padding:6px 8px 6px 20px}
+.apex-workspace #parts .apex-part:hover {background:var(--paper)}
+.apex-workspace #parts .apex-part[aria-pressed=true] {background:var(--ink);color:white;box-shadow:inset 3px 0 var(--accent)}
+#model.apex-workspace #apexPrint {flex:1}
+@media (max-width:1100px) {
+  #model.apex-workspace .workspace-bar {gap:7px 14px}
+  #model.apex-workspace .viewerPanel {padding:10px;gap:8px}
+  #model.apex-workspace .apex-files {gap:10px}
+  #model.apex-workspace #workspace-model {overflow:auto}
+}
+@media (min-width:761px) and (max-width:920px) {
+  #model.apex-workspace .workspace-bar {gap:8px 10px;padding-inline:12px}
+  #model.apex-workspace .model-tools label {position:absolute;clip-path:inset(50%);width:1px;height:1px}
+  #model.apex-workspace :is(.model-view-modes button,.apex-files a) {padding-inline:7px;gap:5px}
+}
+@media (max-width:760px) {
+  #model.apex-workspace .workspace-bar {display:flex;gap:6px 10px;padding:8px 12px}
+  #model.apex-workspace .model-tools {flex:1 1 170px}
+  #model.apex-workspace .model-tools label {display:none}
+  #model.apex-workspace .model-tools select {width:100%}
+  #model.apex-workspace .model-view-modes {order:2;flex-basis:100%}
+  #model.apex-workspace .model-view-modes button {flex:1;padding:5px 6px;font-size:12px;gap:4px}
+  #model.apex-workspace .apex-files {order:3;flex:1 1 100%;justify-content:center;padding:0;gap:8px}
+  #model.apex-workspace .apex-files a {font-size:12px;min-height:30px;padding:4px 10px;flex:1}
+  .apex-workspace .apex-specs,.apex-workspace .cad-viewcube {display:none}
+  #model.apex-workspace .apex-head h2 {font-size:16px}
+  #model.apex-workspace .apex-head {gap:8px;justify-content:space-between}
+  #model.apex-workspace .apex-head button {min-height:34px;font-size:11px;padding:4px;gap:4px}
+  #model.apex-workspace .apex-head .toolbar {gap:3px;flex:1 1 100%}
+  #model.apex-workspace .apex-head .toolbar button {flex:1}
+  #model.apex-workspace .middle {padding:8px;min-height:0}
+  #model.apex-workspace .viewports:not([hidden]) {min-height:390px}
+  #model.apex-workspace .hint {max-width:95%;font-size:9px}
+  #model.apex-workspace:not(.assembly-overview) {grid-template-rows:auto auto minmax(0,1fr)}
+  #model.apex-workspace #model-parts-sidebar {
+    height:clamp(128px,21dvh,190px);overflow:hidden;flex-direction:column;padding:7px 12px
+  }
+  #model.apex-workspace #model-parts-sidebar #parts {
+    display:block;flex:1 1 0;height:auto;margin-top:4px;min-height:0;overflow:auto
+  }
+  #model.apex-workspace:not(.assembly-overview) .viewports:not([hidden]) {min-height:315px}
+  #model.apex-workspace #workspace-model #model-part-preview>.viewport {min-height:155px}
+  #model.apex-workspace #model-parts-sidebar :is(footer,.brand,.count) {display:none}
+  .apex-info {font-size:12px}
+}
+@media(max-width:415px) {
+  #model.apex-workspace .model-view-modes svg,#model.apex-workspace #reset svg {display:none}
+  #model.apex-workspace .viewerPanel {padding:8px}
+}
+@media(max-width:355px) {
+  #model.apex-workspace .apex-head .toolbar:not(.apex-part-actions) button {flex-basis:45%}
+  #model.apex-workspace .apex-files a {padding-inline:3px}
+}
+@media(max-height:560px) {
+  #model.apex-workspace .viewports:not([hidden]) {min-height:410px}
+  #model.apex-workspace #workspace-model {overflow:auto}
+}
