@@ -769,7 +769,7 @@
     ports.hidden=listing;printList.hidden=!listing;
     if(listing) {
       if(!filterPrint) {
-        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,data.panelFit]) decodeMesh(p);
+        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,...(data.coreDeck || []),data.panelFit]) decodeMesh(p);
         filterPrint=window.mountApexPrint(printList,data,files,()=>{setMode('main');setFitting(true);},
           ()=>({size:dimensions(),note:shimNote(),stock:shimSize===2,shim:shimURL && shimLink.cloneNode(true)}),
           ()=>{setMode('main');setSlide(true);});

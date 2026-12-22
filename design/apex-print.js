@@ -33,12 +33,15 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   const pdf = download('Test-prints.pdf','','Download the fillable test checklist PDF');
   pdf.className = 'catalog-kit-download';
   pdf.append(make('strong','Test checklist · PDF'),make('span','A4 · 10 checks'));
-  const deck = plate('Plate-A','Plate A','1 round deck');
+  const [mainDeck, deckArc, deckLink] = data.coreDeck || [];
+  const split = !!(mainDeck && deckArc && deckLink);
+  const deck = plate('Plate-A','Plate A','Bambu Lab A1 · One piece');
   const full = plate('Plate-B','Plate B','Frame kit · 16 parts');
   const charger = plate('Charger-mount','Charger mount','4 stops, cover + 2 mm shim');
   const conversion = plate('Conversion-B','Conversion B','Twin upgrade · 10 parts');
   const camera = plate('Camera-mount','Camera mount','Pendant + 2 panels');
-  plates.append(deck, full, conversion, charger, camera, pdf);
+  if (!split) plates.append(deck);
+  plates.append(full, conversion, charger, camera, pdf);
   heading.append(intro, plates);
   shell.append(heading);
   const bar = make('div', '', 'catalog-browsebar');
@@ -49,18 +52,38 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   const grid = make('div', '', 'catalog-grid print-grid');
   bar.append(nav, makeCatalogFullscreenToggle(make, container));
   shell.append(bar);
+  const deckOptions = make('section','','apex-thread-kit apex-charger-info');
+  if (split) {
+    const instructions = make('div');
+    instructions.append(make('h3','Choose a deck'),
+      make('p','Use Plate A on the Bambu Lab A1 (256 × 256 mm) or print both jobs on the Prusa CORE One+ (250 × 220 mm). Slice each CORE One+ file separately at 100% without a brim.'));
+    const step = download('Core-One-Plus-deck.step','Split deck STEP','Download the assembled CORE One+ split deck STEP');
+    instructions.lastChild.append(' ',step);
+    const jobs = make('div','','apex-plates');
+    jobs.setAttribute('role','group');
+    jobs.setAttribute('aria-label','Deck downloads');
+    jobs.append(deck,
+      plate('Core-One-Plus-A','CORE One+ · Job 1','Main section'),
+      plate('Core-One-Plus-B','CORE One+ · Job 2','Arc + 2 connector plates'));
+    deckOptions.append(instructions,jobs);
+    shell.append(deckOptions);
+  }
   const settings = make('details', '', 'apex-settings');
   settings.append(
     make('summary', 'Print settings · PETG · 0.4 mm nozzle · 0.20 mm layers'),
     make('p', 'Print at 100% in millimetres. Start with a 0.4 mm nozzle, 0.20 mm layers, four perimeters, five top and bottom layers and 20% infill.'),
     make('p', 'Test estimates use a Bambu Lab A1 with one PETG color, no supports and no brim. For orange panels, assign their color in the slicer or print them separately.'),
-    make('p', 'For a new stand, print Plate A, Plate B and Charger mount. The four charger stops also support the phone. For a Twin conversion, use Conversion B in place of Plate B.'),
+    make('p', 'For a new stand, print one deck, Plate B and Charger mount. The four charger stops also support the phone. For a Twin conversion, use Conversion B in place of Plate B.'),
     make('p', 'The hooked cable cover needs the matching deck. Drop the nut into the rectangular pocket underneath the cover and slide it to the screw hole. Fit one M2.5 × 10 mm screw from below the deck. The charger mount includes a 2 mm shim for a 6 mm puck. Use Charger fit to size the shim or leave it out for an 8 mm puck. Reuse the stops and cover from the test plate to skip Charger mount.'),
-    make('p', 'The frame plates contain geometry and placement only. Set the printer and material in your slicer. Check the bed exclusions and brim clearance. The 244 mm deck leaves only 6 mm per side.'),
-    make('p', 'For a Twin upgrade, keep the three legs and three spacers. Plate A replaces the deck. Conversion B supplies the roof, pendant, two clamp panels and all six M2.5 guides.'),
+    make('p', 'Select your printer and material in the slicer. The 244 mm one-piece deck leaves 6 mm per side on the A1. Check bed exclusions and brim clearance. Rearrange the other A1 plates for your own bed before slicing.'),
+    make('p', 'For a Twin upgrade, keep the three legs and three spacers. Replace the deck. Conversion B supplies the roof, pendant, two clamp panels and all six M2.5 guides.'),
     make('p', 'If an earlier Balance uses M3 side guides, reprint the deck and both side guides. Keep existing M2.5 end guides. Check that the nuts slide freely in all six tracks.'),
     make('p', 'Check the USB mounting holes against the 24.9 mm post spacing. Verify a small gap under both USB-C sockets. Face the flat on each insulating washer toward its socket and keep it clear of the solder tabs.'),
     make('p', 'Print both 49.6 × 8.6 × 3 mm panels flat in orange PETG with the screw recesses facing up. Try sample 00h with your nylon screw and nut first. Count from the antenna on both header rows. Align the first panel over pins 1–3 and the second over pins 9–11. Measure your board and check pin clearance before tightening. The model uses estimated component heights.')
+  );
+  if (split) settings.append(
+    make('p','Both CORE One+ files contain geometry only. Select the CORE One+ profile and center the main section with its 244 mm width along X. Allow 3 mm on each side. Disable the brim and check that any skirt fits.'),
+    make('p','Lower the arc onto the three dovetails. Seat both connector plates across the seam. Fit four M2.5 metal nuts into the rectangular top pockets and insert four M2.5 × 6 mm socket-head screws from below. Tighten gently and check that the deck sits flat.')
   );
   shell.append(settings);
   const chargerInfo = make('section','','apex-thread-kit apex-charger-info');
@@ -95,12 +118,13 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   const next = make('section', '', 'apex-thread-kit');
   const reuse = make('div');
   reuse.append(make('h3','After all ten checks pass'),
-    make('p','Keep the guide (04a), pendant (05), spacer (06), both panels (09), four stops (10), matching shim (11) and cover (12). Set aside samples 00a–00h. Finish with these 12 pieces. Skip the regular Plate B and Charger mount.'));
+    make('p','Keep the guide (04a), pendant (05), spacer (06), both panels (09), four stops (10), matching shim (11) and cover (12). Set aside samples 00a–00h. Print your chosen deck and the 11 parts on Plate B after tests. Skip the regular Plate B and Charger mount.'));
   const remaining = make('div','','apex-plates');
-  remaining.append(plate('Plate-A','Plate A','1 round deck'),plate('Plate-B-after-tests','Plate B after tests','11 remaining parts'));
+  if (!split) remaining.append(plate('Plate-A','Plate A','1 round deck'));
+  remaining.append(plate('Plate-B-after-tests','Plate B after tests','11 remaining parts'));
   next.append(reuse, remaining);
   shell.append(screws, grid, next);
-  const groups = new Map([['All prints',''], ['Test prints','test'], ['Fit checks','fit'],
+  const groups = new Map([['All prints',''], ...(split ? [['Deck','deck']] : []), ['Test prints','test'], ['Fit checks','fit'],
     ['Charger','charger'], ['Frame','frame'], ['Camera','camera'], ['Screws','screws']]);
   const slug = new URLSearchParams(location.search).get('category');
   let current = [...groups].find(([,key]) => key === slug)?.[0] || 'All prints';
@@ -114,8 +138,9 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     if (url.href !== location.href) history.replaceState(history.state,'',url);
     grid.dataset.filter = key;
     full.hidden = !!key && key !== 'frame';
-    deck.hidden = full.hidden && key !== 'charger';
-    charger.hidden = deck.hidden;
+    charger.hidden = full.hidden && key !== 'charger';
+    if (split) deckOptions.hidden = charger.hidden && key !== 'deck' && !test;
+    else deck.hidden = charger.hidden;
     const fit=chargerFit();
     chargerInfo.hidden = key !== 'charger' && ((!test && !!key) || fit.stock);
     fitText.replaceChildren(make('h3','Charger fit · '+fit.size),
@@ -134,13 +159,14 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
       ? ' · Slotted screws · Bambu Lab A1 · PETG · 0.12 mm layers'
       : test
       ? ' · 3 test plates · 18 pieces · Slice the updated plates for current estimates'
-      : ' · Bambu Lab A1 · PETG · 256 × 256 mm bed');
+      : key==='deck' ? ' · Ø244 mm deck · One piece or two sections'
+      : ' · PETG · 0.4 mm nozzle · 0.20 mm layers');
     for (const button of nav.querySelectorAll('button')) {
       button.setAttribute('aria-pressed',String(button.textContent === group));
     }
     let visible = 0;
     for (const card of grid.children) {
-      card.hidden = !!key && card.dataset.category !== group &&
+      card.hidden = !!key && card.dataset.category !== group && !(key==='deck' && card.dataset.deck) &&
         !(key==='charger' && card.dataset.charger) && !(key==='camera' && card.dataset.camera);
       if(card.dataset.charger==='stock-shim' && !fit.stock) card.hidden=true;
       const checks = card.querySelector('.apex-checks');
@@ -197,7 +223,8 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   function tile(number, group, title, quantity, finish, note, mesh, file, eye) {
     const card = make('article', '', 'purchase-tile');
     if(number==='00h') card.dataset.camera='fit';
-    if(number==='00g'||number==='01') card.dataset.charger='part';
+    if(number.startsWith('01')) card.dataset.deck='part';
+    if(number==='00g'||card.dataset.deck) card.dataset.charger='part';
     if(number==='11') card.dataset.charger='stock-shim';
     card.dataset.category = group;
     const body = make('div', '', 'purchase-body');
@@ -240,9 +267,20 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
         ['Fit shim and cover · 11 + 12','With the hooks up, drop the nut into the rectangular pocket and slide it to the round hole. Feed the plug edgewise and hold the lead low. Lower both hooks by the empty seat and slide toward the rear leg. Fit one M2.5 × 10 mm screw up through the recessed slot under the deck. Add shim and puck. Leave 0.25 mm at the puck and tighten gently.'],
         ['Try the phone','Match the four tail marks, then tighten gently. Check the camera bump clears the puck, the phone rests flat and charging starts. Lift the phone and confirm the puck stays seated.']
       ]),
-    tile('01','Frame','Wireless charging deck',1,'Matte graphite',
-      'Print flat. Clear the two rail entrances and the recessed screw slot underneath. Pair this deck with the hooked cable cover (12).',
+    tile('01','Frame','One-piece deck',1,'Bambu Lab A1',
+      'Print the complete Ø244 mm deck flat. Clear both rail entrances and the recessed screw slot underneath for the hooked cable cover (12).',
       part('Deck'),files.Deck,[.3,-1,1.1]),
+    ...(split ? [
+      tile('01a','Frame','Split deck · Main section',1,'CORE One+ · Job 1',
+        'Center the 244 mm width along X. With just 3 mm on each side, print without a brim. Keep the cable cover guides clear.',
+        mainDeck,'01a-Deck-main-x1.stl',[.3,-1,1.1]),
+      tile('01b','Frame','Split deck · Arc',1,'CORE One+ · Job 2',
+        'Lower the arc onto the three dovetails on 01a. Check the seam sits flush. Seat both connector plates (01c) in the top recesses across the seam.',
+        deckArc,'01b-Deck-arc-x1.stl',[.15,-1,1.3]),
+      tile('01c','Frame','Split deck · Connector plate',2,'CORE One+ · Job 2',
+        'Fit four M2.5 metal nuts in the rectangular top pockets. Insert four M2.5 × 6 mm socket-head screws from below. Tighten gently and check the deck sits flat.',
+        deckLink,'01c-Deck-link-x2.stl',[.25,-1,1.5])
+    ] : []),
     tile('10','Charger','Sliding charger stop',4,'Signal orange',
       'Point the raised ends toward the charger. Each slide uses an M2.5 × 6 mm screw and a nut under the deck.',
       part('Jaw'),files.Jaw,[.2,-1,.85]),
@@ -309,6 +347,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     '6 × M3 × 16 mm socket-head screws for the feet and canopy',
     '3 × M3 × 45 mm socket-head screws for the camera suspension',
     '4 × M2.5 × 6 mm socket-head screws for the adjustable charger stops',
+    ...(split ? ['For the split deck only, add 4 × M2.5 × 6 mm socket-head screws and 4 M2.5 metal nuts, 5 mm across flats and 2 mm thick.'] : []),
     '1 × M2.5 × 10 mm socket-head screw under the deck for the sliding cable cover',
     (ends.length+sides.length)+' × M2.5 × 10 mm socket-head screws for the four end guides and two side guides',
     '6 × M2.5 × 10 mm nylon screws and 6 matching nuts for the four panel holes and two USB posts',

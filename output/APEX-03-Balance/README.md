@@ -9,6 +9,23 @@ The three straight Twin legs sit 120° apart. Six adjustable guides center the p
 
 [View the stand from an angle](Angle.png) · [Look straight down](Plan.png) · [Inspect the assembly in 3D](APEX-03-Balance-preview.glb)
 
+## Split deck for the Prusa CORE One+
+
+[Preview the deck options](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=print-list&category=deck#model) · [Assembled split deck STEP](Core-One-Plus-deck.step)
+
+Use these two jobs in place of Plate A on the [250 × 220 mm CORE One+ bed](https://www.prusa3d.com/p/core-one-plus/). The assembled diameter stays 244 mm. The three leg seats, charging puck, cable channel and sliding cover stay on the main section. The assembled STEP above shows the joint. The full stand model and Plate A keep the original one-piece deck.
+
+| Print job | Contents | Placement |
+| --- | --- | --- |
+| [Job 1 · Main section](Core-One-Plus-A.3mf) | [01a main deck](01a-Deck-main-x1.stl) × 1 | 244 × 194.4 mm, centered with the long dimension along X |
+| [Job 2 · Arc and links](Core-One-Plus-B.3mf) | [01b arc](01b-Deck-arc-x1.stl) × 1 and [01c connector](01c-Deck-link-x2.stl) × 2 | Flat, with nut pockets up |
+
+Open each geometry-only 3MF separately in PrusaSlicer, select your CORE One+ profile and print at 100%. The main section leaves only 3 mm on each side. Disable the brim and check the skirt and first layer in the slicer preview. Rearrange other A1 plates for your own bed.
+
+1. Clear any first-layer flare on the three dovetails. On a flat surface, lower the arc onto the main section from above. Each angled face has 0.25 mm nominal clearance. Keep the two undersides flush.
+2. Place one connector in each top recess across the joint. The connectors sit 1 mm above the deck. Drop **four M2.5 metal nuts** (5 mm across flats, 2 mm thick) into the rectangular pockets with flats parallel to the long sides.
+3. Insert **four extra M2.5 × 6 mm socket-head screws** from below. Tighten gradually, alternating sides. A 4.5 mm diameter, 2.5 mm high head sits 0.3 mm above the desk. Check that the joint stays flat, the guides slide freely and the actual phone clears both links before installing the camera. Physical load and print fit remain untested.
+
 ## Test prints
 
 Use the [checklist](Test-prints.pdf) to run ten checks before printing the deck and full legs. The frame and suspension use metal M3 hardware. The phone guides, camera board and charger stops use M2.5 hardware.
@@ -30,7 +47,7 @@ Slice the revised camera and charger plates in Bambu Studio for current time and
 - **Hiding the cable on a Balance with charger stops** — Print [Plate A](Plate-A.3mf) and the [sliding cover](12-Cable-cover-x1.stl). Reuse the four stops, M2.5 guides and hardware. For pucks thinner than 6 mm, resize the shim in **Charger fit**.
 - **Updating the camera mount** — Reprint the [camera mount](Camera-mount.3mf) as a set. The deeper rectangular nut pockets in the pendant and the screw head recesses in both orange panels work together to fit 10 mm screws.
 
-Choose only one B plate for your build. Use a 256 × 256 mm bed. Plate A leaves 6 mm per side before adding any brim. Check the bed exclusions in your slicer.
+Choose only one frame B plate for your build. The standard A1 layouts use a 256 × 256 mm bed. Plate A leaves 6 mm per side before adding any brim. Check the bed exclusions in your slicer.
 
 ### Optional printed slotted screws and nuts
 
@@ -101,7 +118,7 @@ The camera STEP origin is at the optical axis on the front PCB surface, with +Y 
 
 ## Print the pieces
 
-The frame plates contain geometry and placement only. Set your printer, filament and bed exclusions in your slicer.
+For the split deck, substitute 01a, 01b and two 01c links for part 01. Add four M2.5 × 6 mm screws and four matching nuts to the standard hardware count. The frame plates contain geometry and placement only. Set your printer, filament and bed exclusions in your slicer.
 
 | Part | Quantity | Suggested finish |
 | --- | ---: | --- |
