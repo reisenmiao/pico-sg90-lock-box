@@ -13,6 +13,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   function download(file, text, label) {
     const link = make('a', text);
     link.href = folder + file;
+    if(data.revisions?.[file] && location.protocol!=='file:') link.search='?v='+data.revisions[file];
     link.download = file;
     link.setAttribute('aria-label', label);
     return link;
@@ -74,19 +75,19 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   tuning.append(
     make('summary', 'Screw settings · PETG · 0.12 mm layers'),
     make('p', 'Open the A1 project in Bambu Studio. Plate 1 holds the test pair and plate 2 holds the full set. For other printers, use the separate Thread test and Plate C files.'),
-    make('p', 'Place the flat cross faces on the bed with the threads pointing up. Use a 0.4 mm nozzle, four walls, 100% infill, 100% scale and a 4 mm outer brim. Remove the brim and check that all three feet sit flat.'),
-    make('p', 'Reuse the matching printed nuts from the first test. The custom 3.1 mm thread has a 1.2 mm pitch. Turn by hand until the collar seats. Check the fit before printing Plate C. Use metal M3 hardware for the working frame.')
+    make('p', 'Place the round heads on the bed with the threads pointing up. Use a 0.4 mm nozzle, four walls, 100% infill, 100% scale and a 4 mm outer brim. Keep the recess clear of supports and brim material.'),
+    make('p', 'Check the first pair with a PH1 screwdriver. Tighten gently and stop if the tip slips. The matching printed nuts still fit the 3.1 mm thread with 1.2 mm pitch. Use metal M3 hardware for the working frame.')
   );
   guide.append(
-    make('h3', 'Cross knobs · unloaded fit check'),
-    make('p', 'All nine screws have 12 mm grips. The lower three double as feet and raise the deck 4.4 mm. Use matching printed nuts only.'),
+    make('h3', 'Cross-recessed screws · unloaded fit check'),
+    make('p', 'All nine round heads have a 2 mm deep cross recess for a PH1 screwdriver. Test one pair before printing the set. Use matching printed nuts only.'),
     tuning
   );
   const kits = make('div', '', 'apex-plates');
   kits.append(
     plate('Balance-Screws-A1-PETG','A1 project','PETG · Both plates'),
-    plate('Thread-test','Thread test','1 pair · ≈ 26 min · 0.81 g'),
-    plate('Plate-C','Plate C','9 pairs · ≈ 1 h 49 min · 7.51 g')
+    plate('Thread-test','Thread test','1 pair · ≈ 19 min · 0.38 g'),
+    plate('Plate-C','Plate C','9 pairs · ≈ 1 h 18 min · 3.64 g')
   );
   screws.append(guide, kits);
   const next = make('section', '', 'apex-thread-kit');
@@ -128,7 +129,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     screws.hidden = key !== 'screws';
     next.hidden = !test;
     subtitle.textContent = data.config.title + (key==='screws'
-      ? ' · Printed cross knobs · Bambu Lab A1 · PETG · 0.12 mm layers'
+      ? ' · Cross-recessed screws · Bambu Lab A1 · PETG · 0.12 mm layers'
       : test
       ? ' · 3 test plates · 18 pieces · About 4 h 49 min and 99.3 g of PETG with the stock shim'
       : ' · Bambu Lab A1 · PETG · 256 × 256 mm bed');
@@ -206,9 +207,9 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     return card;
   }
   const printedNotes = {
-    Printed16:'Fit three from below the deck and three through the roof. Hand-tighten the 4 mm thick grips until the collars seat.',
+    Printed16:'Fit three from below the deck and three through the roof. The lower heads sit 0.4 mm above the desk.',
     Printed45:'Pass through the inner roof holes, spacers and empty pendant. Fit metal screws before mounting the camera.',
-    PrintedNut:'Fits both lengths of cross knob. The nut measures 5.5 mm across flats and 2.4 mm thick.'
+    PrintedNut:'Fits both printed screw lengths. The nut measures 5.5 mm across flats and 2.4 mm thick.'
   };
   grid.append(
     testPlate(1,'Frame joints and guides','Fit-checks.3mf',data.samples,[.12,-1,1.45],
@@ -265,7 +266,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
       part('Clamp'),files.Clamp,[.25,-1,1.6]),
     ...data.fasteners.map(p => tile(p.file.split('-')[0], 'Screws', p.title, p.qty,
       'Fit check only', printedNotes[p.name], p, p.file,
-      p.name === 'PrintedNut' ? [.45,-1,1.3] : [-1.3,-1,.42])),
+      p.name === 'PrintedNut' ? [.45,-1,1.3] : [-1.65,-1,.35])),
     tile('00a','Fit checks','Joint seat',1,'Optional sample',
       'Pair with the foot sample. Fit a 16 mm M3 screw from below to check the joint.',
       data.samples[0],'00a-Optional-joint-seat.stl'),

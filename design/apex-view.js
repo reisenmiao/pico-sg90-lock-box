@@ -18,9 +18,9 @@
   };
   const partKey = p => p.family==='PrintedFastener' ? p.name : p.guide || p.family || p.name;
   const hints = {
-    Printed16:'Six hand screws for unloaded fit checks. The three lower knobs act as feet and raise the deck 4.4 mm. Use matching printed nuts.',
-    Printed45:'Three hand screws for checking the roof, spacers and empty pendant. Use matching printed nuts. Install metal hardware before adding the camera.',
-    PrintedNut:'Matches both cross knobs. The 3.1 mm thread has a 1.2 mm pitch. Keep these printed nuts separate from standard M3 hardware.',
+    Printed16:'Try a PH1 screwdriver in the 2 mm deep cross recess. Three screws fit the deck and three fit the roof. Use matching printed nuts.',
+    Printed45:'Try a PH1 screwdriver with the roof, spacers and empty pendant. Fit metal hardware before adding the camera.',
+    PrintedNut:'Fits both printed screw lengths. The 3.1 mm thread has a 1.2 mm pitch. Keep these nuts separate from standard M3 hardware.',
     Deck:'Feed the plug through the slot behind the puck. Press the cable into the underside channel and check that the deck sits flat.',
     Jaw:'Fit four with M2.5 × 6 mm screws. Align their outer ends with the same mark for a 40–60 mm puck.',
     Shim:'The shim sets the charging height and leaves room under the cover for the side lead.',
@@ -62,6 +62,7 @@
   function link(label, path) {
     const node = element('a','',label);
     node.href = root+path;
+    if(data.revisions?.[path] && location.protocol!=='file:') node.search='?v='+data.revisions[path];
     node.download = path.split('/').pop();
     return node;
   }
@@ -181,7 +182,7 @@
   const tools=element('div','apex-head');
   const actions=element('div','apex-part-actions'), partReset=$('partReset');
   const lensSide=element('button','','Lens side'), cardSide=element('button','','Card side');
-  const knobFace=element('button','','Knob face');
+  const screwFace=element('button','','Screw head');
   actions.setAttribute('role','group');
   actions.setAttribute('aria-label','Part views');
   inspector.prepend(tools);
@@ -466,7 +467,7 @@
   }
   lensSide.onclick=()=>showBoardSide(true);
   cardSide.onclick=()=>showBoardSide(false);
-  knobFace.onclick=()=>setCadView(detail,[-1,0,0]);
+  screwFace.onclick=()=>setCadView(detail,[-1,0,0]);
   function reset(v) {
     if (v===view) {
       v.yaw=0;
@@ -474,7 +475,7 @@
     } else if (chosen.name==='Camera') {
       return showBoardSide(true);
     } else if (chosen.family==='PrintedFastener' && chosen.name!=='PrintedNut') {
-      return setCadView(v,[-1.3,-1,.42]);
+      return setCadView(v,[-1.65,-1,.35]);
     } else if (chosen.family==='Strut') {
       // Start on the broad face so every leg shows its slots.
       v.yaw=-bearings[Number(chosen.name.at(-1))-1]-.11;
@@ -598,8 +599,8 @@
     $('detailTitle').textContent=chosen.title;
     const camera=chosen.name==='Camera';
     const printedFastener=chosen.family==='PrintedFastener';
-    const knob=printedFastener && chosen.name!=='PrintedNut';
-    actions.classList.toggle('toolbar',camera || knob);
+    const screw=printedFastener && chosen.name!=='PrintedNut';
+    actions.classList.toggle('toolbar',camera || screw);
     if (camera) {
       actions.replaceChildren(lensSide,cardSide,partReset);
       const boardFiles=element('div','apex-board-files');
@@ -607,7 +608,7 @@
       info.replaceChildren(element('strong','','PCB · 67.6 × 28.3 mm incl. antenna'),element('span','',hints.Camera),boardFiles);
       return reset(detail);
     }
-    if(knob) actions.replaceChildren(knobFace,partReset);
+    if(screw) actions.replaceChildren(screwFace,partReset);
     else actions.replaceChildren(partReset);
     const key=partKey(chosen);
     const b=['Charger','ChargerLead','Shim','ChargerScrews','ChargerNuts'].includes(key)
