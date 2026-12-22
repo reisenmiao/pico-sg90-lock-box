@@ -8,7 +8,7 @@
   const full = $('modelViewMode'), inspect = $('partsInspectorMode');
   const ports = workspace.querySelector('.viewports');
   let mode, filterPrint;
-  const expanded = {Frame:true, 'Phone guides':true, 'Wireless charging':true, 'Camera mount':true, 'Reference devices':true, Hardware:false};
+  const expanded = {Frame:true, 'Phone guides':true, 'Wireless charging':true, 'Camera mount':true, 'Printed screws':true, 'Reference devices':true, Hardware:false};
   const files = {
     Deck:'01-Deck-x1.stl', Canopy:'03-Circular-roof-x1.stl',
     end:'04a-End-guide-M2.5-x4.stl', side:'04b-Side-guide-M2.5-x2.stl',
@@ -16,8 +16,11 @@
     Jaw:'10-Charger-stop-x4.stl', Shim:'11-Charger-shim-2mm.stl', CableCover:'12-Cable-cover-x1.stl',
     Pendant:'05-Pendant-x1.stl', Spacer:'06-Spacer-x3.stl', Clamp:'09-Orange-clamp-x2.stl'
   };
-  const partKey = p => p.guide || p.family || p.name;
+  const partKey = p => p.family==='PrintedFastener' ? p.name : p.guide || p.family || p.name;
   const hints = {
+    Printed16:'Six hand screws for unloaded fit checks. The three lower knobs act as feet and raise the deck 4.4 mm. Use matching printed nuts.',
+    Printed45:'Three hand screws for checking the roof, spacers and empty pendant. Use matching printed nuts. Install metal hardware before adding the camera.',
+    PrintedNut:'Matches both cross knobs. The 3.1 mm thread has a 1.2 mm pitch. Keep these printed nuts separate from standard M3 hardware.',
     Deck:'Feed the plug through the slot behind the puck. Press the cable into the underside channel and check that the deck sits flat.',
     Jaw:'Fit four with M2.5 × 6 mm screws. Align their outer ends with the same mark for a 40–60 mm puck.',
     Shim:'The shim sets the charging height and leaves room under the cover for the side lead.',
@@ -138,8 +141,8 @@
     }
     delete p.runs; delete p.xyz; delete p.triangles;
   }
-  for(const p of [...PARTS,...data.extras]) decodeMesh(p);
-  const parts=[...PARTS,...data.extras.filter(p=>!p.name.endsWith('Finish'))];
+  for(const p of [...PARTS,...data.extras,...data.fasteners]) decodeMesh(p);
+  const parts=[...PARTS,...data.extras.filter(p=>!p.name.endsWith('Finish')),...data.fasteners];
 
   // Shared navigation. Preserve the existing sidebar and model/inspector buttons.
   full.textContent='Main View';
@@ -178,6 +181,7 @@
   const tools=element('div','apex-head');
   const actions=element('div','apex-part-actions'), partReset=$('partReset');
   const lensSide=element('button','','Lens side'), cardSide=element('button','','Card side');
+  const knobFace=element('button','','Knob face');
   actions.setAttribute('role','group');
   actions.setAttribute('aria-label','Part views');
   inspector.prepend(tools);
@@ -462,12 +466,15 @@
   }
   lensSide.onclick=()=>showBoardSide(true);
   cardSide.onclick=()=>showBoardSide(false);
+  knobFace.onclick=()=>setCadView(detail,[-1,0,0]);
   function reset(v) {
     if (v===view) {
       v.yaw=0;
       v.tilt=fitting ? 1.33 : .536;
     } else if (chosen.name==='Camera') {
       return showBoardSide(true);
+    } else if (chosen.family==='PrintedFastener' && chosen.name!=='PrintedNut') {
+      return setCadView(v,[-1.3,-1,.42]);
     } else if (chosen.family==='Strut') {
       // Start on the broad face so every leg shows its slots.
       v.yaw=-bearings[Number(chosen.name.at(-1))-1]-.11;
@@ -548,6 +555,7 @@
   $('apexHardware').onclick=()=>{hardware=!hardware;toggles();};
   $('apexExplode').onclick=()=>{explode=!explode;view.zoom=1;toggles();};
   function groupOf(p) {
+    if(p.family==='PrintedFastener')return 'Printed screws';
     if(p.family==='Stop')return 'Phone guides';
     if(['Jaw','Shim','CableCover'].includes(p.family))return 'Wireless charging';
     if(['Canopy','Spacer','Pendant','Clamp'].includes(p.family))return 'Camera mount';
@@ -589,7 +597,9 @@
   function updateDetail() {
     $('detailTitle').textContent=chosen.title;
     const camera=chosen.name==='Camera';
-    actions.classList.toggle('toolbar',camera);
+    const printedFastener=chosen.family==='PrintedFastener';
+    const knob=printedFastener && chosen.name!=='PrintedNut';
+    actions.classList.toggle('toolbar',camera || knob);
     if (camera) {
       actions.replaceChildren(lensSide,cardSide,partReset);
       const boardFiles=element('div','apex-board-files');
@@ -597,7 +607,8 @@
       info.replaceChildren(element('strong','','PCB · 67.6 × 28.3 mm incl. antenna'),element('span','',hints.Camera),boardFiles);
       return reset(detail);
     }
-    actions.replaceChildren(partReset);
+    if(knob) actions.replaceChildren(knobFace,partReset);
+    else actions.replaceChildren(partReset);
     const key=partKey(chosen);
     const b=['Charger','ChargerLead','Shim','ChargerScrews','ChargerNuts'].includes(key)
       ? bounds(chosen.vertices.map(v=>position(v,chosen))) : chosen.bounds;
@@ -606,9 +617,10 @@
     if(key==='Shim') {
       info.append(shimURL?shimLink.cloneNode(true):element('strong','',shimNote()));
     } else if(chosen.family) {
-      info.append(link('Download STL',files[key]));
-    } else if(['FootScrews','CrownScrews','LongScrews','LegNuts','PendantNuts'].includes(key)) {
-      const printed = element('button','','View printable screws');
+      info.append(link('Download STL',printedFastener ? chosen.file : files[key]));
+    }
+    if(printedFastener || ['FootScrews','CrownScrews','LongScrews','LegNuts','PendantNuts'].includes(key)) {
+      const printed = element('button','',printedFastener?'Screw plates':'View printable screws');
       printed.onclick=()=>{
         setMode('print-list');
         filterPrint('Screws');
@@ -650,7 +662,7 @@
     ports.hidden=listing;printList.hidden=!listing;
     if(listing) {
       if(!filterPrint) {
-        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,...data.fasteners]) decodeMesh(p);
+        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit]) decodeMesh(p);
         filterPrint=window.mountApexPrint(printList,data,files,()=>{setMode('main');setFitting(true);},
           ()=>({size:dimensions(),note:shimNote(),stock:shimSize===2,shim:shimURL && shimLink.cloneNode(true)}));
       } else {

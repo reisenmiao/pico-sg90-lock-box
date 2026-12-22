@@ -32,20 +32,26 @@ Bambu Studio estimates **4 h 49 min and 99.3 g of PETG** for all three tests wit
 
 Choose only one B plate for your build. Use a 256 × 256 mm bed. Plate A leaves 6 mm per side before adding any brim. Check the bed exclusions in your slicer.
 
-### Optional printed screws and nuts
+### Optional printed cross knobs and nuts
+
+[Inspect the knob](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=Printed16#model) · [Print screws](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=print-list&category=screws#model)
+
+The six 16 mm screws and three 45 mm screws now have rounded four-arm hand grips. Keep your existing printed nuts, joint samples and frame. The shafts, threads and nut seats are unchanged. Each grip is 12 mm across and 4 mm thick, with a 6 mm diameter collar that extends 3.8 mm into and above the recess. The lengths under the collar remain 16 mm and 45 mm.
+
+The three flat faces underneath serve as feet and raise the deck **4.4 mm**. Fit all three together. Remove any brim from their contact faces and check that the stand sits level and the charging lead stays in the channel. The rear grip clears the channel edge by 0.25 mm in CAD.
 
 Use metal M2.5 hardware for all six phone guides, four charger stops, both USB posts and both orange panels. The nine frame positions accept the printed pairs below for an unloaded trial assembly. **Use a printed screw with its matching printed nut only.** Their 3.1 mm diameter, 1.2 mm pitch threads are incompatible with standard M3 hardware.
 
 For a Bambu Lab A1 with a 0.4 mm nozzle, open the [PETG screw project](Balance-Screws-A1-PETG.3mf) in Bambu Studio. Choose plate 1 for the test pair. Plate 2 contains the complete set. Slice the selected plate after checking your printer, filament and bed. The supplied profile uses textured PEI. For other printers, use the two geometry-only files below.
 
 1. Print the [thread test](Thread-test.3mf). Start the nut on the tapered tip by hand, turn it along the thread and back it off. Check the 16 mm pair in the joint samples. Trim any brim and first-layer flare before assembly. Stop if the threads bind or skip.
-2. Print [Plate C](Plate-C.3mf) after the test fits. It includes all nine pairs, so you can keep the test pair as a spare. Stand screws on their heads with the sockets facing the bed. The starting settings are PETG at 100% scale, 0.4 mm nozzle, 0.12 mm layers, 0.20 mm first layer, four walls, 100% aligned rectilinear infill, a 4 mm outside brim and no supports.
-3. Use a 2.5 mm hex key with light finger pressure. Stop when the head touches the seat. The printed screws and nuts have been checked in CAD and sliced, but their physical fit and load capacity are untested. **Fit the metal hardware below before installing the camera or phone.**
+2. Print [Plate C](Plate-C.3mf) after the test fits. It includes all nine pairs. Place the flat cross faces on the bed with the threads pointing up. Start with PETG at 100% scale, a 0.4 mm nozzle, 0.12 mm layers, a 0.20 mm first layer, four walls, 100% aligned rectilinear infill, a 4 mm outside brim and no supports. The A1 estimates are 26 min and 0.81 g for the test pair, or 1 h 49 min and 7.51 g for all nine pairs.
+3. Turn the knobs with your fingertips. Stop as soon as the collar sits against the bottom of the recess. The new grips have been checked in CAD and sliced. Their physical fit and load capacity are untested. **Fit the metal hardware below before installing the camera or phone.**
 
 | Individual STL | Quantity | Position |
 | --- | ---: | --- |
-| [07b · 16 mm screw](07b-Printed-screw-16-x6.stl) | 6 | Three feet and three roof joints |
-| [07c · 45 mm screw](07c-Printed-screw-45-x3.stl) | 3 | Roof through spacer to empty pendant |
+| [07b · 16 mm cross knob](07b-Printed-screw-16-x6.stl) | 6 | Three feet and three roof joints |
+| [07c · 45 mm cross knob](07c-Printed-screw-45-x3.stl) | 3 | Roof through spacer to empty pendant |
 | [08 · Matching nut](08-Printed-nut-x9.stl) | 9 | One per screw, 5.5 mm across flats and 2.4 mm thick |
 
 ## Balance in the CAD model
