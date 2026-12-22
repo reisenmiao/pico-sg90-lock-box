@@ -6,12 +6,18 @@
   host.querySelector('h2').textContent='DFRobot FIT0302 · Install the motor and eccentric cam';
   const [mount,wiring]=host.querySelectorAll('details p');
   mount.textContent='Load 0.65 mm Two gaskets, please M1.6×4 screws to secure the motor and bracket. D Align the shaft and cam, tighten the set screw and check travel by hand 8 mm Bolt travel. ';
+  if(CFG.directMounts)mount.textContent='Seat the motor against the shim. Drive two M2.5 × 15 mm screws from the roof into the tapped metal saddle. Tighten the M2.5 set screw in the cam against the shaft flat.';
+  if(CFG.tracks)mount.textContent='Fit the saddle studs through the cradle and motor slot. Start both top nuts. Align with the studded lock guide before tightening.';
   wiring.textContent='DRV8835 with MODE Get the power level up, A Channels used PHASE and ENABLE. Logical power supply 3.3 V, Motor VIN Answer 6092 Load output and co-location. Stop if you are in place; test and load action needs to be measured. ';
  }
  document.getElementById('craftPanel').before(host);
  const el=id=>document.getElementById(id),steps=['Prepare motor and cradle','Seat motor','Fit motor face screws','Alignment D face into the eccentric cam','Tighten hub set screw','Check cam and bolt travel'];
  const names=new Set(['MotorBody','MotorGearbox','MotorOutputShaft','MotorCradle','MotorFaceScrew1','MotorFaceScrew2','DriveCam','CamSetScrew','EccentricPin','CamMagnet','LockHead','LockGuideTrack','MountScrew3','MountScrew4','LockGuideInsert1','LockGuideInsert2','LockSlider','SliderGuide1','SliderGuide2']);
  names.add('MotorShim');
+ if(CFG.directMounts){
+  steps[2]='Bolt the motor saddle to the lid';
+  for(const p of PARTS)if(/^(MotorSaddle|MotorClamp|MountScrew|TopNut[56])/.test(p.name))names.add(p.name);
+ }
  const parts=PARTS.filter(p=>names.has(p.name));let t=0,run=false,last=0,fitting=false;
  const ease=(start)=>{let u=Math.max(0,Math.min(1,(t-start)/6));return u*u*(3-2*u);};
  const view=new ModelView('motorCanvas','motor','motorTag');view.visible=()=>parts;
@@ -19,6 +25,8 @@
   if(fitting)return v;
   const n=p.name,q=drivePoint(v,p,t>=30?ease(30):0);
   if(['MotorBody','MotorGearbox','MotorOutputShaft'].includes(n))q[KEYHOLE?0:1]+=(KEYHOLE?-22:22)*(1-ease(6));
+  if(/^(MotorClampScrew|TopNut)/.test(n))q[2]+=12*(1-ease(12));
+  if(n==='MotorSaddle')q[2]-=12*(1-ease(12));
   if(n.startsWith('MotorFaceScrew'))q[KEYHOLE?0:1]+=(KEYHOLE?18:-18)*(1-ease(12));
   if(['DriveCam','EccentricPin','CamMagnet','CamSetScrew'].includes(n))q[KEYHOLE?0:1]+=(KEYHOLE?20:-20)*(1-ease(18));
   if(n==='CamSetScrew')q[2]+=9*(1-ease(24));

@@ -43,7 +43,8 @@
 
   // ClearView uses machined transparent acrylic. SlideLock has printed enclosure parts.
   make('Clear cast PMMA acrylic stock', 'RearShellFit LidShellFit InnerCoverPanel RearLowerEar RearUpperEar LidLowerEar LidUpperEar', clearView);
-  make('PETG filament', 'RearShellFit LidShellFit LowerHingeBracket UpperHingeBracket HingePinGuard SliderGuide MotorCradle DisplayEdgeClip', slideLock);
+  make('PETG filament', 'RearShellFit LidShellFit LidHingeBracket LowerHingeBracket UpperHingeBracket HingePinGuard SliderGuide MotorCradle DisplayEdgeClip', slideLock);
+  make('Tapped stainless steel plate', 'MotorSaddle', slideLock);
   make('303 stainless steel rod', 'LowerPinA UpperPinA LockBolt');
   make('303 stainless steel bar', 'LockKeeper LockAngleStop LockHead');
   make('PETG filament', 'LockHousing LockMotorSeat DisplayBezel Button');
@@ -112,6 +113,18 @@
       name = (window.PARTS || window.PRODUCT_DATA?.parts)?.find(item => item.id === name)?.name;
     }
     if (!name) return null;
+    if(version==='slider15' && (part?.purchasedModule || window.CONFIG?.displayModule)==='Waveshare12956'){
+      if(name==='DisplayEPaper29')return {kind:'Buy',material:'Waveshare 12956 · 2.9″ black-and-white e-paper module with driver PCB'};
+      if(/^DisplaySPI/.test(name))return {kind:'Reference',material:'Eight-pin SPI connector and cable supplied with the display'};
+      if(/^Display(Flex|EndSeal)/.test(name))return {kind:'Reference',material:'Factory panel connection supplied with the display'};
+    }
+    if(version==='slider15' && /^BoardStud/.test(name))return {kind:'Buy',material:'Low-head M2.5 stud · 15 mm below head'};
+    if(version==='slider15' && name==='DisplayTray')return {kind:'Fabricate',material:'PETG filament · tap four Ø1.6 mm pilots for M2'};
+    if(version==='slider15' && /^DisplayScrew/.test(name))return {kind:'Buy',material:'M2 × 6 mm stainless steel low button-head screw · Ø3.8 × 1.1 mm head'};
+    if(version==='slider15' && /^DisplayTrackScrew/.test(name))return {kind:'Buy',material:'M2.5 × 8 mm stainless steel countersunk screw'};
+    if(version==='slider15' && /^(TestNut|TopNut|DisplayTrackNut)/.test(name))return {kind:'Buy',material:'M2.5 hex nut · 5 mm across flats · 2 mm thick'};
+    if(version==='slider15' && /Screw/.test(name))
+      return {kind:'Buy',material:'M2.5 stainless steel · match head diameter and length'};
     const family = name.replace(/\d+$/, '');
     const catalog = products[version];
     return catalog?.get(name) || shared.get(name) || catalog?.get(family) || shared.get(family) || null;

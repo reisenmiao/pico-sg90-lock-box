@@ -87,6 +87,7 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
  ['Insert head and slide to lock','When it’s closed, in front of the slider 0.8 mm Process is sent horizontally from the lock head by slashing slot 2.3 mm; And then he slipped along the side wall of his cell phone towards the camera 7.2 mm, Put your head in the trough. Unlock the lock and take it back horizontally before you can open it. ']
  ]:[['Prepare shells','Prepare for upper and lower caps and metal axes. '],['Align hinges','Align the hinge holes in the two shells. '],['Insert hinge pins','Go up and down to the metal axle by axis. '],['Trial closure','Close with the latch unlocked. '],['Lock','Lock after closed. ']];
  if(guarded){steps.splice(6,0,['Fit pin retainer','Seat both pins fully, then lower the cylindrical retainer with its inserts into the locating slot. Its end face retains only the lower pin. The cylinder extends to the phone button opening, leaving 0.5 mm Gap. '],['Secure pin retainer','From inside the shell, fit the two M2 × 4 mm screws perpendicular to the wall to secure the lower pin retainer. Remove the retainer before withdrawing the pin.']);steps[1][1]+='Fit both brass inserts in the lower hinge barrel at this stage. ';}
+ if(CFG.directMounts)steps[1]=['Check the tapped holes','Check both M2.5 threads in each base bracket and the four threads in the lid.'];
  const hingeSteps=steps.slice();
  const preassembledOffset=detachable?20:0;
  if(detachable)steps=steps.slice(4);
@@ -117,7 +118,7 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
    if(CFG.layoutRevision==='InvertedPerf29' && assemblyMode==='Upper shell'){
     if(n==='ClearWindow')q[2]-=16*(1-smooth(time/5));
     else if(n.startsWith('Battery'))q[2]-=20*(1-smooth((time-5)/5));
-    else if(n.startsWith('PerfMountScrew'))q[2]-=38*(1-smooth((time-20)/5));
+    else if(/^(DisplayClipScrew|PerfMountScrew)/.test(n))q[2]-=38*(1-smooth((time-20)/5));
     else if(/^(Display|Electronics)/.test(n))q[2]-=30*(1-smooth((time-15)/5));
     return q;
    }
@@ -239,11 +240,16 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
   if(local>=closing&&local<closing+5)a=180*(1-smooth((local-closing)/5));
   else if(local>=closing+5){a=0;s=STROKE*(1-smooth((local-closing-5)/5));}
   const q=world(v,p,a,s),separate=1-smooth((local-5)/5);
-  if(keeperAssembly&&p.name==='LockKeeper')q[2]+=26*(1-smooth((sequenceTime-5)/5));
+  if(keeperAssembly&&(p.name==='LockKeeper'))q[2]+=26*(1-smooth((sequenceTime-5)/5));
   if(keeperAssembly&&/^LockKeeperScrew/.test(p.name)){
    screwInstallPoint(q,p,(sequenceTime-10)/5,-1,16);
   }
   if(p.group==='FrontCover'){q[0]-=35*separate;q[2]+=24*separate;}
+  if(CFG.directMounts && p.name.startsWith('LidHinge')){
+   const screw=p.name.includes('Screw');
+   q[0]+=(screw?22:14)*(1-smooth((time-(screw?15:10))/5));
+   return q;
+  }
   if(pinNames.has(p.name)){let direction=CFG.version==='slider15'&&p.name==='UpperPinA'?1:-1;if(guarded)direction*=-1;q[1]+=direction*(p.bounds[4]-p.bounds[1]+10)*(1-smooth((local-10)/5));}
   if(guarded&&(p.name==='HingePinGuard'||/HingeGuardInsert/.test(p.name)))q[2]+=24*(1-smooth((time-30)/5));
   if(guarded&&/HingeGuardInsert/.test(p.name))q[0]+=12*(1-smooth((time-5)/5));
@@ -266,7 +272,7 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
  view.project=v=>cadFraming()?cadProject(v):defaultProject(v);
  const stepIndex=()=>cadMode()?Math.max(0,cadStarts().findLastIndex(x=>t>=x)):Math.min(steps.length-1,Math.floor(t/5));
  const lid=PARTS.find(p=>p.name==='LidShellFit');
- const integralKnuckles=lid&&!PARTS.some(p=>p.name==='LidLowerEar0')&&detachable;
+ const integralKnuckles=!CFG.directMounts&&lid&&!PARTS.some(p=>p.name==='LidLowerEar0')&&detachable;
  const hingeContext=()=>integralKnuckles&&(assemblyMode==='Hinge'||!focus.hidden&&focus.value!=='all');
  view.partOpacity=p=>{
   if(p===lid&&hingeContext())return .23;
@@ -309,7 +315,7 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
   if(wiringSequence&&p.netName&&!fitting&&t<(wireStarts.get(p.hatPin)??45)-(assemblyMode==='oled-wiring'?30:0))return false;
   if(focus.value==='all')return assemblyMode==='Lower shell'||!p.name.startsWith('PhoneReference');
   const side=focus.value==='Guard'?'Lower':focus.value;
-  return p.name.startsWith(side+'Hinge')||p.name===side+'PinA'||p.name==='Lid'+side+'Ear0'||
+  return p.name.startsWith('LidHinge'+(side==='Lower'?1:2))||p.name.startsWith('LidHingeBracket'+(side==='Lower'?1:2))||p.name.startsWith(side+'Hinge')||p.name===side+'PinA'||p.name==='Lid'+side+'Ear0'||
    (side==='Lower'&&(p.name==='HingePinGuard'||p.name.startsWith('HingeGuard')));
  });
  focus.onchange=()=>{view.reset();draw();};
@@ -366,6 +372,7 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
   el('assemblyTag').textContent=animationText(lockCloseup()?'Lock closeup · Transparent shell':wireSelect.value?wireSelect.options[wireSelect.selectedIndex].text:'Assembly preview · '+steps[stepIndex()][0]);
  };
  function assemblyStepCaption(step){
+  if(CFG.directMounts&&step[0]!==step[1])return step[1];
   if(step[2])return step[2];
   if(assemblyMode==='battery'||(assemblyMode==='Upper shell'&&CFG.layoutRevision==='InvertedPerf29'))return step[1];
   return animationCaption(step);
@@ -385,7 +392,7 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
    ...shellSteps
   ]:shellSteps.slice();
   if(['Hinge','hinges','hinges-keeper'].includes(assemblyMode))steps=[...(keeperAssembly?steps.slice(0,3):[]),...hingeSteps.map(step=>step.slice())];
-  if(assemblyMode==='Lower shell')steps=[['Lower shell and receiver','The lower-shell assembly includes the shell, latch receiver, two mounting screws and reference phone. See the hinge assembly section for installation. '],['Seat receiver','Seat the rectangular receiver in the lower-shell pocket with the large opening toward USB-C and the narrow slot toward the camera.'],['Fasten from inside','From inside the phone cavity, fit the two M2 × 4 mm countersunk screws through the side wall into the metal receiver.'],['Inspect receiver','Check that the base sits flush, the screw heads are recessed and the button opening is clear before inserting the phone. '],['Check phone clearance','Check clearance using the reference phone after securing the receiver. Remove the actual phone before using tools inside the enclosure.'],['Lower shell complete','The lower-shell components are in position. Join the two shells at the hinge during final assembly.']];
+  if(assemblyMode==='Lower shell')steps=[['Lower shell and receiver','The lower-shell assembly includes the shell, latch receiver, two mounting screws and reference phone. See the hinge assembly section for installation. '],['Seat receiver','Seat the tapped receiver in the lower-shell pocket with the large opening toward USB-C and the narrow slot toward the camera.'],['Fasten from inside','From inside the phone cavity, fit two M2.5 × 4 mm screws through the wall into the tapped receiver.'],['Inspect receiver','Check that the base sits flush, the screw heads are recessed and the button opening is clear before inserting the phone. '],['Check phone clearance','Check clearance using the reference phone after securing the receiver. Remove the actual phone before using tools inside the enclosure.'],['Lower shell complete','The lower-shell components are in position. Join the two shells at the hinge during final assembly.']];
   if(assemblyMode==='Upper shell')steps=[['Upper shell components','The upper-shell parts are shown by module and layer, preserving their positions in the mounting plane. Hinges are listed separately. '],['Position display and controls','Align the display with its viewing window. For the Waveshare version, install the assembled display, buttons, joystick and connector from inside as a single module. Insert the bezel from inside.'],['Position electronics','Position the boards, power components and wiring envelopes. Check the final mounting and connection details against the hardware.'],['Position motor and slider','Move the motor, bracket, eccentric cam, bolt and guide into position as one assembly. Keep its internal connections intact. '],['Install fasteners','Fit each fastener from its accessible side. Confirm the thread, size and tightening torque for the final hardware.'],['Position inner cover','Finally, insert the interior panel to avoid blocking the operating area before internal components are installed. '],['Upper shell complete','Check the module positions before joining the upper shell, hinges and lower shell. ']];
   if(assemblyMode==='Upper shell'&&CFG.electronicsRevision==='PicoRTCv1')steps=[
    ['Bezel and control caps','Disconnect USB and the battery. Fit the bezel, three button caps and joystick cap from inside. The display module retains the caps in the next step. Prepare the headerless Pico, RTC, charger and driver. Set the charger current to the value specified for this circuit.'],
@@ -465,7 +472,7 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
    ['Secure battery','Place the broad side of the EEMB 803448 battery against its insulating pad. Leave slack in the lead and keep the battery disconnected during assembly.'],
    ['Populate the perfboard','Fit the Pico, DRV8835 driver and 6092 charger to the perfboard outside the enclosure. Secure the display module at its four corners with its long edge parallel to the phone.'],
    ['Install the perfboard in the lid','Connect the SPI cable. Face the components and display glass toward the window and the solder side toward the phone. Seat the perfboard on its four bosses and align USB-C with the side opening.'],
-   ['Fasten the perfboard from inside','Fasten the board with four M2 × 4 mm screws. Trim protruding leads, cover them with insulation and check clearance between the glass and the window.'],
+   ['Fasten the perfboard from inside','Fit eight M2.5 × 6 mm low-head screws into the tapped lid bosses and display clips. Trim protruding leads, cover them with insulation and check clearance between the glass and the window.'],
    ['Connect and check','Check battery plug polarity and the charging-current setting. Before testing automatic locking, check motor startup current, end-stop detection and wiring on the assembled hardware.']];
   wireFocus=assemblyMode==='oled-wiring';wireSelect.value='';wiringTable.hidden=!wireFocus;wireButton.textContent=animationText('OLED Connect to close-up');wireButton.hidden=!(assemblyMode==='Upper shell'&&CFG.wiringRevision);wireSelect.hidden=!(wireFocus||(assemblyMode==='Upper shell'&&CFG.wiringRevision));
   peek.hidden=!(assemblyMode==='Upper shell'&&CFG.electronicsRevision==='PicoRTCv1');host.classList.toggle('pico-assembly',!peek.hidden);if(!peek.hidden){view.tilt=CFG.orientationRevision?-1.2:1.2;view.yaw=1.35;}
@@ -474,6 +481,22 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
   else if(assemblyMode==='hinges')steps=steps.slice(1);
   if(CFG.reinforcementRevision){
    steps=steps.map(s=>s[0]==='Buckle Guide'?['Engage nested rim','Retract the bolt first. Close the lid slowly. Let the entry chamfers guide the lips into the grooves on the latch side and both ends. Check all three edges are seated and no wires are trapped before moving the bolt. Each rim is printed as part of its shell and needs no separate screws. ']:s[0]==='Open flat'?['Open and inspect rim','Open flat 180°, Check hinge-end clearance and look for rubbing at the mating lip. The outer surface of the two lids remains flat and the top height of the embedded edge is the same; actual defensive strength requires a sample load test. ']:s);
+  }
+  if(CFG.directMounts){
+   const instructions={
+    'Insert both hinge pins':['Fit the steel pivots','Insert Ø1.4 mm pins through aligned bores and form the second heads without clamping the printed barrels.'],
+    'Fit threaded inserts':['Check the tapped holes','Check the M2.5 threads in the lid and base brackets.'],
+    'Position hinge brackets':['Position hinge brackets','Fit two detachable leaves to the lid and two brackets to the lower shell. Align the original pin bores.'],
+    'Locate receiver':['Seat the receiver','Lower the tapped receiver into the case, aligning both holes.'],
+    'Fasten receiver from inside':['Bolt the receiver','Drive two M2.5 × 4 mm countersunk screws into the tapped receiver from the phone cavity.'],
+    'Tighten lower hinge screws':['Secure the long hinge','Drive 3 mm screws from outside the lid and 4 mm screws from inside the base.'],
+    'Tighten upper hinge screws':['Secure the short hinge','Use the same 3 mm lid and 4 mm base screws. Tighten only until seated.'],
+    'Tighten screws':['Secure both pairs of hinges','Use M2.5 × 3 mm on the lid and M2.5 × 4 mm on the base.'],
+    'Secure pin retainer':['Secure side cover','Fit two M2.5 × 4 mm screws through the side wall into the tapped cover.'],
+    'Fit pin retainer':['Fit side cover','Seat the side cover in the former guard pocket. The headed pins retain themselves.'],
+    'Prepare parts':['Prepare parts','Separate the four hinge brackets, pins, guard and M2.5 hardware.']
+   };
+   steps=steps.map(s=>instructions[s[0]]||s);
   }
   duration=cadMode()?CAD_ASSEMBLY.CAMERA_SHOTS.at(-1)[0]-(assemblyMode==='hinges'?10:0):steps.length*5;el('assemblySeek').max=duration;rebuildSteps();
   host.querySelector('h2').textContent=animationText(keeperAssembly?'Upper and lower shell assembly · Install locks separately':'From full upper and lower shell to assembly');
@@ -492,6 +515,10 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
   if(assemblyMode==='battery'){host.querySelector('h2').textContent=animationText('AKY0638 · Battery installation and adapter cable');host.querySelector('h2+p').textContent=animationText('Positioning → Battery → Fixed belt → PH2 Charger-board end → SYP Battery end');view.tilt=CFG.orientationRevision?-.7:.7;view.yaw=.35;}
   if(smallOLED&&assemblyMode==='screen'){host.querySelector('h2').textContent=animationText('0.91″ Independent Screen · Install');host.querySelector('h2+p').textContent=animationText('Face frame → Whole Screen → Internal Pressure Frame → Secure with screws → Inspection');host.querySelector('.notice').textContent=animationText('36×12.5mm is the nominal outline. Check thickness, connector clearance and retaining frame clearance against the actual part. Keys are not created. ');}
   if(smallOLED&&assemblyMode==='oled-wiring'){host.querySelector('h2+p').textContent=animationText('Four core interfaces → Side plug → 3.3V / GND / SDA / SCL → Fixed & Inspection');host.querySelector('.notice').textContent=animationText('Waveshare14657 + Pico I²C1, Four-line connection, no button. Plug-in along the side openings; end sequence, backlink, bend radius subject to physical review. The animation shows placement only. Soldering and harness movement are outside its scope. ');}
+  if(CFG.directMounts&&['hinges','hinges-keeper','Hinge'].includes(assemblyMode)){
+   host.querySelector('h2+p').textContent='Check threads → Fit removable lid and case hinges → Align shells → Fit pins and guard';
+   host.querySelector('.notice').textContent='Use 3 mm screws on the lid from outside and 4 mm screws on the base from inside. The animation shows part order schematically.';
+  }
   accessReview.hidden=!(CFG.layoutRevision!=='InvertedPerf29'&&CFG.mountRevision==='UpperRoof-v2-Raised'&&!CFG.orientationRevision&&['Upper shell','screen','battery'].includes(assemblyMode));
   if(!accessReview.hidden){host.querySelector('h2+p').textContent=animationText('Layout · The insertion path intersects the mount. Revise the mount before using the assembly sequence shown');}
   el('craftPanel').hidden=true;const rear=el('rearPrintPanel');if(rear)rear.hidden=true;view.fit();draw();
@@ -505,18 +532,18 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
  const el=id=>document.getElementById(id),host=document.createElement('section');
  host.id='lockAssemblyPanel';host.className='controls';host.hidden=true;
  const receiverSteps=[
-  ['Prepare receiver','Take the phone out of the lower shell. Identify the two inside screws and the rectangular receiver.'],
+  ['Prepare receiver','Take the phone out of the lower shell. Check both M2.5 threads in the metal receiver.'],
   ['Locate receiver','Lower the rectangular receiver into its seat until its base rests on the pocket floor.'],
   ['Fasten receiver from inside','Insert both countersunk screws along the sidewall normal. Seat their heads against the inside of the case.']
  ];
  const guideSteps=[
-  ['Prepare the roof inserts','Fit the two brass inserts before installing the guide assembly. The carriage and bolt head are loose on the bench.'],
+  ['Prepare roof hardware','Check the M2.5 threads in both metal guide lugs. The carriage and bolt head are loose on the bench.'],
   ['Slide in the bolt head','Feed the shoe into the open outboard end of the cross-slide. Keep the follower facing the guide plate.'],
   ['Engage the eccentric pin','Fit the carriage slot over the integral cam pin along its axis. The cam and pin move as one part.'],
   ['Fit the rail guides','Slide each guide onto the carriage rail from its nearest free end.'],
   ['Capture the follower','Bring the plate up from the phone side and engage its closed slot over the bolt head follower. Align the countersunk mounting holes with the guides.'],
-  ['Seat the assembly','Lift the assembled guides and plate into the upper shell with the guide holes aligned to the two roof inserts.'],
-  ['Clamp plate and guides','Drive the two M2 × 14 countersunk screws through the plate and guides into the roof inserts. The heads remain visible on the phone side.'],
+  ['Seat the assembly','Lift the assembled guides and plate into the upper shell with the guide holes aligned to the two roof holes.'],
+  ['Clamp plate and guides','Drive two M2.5 × 15 mm countersunk screws from the roof through the guides into the tapped plate.'],
   ['Check the bolt travel','Retract the bolt, then turn the cam to lock. The head first enters the receiver sideways and then slides toward the camera end.']
  ];
  let steps=receiverSteps;
@@ -533,7 +560,9 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
   const n=p.name;
   if(!guideMode){
    const q=v.slice();
-   if(n==='LockKeeper')q[2]+=18*(1-progress(time,6));
+   if(n==='LockKeeper'){
+    q[2]+=18*(1-progress(time,6));
+   }
    else screwInstallPoint(q,p,(time-12)/6,-1,16);
    return q;
   }
@@ -551,7 +580,7 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
    const cx=(p.bounds[0]+p.bounds[3])/2,cy=(p.bounds[1]+p.bounds[4])/2;
    const angle=-10*Math.PI*(1-engage),x=q[0]-cx,y=q[1]-cy;
    q[0]=cx+x*Math.cos(angle)-y*Math.sin(angle);q[1]=cy+x*Math.sin(angle)+y*Math.cos(angle);
-   q[2]-=16*(1-approach)+2*(1-engage);
+   q[2]+=16*(1-approach)+2*(1-engage);
   }
   return q;
  }
@@ -575,7 +604,7 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
   el('lockAssemblySeek').max=duration;rebuildLockSteps();
   host.querySelector('h2').textContent=guideMode?'Sliding bolt and guide assembly':'Receiver installation';
   host.querySelector('h2+p').textContent=guideMode?'Bolt head → guides → closed-slot plate → shared fasteners':'Seat the receiver and tighten both screws from inside.';
-  host.querySelector('.notice').textContent=guideMode?'The plate and both guide posts share two M2 × 14 countersunk screws.':'Two countersunk screws secure the rectangular receiver from the phone side.';
+  host.querySelector('.notice').textContent=guideMode?'Fit two M2.5 × 15 mm screws through the roof into the guide plate.':'Drive both M2.5 × 4 mm screws into the receiver from the phone side.';
   el('lockAssemblyFocus').parentElement.hidden=true;
   window.showAssembly(false);el('craftPanel').hidden=true;const rear=el('rearPrintPanel');if(rear)rear.hidden=true;
   view.fit();draw();

@@ -45,7 +45,7 @@ picker.onchange=()=>{
 };
 const englishPage = document.documentElement.lang === 'en';
 document.getElementById('versionSummary').textContent=(englishPage ? 'Loading ' : 'Loading ')+versions[version]+'…';
-const script=document.createElement('script');script.src=apexProduct?'versions/apex-03-balance.js?v=3f90a0690249':'versions/'+(picoBox ? 'pico-lockbox' : version)+'.js?v=ece4ae924f41';
+const script=document.createElement('script');script.src=apexProduct?'versions/apex-03-balance.js?v=dc9bb02a69cf':'versions/'+(picoBox ? 'pico-lockbox' : version==='slider15' ? 'slider15-m25' : version)+'.js?v=ece4ae924f41';
 script.onerror=()=>{document.getElementById('versionSummary').textContent=englishPage ? 'Could not load the model. Reload to try again.' : 'Model failed to load. Check the versions folder. ';};
 let rearPrintLoading;
 window.ensureRearPrint=()=>{
@@ -57,16 +57,33 @@ window.ensureRearPrint=()=>{
  }).catch(error=>{rearPrintLoading=null;throw error;});
  return rearPrintLoading;
 };
-script.onload=()=>{
+script.onload=async()=>{
+ if(version==='slider15' && query.get('lid')!=='plain'){
+  const load=src=>new Promise((resolve,reject)=>{
+   const tag=document.createElement('script');
+   tag.src=src;tag.onload=resolve;tag.onerror=reject;document.body.appendChild(tag);
+  });
+  try{
+   await Promise.all([load('slider15-tracks.js?v=2c85a28c4202'),load('versions/slider15-tracks.js?v=15db4e31fe5f')]);
+   installTestLid(PRODUCT_DATA,window.TEST_LID);
+  }catch(error){
+   console.warn('Test lid unavailable. Loading plain lid.',error);
+  }
+ }
+ if(version==='slider15'){
+  for(const part of PRODUCT_DATA.parts){
+   if(!part.colors && part.color)part.colors=Array(part.faces.length).fill(part.color);
+  }
+ }
  window.CONFIG=PRODUCT_DATA.config;window.PARTS=PRODUCT_DATA.parts;window.MISSING=PRODUCT_DATA.missing;
  document.title=CONFIG.title+' | Phone Lock';
  document.getElementById('versionSummary').textContent=CONFIG.description;
  if(CONFIG.nativePath)document.getElementById('nativeModel').href=CONFIG.nativePath;
  document.getElementById('gearsView').textContent=CONFIG.driveType==='slider'?'Eccentric cam and sliding bolt':'Gear train';
- const viewer=document.createElement('script');viewer.src='viewer.js?v=e18b78f3f62f';
+ const viewer=document.createElement('script');viewer.src='viewer.js?v=a8b1d9197fe3';
  viewer.onload=()=>{
   if(CONFIG.viewerOnly){
-   const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=bb43292b6b04':hierarchyView?'main-view.js?v=ece4ae924f41':'mailbox-view.js?v=b64a59151d82';
+   const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=f6f04f24f788':hierarchyView?'main-view.js?v=ece4ae924f41':'mailbox-view.js?v=b64a59151d82';
    mailbox.onerror=()=>{document.querySelector('.viewerPanel h2').textContent=englishPage ? 'Could not load the 3D viewer.' : 'Mailbox viewer failed to load';};
    document.body.appendChild(mailbox);return;
   }
@@ -84,13 +101,20 @@ script.onload=()=>{
      requestAnimationFrame(()=>document.getElementById('detailTitle').scrollIntoView({block:'start'}));
    }
   }
-  const assembly=document.createElement('script');assembly.src='assembly.js?v=b64a59151d82';assembly.onload=()=>{const motor=document.createElement('script');motor.async=false;motor.src='motor-assembly.js?v=b64a59151d82';document.body.appendChild(motor);const guide=document.createElement('script');guide.async=false;guide.src='manufacturing.js?v=b64a59151d82';guide.onload=()=>{window.ensureProcessAssets?.();};guide.onerror=()=>{document.getElementById('craftTitle').textContent='Process guide could not load — check manufacturing.js';};document.body.appendChild(guide);};document.body.appendChild(assembly);};
+  const assembly=document.createElement('script');assembly.src='assembly.js?v=74d2004b0116';assembly.onload=()=>{const motor=document.createElement('script');motor.async=false;motor.src='motor-assembly.js?v=51d5ffbffb66';document.body.appendChild(motor);
+   if(CONFIG.directMounts){
+    const sequence=document.createElement('script');
+    sequence.async=false;
+    sequence.src='slider15-process.js?v=0b3ecdea25a0';
+    document.body.appendChild(sequence);
+   }
+   const guide=document.createElement('script');guide.async=false;guide.src='manufacturing.js?v=e7bed62b9e2d';guide.onload=()=>{window.ensureProcessAssets?.();};guide.onerror=()=>{document.getElementById('craftTitle').textContent='Process guide could not load — check manufacturing.js';};document.body.appendChild(guide);};document.body.appendChild(assembly);};
  viewer.onerror=()=>{document.getElementById('status').textContent=englishPage ? 'Could not load the viewer controls. Reload to try again.' : 'Viewer controls failed to load. Refresh the page. ';};
  document.body.appendChild(viewer);
 };
 async function loadModel() {
  if (picoBox || apexProduct) {
-  const dependencies = apexProduct ? ['print-catalog.js?v=0f28753982a1', 'print-catalog-preview.js?v=a66d19ce6235', 'apex-print.js?v=c3e4c0f59da3'] : ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
+  const dependencies = apexProduct ? ['print-catalog.js?v=0f28753982a1', 'print-catalog-preview.js?v=a66d19ce6235', 'apex-print.js?v=d7400ec0c2ce'] : ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
     'button-window', 'surface-defaults', 'surface-design', 'pico-latch-tip', 'pico-spring-inspection', 'pico-print-times']
     .map(file => 'versions/' + file + '.js?v=ece4ae924f41');
   if(picoBox) dependencies.push('print-catalog.js?v=ece4ae924f41', 'print-catalog-preview.js?v=a66d19ce6235');
@@ -103,6 +127,22 @@ async function loadModel() {
    dependency.onerror = reject;
    document.body.appendChild(dependency);
   })));
+ }
+ if(version==='slider15' && location.protocol!=='file:' && 'DecompressionStream' in window){
+  // The local static server sends gzip files as bytes. Some hosts decode them automatically.
+  try{
+   const response=await fetch('versions/slider15-m25.json.gz');
+   if(!response.ok)throw Error(response.statusText);
+   const bytes=new Uint8Array(await response.arrayBuffer());
+   const stream=new Blob([bytes]).stream();
+   window.PRODUCT_DATA=await new Response(bytes[0]===31 && bytes[1]===139
+    ? stream.pipeThrough(new DecompressionStream('gzip')) : stream).json();
+  }catch(error){
+   document.body.appendChild(script);
+   return;
+  }
+  script.onload();
+  return;
  }
  document.body.appendChild(script);
 }

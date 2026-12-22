@@ -1,5 +1,5 @@
 // Terminal names are local to each device. Each physical pin occurs on one net.
-const slider15Nets = [
+const slider15Nets = monochrome => [
   ['Power','BAT+',['Battery +','6092 BAT+'],'Plug the battery into the charger using a matching connector.'],
   ['Power','GND',['Battery −','6092 BAT−','6092 − terminal','Pico 38 GND','Driver GND','Display GND','H1.3 GND','H2.3 GND','SW1.B','C1−','C2.2','C3.2'],'The battery negative lead runs through the battery connector. Return the driver and Pico grounds separately to the 6092 negative terminal.'],
   ['Power','SYS',['6092 4.5 V terminal','Driver VIN','D1.A','C1+'],'The system output varies with the power source. Place C1 close to the driver VIN and GND pins.'],
@@ -10,7 +10,9 @@ const slider15Nets = [
   ['E-paper display','CS',['Pico 22 GP17','Display CS'],'Chip-select output, high when idle.'],
   ['E-paper display','DC',['Pico 26 GP20','Display DC'],'Data/command select output.'],
   ['E-paper display','RST',['Pico 27 GP21','Display RST'],'Reset output.'],
-  ['E-paper display','BUSY',['Display BUSY','Pico 29 GP22'],'Input to the Pico from the display. Match the driver to the revision printed on the type B module.'],
+  ['E-paper display','BUSY',['Display BUSY','Pico 29 GP22'],monochrome?
+    'Input to the Pico from the display. Match the black-and-white driver to the revision marked on the module.':
+    'Input to the Pico from the display. Match the driver to the revision printed on the type B module.'],
   ['Motor','PHASE',['Pico 9 GP6','Driver AIN1/APHASE'],'Direction output. Stop the motor before reversing.'],
   ['Motor','ENABLE',['Pico 10 GP7','Driver AIN2/AENABLE'],'PWM output. The driver inputs have pull-downs that stop the motor during reset.'],
   ['Motor','M1',['Driver AOUT1','FIT0302 terminal 1','C4.1'],'Route the two motor leads as a pair. Place C4 close to the motor terminals.'],
@@ -28,14 +30,20 @@ const slider15WireSupplies = [
 
 function mountSlider15Wiring(){
   if (!document.querySelector('#processMode') || CONFIG.layoutRevision !== 'InvertedPerf29') return;
+  const monochrome=CONFIG.displayModule==='Waveshare12956';
+  const nets=slider15Nets(monochrome);
+  const display=monochrome?'Waveshare 12956 2.9″ black-and-white display':'2.9″ three-colour display';
   const make=(tag,t)=>{const el=document.createElement(tag);if(t!==undefined)el.textContent=t;return el;};
   const panel=make('section');panel.className='controls wire-plan';panel.id='slider15Wiring';panel.hidden=true;
   document.getElementById('craftPanel').after(panel);
-  panel.append(make('h2','System wiring'),make('p','SlideLock 15 E-Paper uses a Pico, a 2.9″ three-colour display and a FIT0302 motor. Pin numbers refer to physical Pico pins. GP labels are the GPIO numbers used in firmware.'));
+  panel.append(make('h2','System wiring'),make('p','SlideLock 15 E-Paper uses a Pico, a '+display+' and a FIT0302 motor. Pin numbers refer to physical Pico pins. GP labels are the GPIO numbers used in firmware.'));
   const figure=make('figure'),layout=make('img');layout.src='assets/slider15-wiring-layout.svg';layout.alt='Inside view of the lid showing the battery, display, motor and Hall sensor harness routes';figure.append(layout);
   const figureText=make('figcaption');
-  figureText.append(make('h3','Inverted perfboard wiring'),make('p','Face the components toward the window and the solder joints toward the phone. Run the battery leads around the outside of the Pico. Route the motor pair flat on the solder side directly back to the driver. Fold the display cable back from the lower end of its connector. Route the Hall sensor wires from the display side toward the lock.'),
-    make('p','Dots mark wire branches or tie points. Solder outside the housing. Lay both motor wires flat under the board, trim their leads and insulate the joints. Leave enough slack to unplug the display and battery. Keep wires away from the window clips, screws and bolt.'));
+  const panelSide=monochrome?'lid':'window';
+  const route=monochrome?'Guide the eight-wire SPI cable through the lid opening with a gentle bend.':'Fold the display cable back from the lower end of its connector.';
+  const keepClear=monochrome?'studs, slots and bolt':'window clips, screws and bolt';
+  figureText.append(make('h3','Inverted perfboard wiring'),make('p','Face the components toward the '+panelSide+' and the solder joints toward the phone. Run the battery leads around the outside of the Pico. Route the motor pair flat on the solder side directly back to the driver. '+route+' Route the Hall sensor wires from the display side toward the lock.'),
+    make('p','Dots mark wire branches or tie points. Solder outside the housing. Lay both motor wires flat under the board, trim their leads and insulate the joints. Leave enough slack to unplug the display and battery. Keep wires away from the '+keepClear+'.'));
   figure.append(figureText);panel.append(figure);
   const filter=make('select');filter.setAttribute('aria-label','Wiring groups');
   for(const name of ['All','Power','E-paper display','Motor','Feedback'])filter.append(new Option(name,name));
@@ -46,14 +54,14 @@ function mountSlider15Wiring(){
   const body=table.createTBody();panel.append(table);
   function refresh(){
     body.replaceChildren();
-    for(const [group,name,pins,note] of slider15Nets){
+    for(const [group,name,pins,note] of nets){
       if(filter.value!=='All'&&filter.value!==group)continue;
       const row=body.insertRow();row.insertCell().textContent=name;row.insertCell().textContent=pins.join(' · ');row.insertCell().textContent=note;
     }
   }
   filter.onchange=refresh;refresh();
   exp.onclick=()=>{
-    const data=[['Group','Net','Terminals on the same net','Notes'],...slider15Nets.map(([g,n,p,s])=>[g,n,p.join(' / '),s])];
+    const data=[['Group','Net','Terminals on the same net','Notes'],...nets.map(([g,n,p,s])=>[g,n,p.join(' / '),s])];
     const csv=data.map(r=>r.map(v=>'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
     const a=make('a');a.href=url;a.download='SlideLock-15-wiring.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -63,17 +71,18 @@ function mountSlider15Wiring(){
   for(const s of [
     'Disconnect both USB cables and the battery. Check continuity, power-to-ground shorts and D1 orientation against the table. Use a voltmeter to check polarity at the battery connector against BAT+ and BAT− on the 6092. Use a matching adapter if the connector or pin order differs.',
     'Keep the 6092 set for one 4.2 V lithium-polymer cell. With power disconnected, cut the charge-current jumper on the back to select 500 mA. The EEMB LP803448 report lists a standard charge current of 270 mA and a pack maximum of 1000 mA. Confirm your specific battery supports at least 500 mA before connecting it.',
-    'Disconnect the motor. Power the circuit from the 6092 USB-C port and check for about 3.3 V at Pico pin 36 before connecting the display. Use the type B driver revision on the display label and the SPI and control pins in this table. Refresh a test image and check that BUSY clears. Use the Pico Micro-USB port for programming.',
+    'Disconnect the motor. Power the circuit from the 6092 USB-C port and check for about 3.3 V at Pico pin 36 before connecting the display. Use the '+(monochrome?'black-and-white driver matching the module revision':'type B driver revision on the display label')+' and the SPI and control pins in this table. Refresh a test image and check that BUSY clears. Use the Pico Micro-USB port for programming.',
     'Turn the cam slowly by hand. Only GP9 should read low when locked, and only GP8 when unlocked. Check GP14 by pressing and releasing the lid switch. Inhibit locking when both end stops are active, the position times out or the lid is open. Disable the motor before reversing.',
     'Pulse the unloaded motor with a current limit to confirm direction. Fit the bolt, then test several lock and unlock cycles near the minimum operating battery voltage. Monitor VIN, 3.3 V, starting current and Pico resets. Stop the test before connecting or disconnecting the 6092 USB-C cable to check source switching. Verify reliable unlocking before closing the lid.'
   ])list.append(make('li',s));
   panel.append(make('p','The FIT0302 has a nominal stall current of 0.70 A at 6 V. The DRV8835 is rated for 1.2 A continuous and 1.5 A briefly on one channel. The 6092 system output reaches 4.5 V. The low end in battery mode is about 3 V. Measure the minimum force needed to start moving the bolt.'));
-  panel.append(make('p','The four main harness routes have been checked against CAD envelopes. Verify terminal branches, Hall sensor solder mounts, lid switch mounting and switch travel on the actual assembly. Automatic locking and unlocking also require Pico firmware.'));
+  const routeCheck=monochrome?'The routing diagram is schematic. Confirm clearance at the display plug and lid opening.':'The four main harness routes have been checked against CAD envelopes.';
+  panel.append(make('p',routeCheck+' Verify terminal branches, Hall sensor solder mounts, lid switch mounting and switch travel on the actual assembly. Automatic locking and unlocking also require Pico firmware.'));
   const refs=make('p');
   for(const [title,url] of [
     ['6092 terminals and charging settings','https://learn.adafruit.com/adafruit-bq25185-usb-dc-solar-charger-with-3-3v-buck-board/pinouts'],
     ['Pico power and pinout','https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf'],
-    ['Waveshare 2.9″ B','https://www.waveshare.com/wiki/2.9inch_e-Paper_Module_(B)_Manual'],
+    monochrome?['Waveshare 12956 manual',window.sliderCartPart(CONFIG.displayModule).manualUrl]:['Waveshare 2.9″ B','https://www.waveshare.com/wiki/2.9inch_e-Paper_Module_(B)_Manual'],
     ['DRV8835 wiring','https://www.pololu.com/product/2135'],
     ['FIT0302 specifications','https://www.dfrobot.com/product-874.html'],
     ['Hall sensor pinout','https://www.ti.com/lit/ds/symlink/drv5033.pdf'],

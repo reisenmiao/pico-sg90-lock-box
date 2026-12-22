@@ -217,7 +217,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
       eye:[.23,-.04,-1.6],
       labels:['Show nut pockets','Show screw recesses'],
       top:'Use six M2.5 × 10 mm nylon screws. Four fit the recessed orange panels and two fit the USB posts with washers.',
-      bottom:'Six 5.4 × 6.4 mm pockets · 5.2 mm deep at the panels, 2 mm at the USB posts. Align nut flats with the long walls.'
+      bottom:'Six 5.2 × 6.2 mm pockets · 5.2 mm deep at the panels, 2 mm at the USB posts. Align nut flats with the long walls.'
     } : undefined;
     card.append(previews.plate('apex-test-'+number,title,parts,eye,flip),body);
     return card;
@@ -241,7 +241,14 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
       make('small', number+' · '+finish, 'catalog-category'),
       make('h3', title), make('p', note), actions
     );
-    const preview = previews.part('apex-'+file.slice(0,-4).replaceAll('.','-'), title, () => [mesh], eye);
+    const id = 'apex-'+file.slice(0,-4).replaceAll('.','-');
+    const preview = number==='00h' && Array.isArray(mesh)
+      ? previews.plate(id,title,mesh,[.24,-.58,-1.7],{
+          eye,labels:['Show screw side','Show nut pocket'],
+          top:'The 5.2 × 6.2 mm pocket is 5.2 mm deep. Slide the nut in with its flats parallel to the long walls.',
+          bottom:'Both through-holes are Ø3.1 mm. The orange clamp has a Ø5.8 mm recess for the screw head.'
+        })
+      : previews.part(id,title,() => [mesh],eye);
     card.append(preview,body);
     return card;
   }
@@ -251,11 +258,16 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     const body=make('div','','purchase-body'), actions=make('div','','purchase-actions');
     const preview=make('button','Try the dial');
     preview.onclick=previewTool;
-    actions.append(preview,download('Tool-card.3mf','Download 3MF','Download the four-piece tool card as 3MF'));
-    body.append(make('small','07e · Optional hand tool · 4 pieces','catalog-category'),
-      make('h3','Tool card with thumbwheel'),
-      make('p','Use the left socket for the hex head and slot, or the center socket for an M3 nut. The orange dial turns socket 07d below the card.'),actions);
-    card.append(previews.plate('apex-tool-card','Tool card',data.toolCard.parts,[-.27,-1,1.3]),body);
+    actions.append(preview,download('Tool-card.3mf','Download 3MF','Download the tool card and one-piece driver as 3MF'));
+    body.append(make('small','07e + 07f · Optional · 2 prints','catalog-category'),
+      make('h3','Tool card with gear-style thumbwheel'),
+      make('p','The dial and vertical socket print as one piece. Add one M2.5 × 10 mm nylon screw and one M2.5 nut to hold the dial and adjust the drag.'),actions);
+    const pieces=data.toolCard.parts.map(p=>({...p,title:p.title+(p.file?' · printed':' · hardware')}));
+    card.append(previews.plate('apex-tool-card','Tool card',pieces,[.37,-1,1.3],{
+      eye:[.45,-1,-1.25],labels:['Show socket','Show dial'],
+      top:'The 3MF includes the card and dial. Drop the M2.5 nut into the top pocket before inserting the dial. The nut and side screw are purchased separately.',
+      bottom:'The dial has a built-in socket. Turn the right-hand screw until its tip enters the shaft groove. Check that the dial stays in place and turns freely. Tighten gently for more drag.'
+    }),body);
     return card;
   }
   const printedNotes = {
@@ -355,7 +367,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
       'Test the plug, cable bend and both rails. Check 10 mm of cover travel and tighten the recessed screw from below. The seat should rest flat.',
       data.chargerKit[0],'00g-Charger-seat.stl',[1,-.15,1.6]),
     tile('00h','Fit checks','Camera screw and nut fit',1,'Two-piece sample',
-      'Print both pieces. Insert a nut from below with its flats parallel to the long walls. Check that the M2.5 × 10 mm screw seats in the recess, engages the full nut and tightens without spinning it.',
+      'Test the 5.2 × 6.2 mm pocket with your M2.5 nut. The nut should seat without force and stay still as you tighten the M2.5 × 10 mm screw.',
       data.panelFit,'00h-Panel-fastener-fit.stl',[.3,-1,1.3])
   );
   filter();

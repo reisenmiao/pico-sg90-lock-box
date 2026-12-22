@@ -18,7 +18,7 @@
   };
   const partKey = p => p.family==='PrintedFastener' ? p.name : p.guide || p.family || p.name;
   const hints = {
-    ToolCard:'The left socket grips the screw’s outer hex and engages its slot. The center holds an M3 nut. Turn the orange thumbwheel to drive socket 07d below the card.',
+    ToolCard:'The left socket grips the hex head and slot together. The center holds an M3 nut. The gear-style thumbwheel and vertical socket print as one piece. The screw on the right adjusts turning resistance.',
     HexDriver:'The left socket grips both the hex and slot. The right seat holds an M3 nut. Slide 07d onto the tip to drive the screw vertically.',
     InlineSocket:'Slide the rectangular opening onto tool 07a. The raised key enters the slot while the six walls grip the head. Print with the key up.',
     Printed16:'External hex · 5.5 mm across flats, 2 mm tall. Use the shallow slot when the head sits inside the deck. Fit three at the feet and three at the roof with matching printed nuts.',
@@ -37,14 +37,14 @@
     Strut:'Three Twin legs stand 120° apart around the deck.',
     end:'Fit one M2.5 × 10 mm socket-head screw from above and an M2.5 nut under the deck.',
     side:'Use an M2.5 × 10 mm screw from above. Slide the M2.5 nut into the track under the deck.',
-    Pendant:'Fit the camera lens down on the USB-end posts. Check clearance at both USB-C stops. Six 5.4 × 6.4 mm rectangular pockets hold four panel nuts and two USB nuts.',
+    Pendant:'Fit the camera lens down on the USB-end posts. Check clearance at both USB-C stops. Six 5.2 × 6.2 mm rectangular pockets hold four panel nuts and two USB nuts.',
     Clamp:'Face the screw recesses up. Counting from the antenna, fit panel 1 over pins 1–3 and panel 2 over pins 9–11. Each panel takes two M2.5 × 10 mm nylon screws.',
     Spacer:'The three 28 mm sleeves keep the camera cradle level.',
     Canopy:'The outer holes secure the legs. The inner three suspend the camera.',
     Camera:'diymore ESP32-S3-CAM N16R8 · OV5640 · Component heights are estimated.',
     Phone:'150 × 71.9 mm reference phone. Keep its camera bump toward the engraved front edge, clear of the charger lead.',
     ClampScrews:'Fit two M2.5 × 10 mm nylon screws per panel before attaching the roof. The Ø5.8 mm head recesses are 1.4 mm deep. Check the fit with sample 00h.',
-    ClampNuts:'Insert four M2.5 nylon nuts from below. Align two flats with the long walls of each 5.4 × 6.4 mm rectangular pocket. Seat each nut 5.2 mm into the pendant.',
+    ClampNuts:'Insert four M2.5 nylon nuts from below. Align two flats with the long walls of each 5.2 × 6.2 mm rectangular pocket. Seat each nut 5.2 mm into the pendant.',
     USBScrews:'Check the actual board holes against the 24.9 mm spacing. Fit two M2.5 × 10 mm nylon screws and the 1 mm insulating washers before installing the roof.',
     USBWashers:'Use 1 mm thick insulating washers, Ø5 mm with a Ø2.7 mm bore. Trim each flat 1.65 mm from the center and face it toward the adjacent USB tab.',
     USBNuts:'Seat two M2.5 nylon nuts in the 2 mm deep USB pockets. Align the flats with the long walls, parallel to the USB edge. Tighten gently with the board sitting flat.',
@@ -148,7 +148,7 @@
     delete p.runs; delete p.xyz; delete p.triangles;
   }
   const toolPieces=data.toolCard?.parts || [];
-  const [toolCard,thumbwheel,retainer,cardSocket]=toolPieces;
+  const [toolCard,thumbwheel,dialScrew,dialNut]=toolPieces;
   for(const p of [...PARTS,...data.extras,...data.fasteners,...toolPieces]) decodeMesh(p);
   const parts=[...PARTS,...data.extras.filter(p=>!p.name.endsWith('Finish')),...data.fasteners];
   if(toolCard)parts.push(toolCard);
@@ -275,9 +275,9 @@
   wheelMeasure.append(wheelLabel,wheelRange,wheelValue);
   wheelPanel.append(spin,wheelMeasure);
   const toolViews={
-    assembled:['Assembled',[-.27,-1,1.3],hints.ToolCard],
-    underside:['Underside',[.25,-1,-1.25],'Hold socket 07d on the shaft while starting the screw. Pull it off to reach a recessed head with the narrow blade.'],
-    exploded:['Exploded',[-.58,1,.54],'Insert the dial from above. Slide the clip into the groove below the card, then slip socket 07d onto the rectangular shaft.']
+    assembled:['Assembled',[.37,-1,1.3],hints.ToolCard],
+    underside:['Underside',[.45,-1,-1.25],'Align the raised key with the screw slot and seat the hex head in the socket. Check that the dial stays in place and spins freely. Tighten the side screw lightly for more drag. Never force it.'],
+    exploded:['Exploded',[.63,-1,.58],'Drop an M2.5 nut into the rectangular pocket from above, then insert the dial. Thread an M2.5 × 10 mm nylon screw in from the right until its tip enters the shaft groove. Check that the dial stays in place and turns freely.']
   };
   let toolView=Object.hasOwn(toolViews,query.get('tool'))?query.get('tool'):'assembled';
   const toolNote=element('span');
@@ -290,10 +290,11 @@
   let spinFrame=0, wheelCos=1, wheelSin=0;
   function toolPoint(v,p) {
     const [x,y,z]=v, apart=toolView==='exploded';
-    if(p===retainer)return apart?[x,y+30,z-6]:v;
-    if(p!==thumbwheel && p!==cardSocket)return v;
+    if(apart && p===dialScrew)return [x+18,y,z];
+    if(apart && p===dialNut)return [x,y,z+14];
+    if(p!==thumbwheel)return v;
     const [cx,cy]=data.toolCard.axis;
-    const lift=apart?(p===thumbwheel?13:-13):0;
+    const lift=apart?22:0;
     return [cx+wheelCos*(x-cx)-wheelSin*(y-cy),cy+wheelSin*(x-cx)+wheelCos*(y-cy),z+lift];
   }
   function turnWheel(degrees) {
@@ -744,7 +745,7 @@
       if (whole && sliding) flipSlide.textContent=Math.sin(this.tilt)<0?'Top view':'Underside';
       if (whole && deckMode) deckSide.textContent=Math.sin(this.tilt)<0?'Top view':'Underside';
       if ((whole && phone && !sliding && (!deckMode || deckMode==='stand')) || (!whole && chosen.name==='Phone')) this.paintScreen?.();
-      this.tag.textContent = whole ? '' : chosen===toolCard ? 'Tool card · 4 pieces' : chosen.family ? 'Printed part' :
+      this.tag.textContent = whole ? '' : chosen===toolCard ? '2 printed parts · screw + nut' : chosen.family ? 'Printed part' :
         ['Camera','Phone'].includes(chosen.name)||isPuck(chosen)?'Reference device':'Assembly hardware';
     }
   }
@@ -971,10 +972,10 @@
     $('detailTitle').textContent=chosen.title;
     const card=chosen===toolCard;
     stopSpin();
-    // Let the GPU rotate the dial and socket without rebuilding the card mesh.
+    // The dial and socket are one solid. Both hardware pieces stay still.
     detail.rigidParts=card;
     wheelPanel.hidden=!card;
-    $('partViewer').setAttribute('aria-label',card?'Tool card with an orange dial driving the vertical socket. Drag to rotate the view.':'Isolated component. Drag to rotate.');
+    $('partViewer').setAttribute('aria-label',card?'Tool card with a gear-style thumbwheel, built-in socket and adjustable side screw. Drag to rotate the view.':'Isolated component. Drag to rotate.');
     const camera=chosen.name==='Camera';
     const printedFastener=chosen.family==='PrintedFastener';
     const driver=isDriver(chosen);
@@ -1003,8 +1004,8 @@
     info.replaceChildren(element('strong','',(driver||card?'Tool size · ':'XYZ envelope · ')+dims),
       card?toolNote:driver?driverNote:element('span','',hints[key]));
     if(card) {
-      info.append(link('4 pieces · 3MF','Tool-card.3mf'),link('Tool card STEP','Tool-card.step'),
-        toolLink('07a wrench','HexDriver'),toolLink('07d socket','InlineSocket'));
+      info.append(link('2 prints · 3MF','Tool-card.3mf'),link('Tool card STEP','Tool-card.step'),
+        toolLink('07a wrench','HexDriver'));
     } else if(key==='Shim') {
       info.append(shimURL?shimLink.cloneNode(true):element('strong','',shimNote()));
     } else if(chosen.family) {
@@ -1083,7 +1084,7 @@
     ports.hidden=listing;printList.hidden=!listing;
     if(listing) {
       if(!filterPrint) {
-        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,...(data.coreDeck || []),data.panelFit]) if(!p.vertices) decodeMesh(p);
+        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,...(data.coreDeck || [])].concat(data.panelFit)) if(!p.vertices) decodeMesh(p);
         filterPrint=window.mountApexPrint(printList,data,files,()=>{setMode('main');setFitting(true);},
           ()=>({size:dimensions(),note:shimNote(),stock:shimSize===2,shim:shimURL && shimLink.cloneNode(true)}),
           ()=>{setMode('main');setSlide(true);},openDeck,()=>inspectTool('ToolCard'));

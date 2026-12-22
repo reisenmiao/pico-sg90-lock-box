@@ -18,9 +18,10 @@ const routes={
 };
 function routeFor(p){const n=p.name,slider=CONFIG.driveType==='slider';
  if(CONFIG.layoutRevision==='InvertedPerf29'){
+  if(CONFIG.directMounts && /Screw|TestNut|TopNut|DisplayTrackNut|BoardStud/.test(n))return 'buy';
   if(n==='ClearWindow')return 'polycarbonate';
-  if(n==='BatteryMountPad'||n==='BatteryPlugReserve')return 'reference';
-  if(n==='MotorShim')return 'mill';
+  if(n.startsWith('BatteryMountPad')||n==='BatteryPlugReserve')return 'reference';
+  if(n==='MotorShim'||n==='MotorSaddle')return 'mill';
  }
  if(slider&&n==='InnerCoverPanel')return 'liner';
  if(slider&&/^(PositionSensor[12]|CamMagnet)$/.test(n))return 'reference';
@@ -63,7 +64,9 @@ const purchaseModules={
 function purchaseInfoFor(p){
  const n=p.name,entry=(title,url,note,status='To be Selected / Reference commodities')=>({title,url,note,status});
  if(CONFIG.layoutRevision==='InvertedPerf29'){
+  if(CONFIG.directMounts && /Screw|TestNut|TopNut|DisplayTrackNut|BoardStud/.test(n))return entry(p.title,CONFIG.nativePath,p.role,'Prototype specification · view CAD');
   const item=window.sliderCartPart?.(p.purchasedModule);
+  if(item?.key==='Waveshare12956' && n!=='DisplayEPaper29')return entry(item.title,item.url,'Order the complete display once. '+item.note,'Included with display');
   if(item)return entry(item.title,item.url,item.note,'Selected model');
   if(/^MotorFaceScrew/.test(n))return entry('M1.6×4 Motor faceplate screw','https://www.conrad.de/de/search.html?search=M1.6x4','Two each. Complement 0.65 mm The gasket, physically confirm the screw depth by electric. ','Selected specification');
  }
@@ -130,14 +133,17 @@ function draw(){if(!ctx)return;const stage=Math.min(3,Math.floor(time/5)),u=(tim
  text('Illustrative sequence · 20 s playback ≠ production time · no CAM toolpaths',28,406,13);
  el('craftSeek').value=time;el('craftCaption').textContent=route.steps[stage][1];for(let i=0;i<4;i++)el('craftStep'+i).classList.toggle('active',stage===i);
 }
-function setPart(p){window.showLockAssembly?.(false);window.showAssembly?.(false);window.updateRearPrint?.(p);part=p;route=routes[routeFor(p)];showPurchase(p);time=0;run=false;el('craftPlay').textContent='Play';el('craftTitle').textContent=p.title+' · Process';el('craftMachine').textContent=route.machine+' — '+route.material;el('craftNote').textContent=route.note;el('craftSteps').replaceChildren(...route.steps.map((s,i)=>{const b=document.createElement('button');b.id='craftStep'+i;b.textContent=(i+1)+'. '+s[0];b.onclick=()=>{time=i*5;run=false;el('craftPlay').textContent='Play';draw();};return b;}));prep();draw();}
+function setPart(p){window.showLockAssembly?.(false);window.showAssembly?.(false);window.updateRearPrint?.(p);part=p;route=routes[routeFor(p)];showPurchase(p);time=0;run=false;el('craftPlay').textContent='Play';el('craftTitle').textContent=p.title+' · Process';el('craftMachine').textContent=route.machine+' — '+route.material;el('craftNote').textContent=p.name==='DisplayTray'?
+  'Check the four Ø1.6 mm pilot holes and tap them for M2. Check that the M2.5 screw heads sit flush in the ears. Dry-fit the display and cable before tightening.':route.note;
+ el('craftSteps').replaceChildren(...route.steps.map((s,i)=>{const b=document.createElement('button');b.id='craftStep'+i;b.textContent=(i+1)+'. '+s[0];b.onclick=()=>{time=i*5;run=false;el('craftPlay').textContent='Play';draw();};return b;}));prep();draw();}
 let currentProcessSelection=selected;
 const oldSelector=el('craftPart').parentElement;if(oldSelector.tagName==='LABEL'){const row=document.createElement('div');row.className=oldSelector.className;row.append(...oldSelector.childNodes);oldSelector.replaceWith(row);}
 const mode=document.createElement('select');mode.id='processMode';mode.setAttribute('aria-label','Presentation Mode');
 const modeText=document.createElement('span');modeText.textContent='Presentation Mode';el('craftPart').after(modeText,mode);el('craftPart').disabled=true;
-function hideProcesses(){window.showSlider15Wiring?.(false);window.showMotorAssembly?.(false);window.showPurchaseList?.(false);run=false;window.showExploded?.(false);window.showLockAssembly?.(false);window.showAssembly?.(false);window.updateRearPrint?.({name:'none'});el('craftPanel').hidden=true;}
+function hideProcesses(){window.showBuildGuide?.(false);window.showSlider15Wiring?.(false);window.showMotorAssembly?.(false);window.showPurchaseList?.(false);run=false;window.showExploded?.(false);window.showLockAssembly?.(false);window.showAssembly?.(false);window.updateRearPrint?.({name:'none'});el('craftPanel').hidden=true;}
 function renderProcess(){const p=currentProcessSelection;hideProcesses();
- if(mode.value==='motor')window.showMotorAssembly(true);
+ if(mode.value==='build')window.showBuildGuide(true);
+ else if(mode.value==='motor')window.showMotorAssembly(true);
  else if(mode.value==='purchases')window.showPurchaseList(true);
  else if(mode.value==='wiring')window.showSlider15Wiring(true);
  else if(mode.value==='exploded')window.showExploded(true,p);
@@ -157,13 +163,19 @@ window.updateCraft=p=>{
  const choices=p.name==='assembly:product'?(PARTS.some(item=>item.name==='LockKeeperScrew1')?[['hinges','Hinge assembly'],['hinges-keeper','Hinges and latch']]:[['hinges','Hinge assembly']]):p.parts?(['assembly:Upper shell','assembly:Hinge','assembly:Lower shell'].includes(p.name)?[['scope','assembly']]:[['exploded','Split']]):[['part','Production']];
  if(p.name==='assembly:product'&&PARTS.some(p=>p.name==='CamSetScrew'))choices.push(['motor','Install the motor and eccentric cam']);
  if(p.name==='assembly:product')choices.push(['purchases','Purchase lists']);
- if(CONFIG.layoutRevision==='InvertedPerf29')choices.push(['wiring','The whole plane’s connected']);
+ if(CONFIG.layoutRevision==='InvertedPerf29')choices.push(['wiring','Wiring diagram']);
  if(p.parts&&CONFIG.displayModule==='Waveshare14657'&&p.title.endsWith('Display'))choices.unshift(['screen','Independent Screen Installer']);
  if(p.parts&&p.title.includes('Display and buttons')&&p.parts.some(item=>item.name==='DisplayJoystickCap'))choices.unshift(['screen','Screen & Operation Hat Install']);
  if(p.name==='assembly:Upper shell/Electronics and power'&&CONFIG.wiringRevision)choices.unshift(['oled-wiring','OLED and Pico Wiring']);
  if(p.name==='assembly:Upper shell/Latch and drive'&&p.parts.some(item=>item.name==='LockGuideTrack')&&p.parts.some(item=>item.name==='MountScrew3'))choices.unshift(['slider-guide','Install the sliding bolt and guide']);
  if(p.parts&&p.parts.length>1&&p.parts.every(item=>item.name.startsWith('LockKeeper'))&&window.showLockAssembly)choices.push(['keeper','Lock-up Installation']);
  if(p.parts?.some(item=>item.name==='BatteryLiPo')&&p.parts.some(item=>item.name==='BatteryAdapterSocket')&&p.parts.every(item=>item.name.startsWith('Battery')))choices.splice(0,choices.length,['battery','Battery setup']);
+ if(CONFIG.directMounts && window.showBuildGuide){
+  if(p.name==='assembly:product')choices.unshift(['build','Step-by-step assembly']);
+  else choices.push(['build','Step-by-step assembly']);
+  modeText.textContent='Process';
+  mode.setAttribute('aria-label','Process view');
+ }
  mode.replaceChildren(...choices.map(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o;}));mode.value=choices[0][0];mode.hidden=choices.length===1;modeText.hidden=mode.hidden;renderProcess();window.ensureProcessAssets?.();
 };
 window.ensureProcessAssets=()=>{if(window.activeWorkspaceTab==='process'&&currentProcessSelection.name==='RearShellFit'&&!window.updateRearPrint)window.ensureRearPrint?.().catch(error=>{el('craftNote').textContent=error.message+', Reselect Widgets to retry. ';});};
@@ -177,9 +189,10 @@ if(CONFIG.layoutRevision==='InvertedPerf29')mountSlider15Wiring();
 window.updateCraft(selected);
 if(CONFIG.layoutRevision==='InvertedPerf29'){
  const openWiring=()=>{el('tab-process').click();mode.value='wiring';renderProcess();};
- const wiringButton=document.createElement('button');wiringButton.textContent='The whole plane’s connected';wiringButton.id='openSlider15Wiring';
+ const wiringButton=document.createElement('button');wiringButton.textContent='Wiring diagram';wiringButton.id='openSlider15Wiring';
  wiringButton.onclick=openWiring;el('electronicsView').after(wiringButton);
  const requestedView=new URLSearchParams(location.search).get('view');
+ if(requestedView==='process')el('tab-process').click();
  if(requestedView==='wiring')openWiring();
  if(requestedView==='purchases'){el('tab-process').click();mode.value='purchases';renderProcess();}
 }

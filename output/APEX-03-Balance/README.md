@@ -70,10 +70,9 @@ For a Bambu Lab A1 with a 0.4 mm nozzle, open the [PETG screw project](Balance-S
 | [07a · Hex wrench with M3 nut seat](07a-Hex-driver-x1.stl) | 1 | Hand tool for the printed pairs |
 | [07b · 16 mm hex-head screw](07b-Printed-screw-16-x6.stl) | 6 | Three feet and three roof joints |
 | [07c · 45 mm hex-head screw](07c-Printed-screw-45-x3.stl) | 3 | Roof through spacer to empty pendant |
-| [07d · Vertical socket](07d-Inline-socket-x1.stl) | 1 | Fits the wrench and the tool card |
+| [07d · Vertical socket](07d-Inline-socket-x1.stl) | 1 | Removable attachment for the 07a wrench |
 | [07e · Tool card](07e-Tool-card-x1.stl) | 1 | Two fixed sockets and the dial bearing |
-| [07f · Thumbwheel](07f-Thumbwheel-x1.stl) | 1 | Turns 07d below the card |
-| [07g · Retaining clip](07g-Retainer-x1.stl) | 1 | Fits into the groove on 07f |
+| [07f · Gear-style thumbwheel](07f-Thumbwheel-x1.stl) | 1 | Thumbwheel and vertical socket printed together |
 | [08 · Matching nut](08-Printed-nut-x9.stl) | 9 | One per screw, 5.5 mm across flats and 2.4 mm thick |
 
 ### Using the 07a wrench and 07d vertical socket
@@ -87,17 +86,21 @@ The [driver](07a-Hex-driver-x1.stl) is one 54 × 13.2 × 3.6 mm part. Print it f
 
 The [CORE One+ test plate](Driver-test.3mf) contains the wrench, vertical socket, one printed 16 mm screw and one matching printed nut. Select your printer and material in the slicer. See the [tool](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=HexDriver#model) or the [socket cutaway](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=HexDriver&driver=section#model) for the assembly orientation.
 
-### Tool card with a rotary dial
+### Tool card with a one-piece rotary driver
 
-[Spin the dial](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=ToolCard#model) · [Exploded view](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=ToolCard&tool=exploded#model) · [Four-piece 3MF](Tool-card.3mf) · [Assembly STEP](Tool-card.step)
+[Spin the dial](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=ToolCard#model) · [Exploded view](https://reisenmiao.github.io/pico-sg90-lock-box/design/index.html?version=apex-03-balance&view=parts-inspector&part=ToolCard&tool=exploded#model) · [Two-part 3MF](Tool-card.3mf) · [Assembly STEP](Tool-card.step)
 
-The card measures 72 × 34 × 3.6 mm. With the dial and socket installed, the assembly is 22 mm thick. The left socket grips the outer hex and straight slot of an APEX printed screw together. The center seat holds a 5.5 mm hex nut and lets the screw pass through. The 26 mm dial turns the vertical socket below the card while the card stays still.
+Print **07e and 07f**. Add one **M2.5 × 10 mm nylon screw** and one **M2.5 nut** (5 mm across flats, 2 mm thick) to the stand hardware list. The nut and screw appear in the assembly STEP only.
 
-1. Open the 3MF at 100% in PrusaSlicer and select the CORE One+ and your filament profile. Start with PETG, a 0.4 mm nozzle, 0.16 mm layers and four perimeters. Print the card sockets up, the wheel face down with the shaft upright, the clip flat, and 07d with its hex facing up. Check that the blade slices correctly and that the bridges over the fingertip recess and inside 07d stay clear.
-2. Remove any first-layer flare. Insert the shaft through the card from above. Slide the open end of the clip sideways into the groove just below the card. Check that the clip stays seated and the dial turns freely. Stop if the clip cracks or the dial binds.
-3. Slide the rectangular end of 07d over the shaft until it meets the shoulder. Hold it in place, align the key with the screw slot and turn the dial gently. Remove 07d for final seating with the narrow tip when the screw enters a recess. The socket is a slip fit and can come off if unsupported.
+The 72 × 34 mm card has a 3.6 mm body and a 7.6 mm bearing housing. The assembled tool is 22 mm thick. The left socket grips the outer hex and straight slot together. The center socket holds an M3 nut. The 26 mm thumbwheel has 32 scallops for grip and an offset fingertip recess. Its round shaft turns inside the six-sided opening.
 
-The CAD model allows 0.30 mm radial clearance at the bearing. STEP and STL checks covered a full turn and both printed screw lengths. Clip retention, friction and torque capacity still need a physical test.
+1. Open the 3MF at 100% in PrusaSlicer. Select your printer and filament. For the CORE One+, start with PETG, a 0.4 mm nozzle, 0.16 mm layers and four perimeters. Print the card sockets up and the driver dimple down, with the vertical socket and key facing up. Inspect the small key and the bridge over the dimple in the slicer.
+2. Remove any first-layer flare. **Insert the nut first** into the rectangular pocket on top of the right housing. Stand it on edge with its threaded hole facing the screw hole in the right edge. Insert the driver from above and seat it fully.
+3. Thread the screw in from the right until its tip enters the shaft groove. Start with about 0.9 mm between the underside of the head and the card edge. Gently lift the dial to check retention, then turn it through a full revolution.
+4. To add drag, advance the screw in small steps and check rotation after each adjustment. The centered CAD model reaches contact at about 0.6 mm under the head. **Leave the head proud** and stop if the dial binds. To remove the driver, back the screw out of the groove.
+5. Align the socket key with the straight slot of the printed screw before turning. Use the narrow blade on 07a for deeply recessed heads.
+
+The nominal clearance between the shaft and each flat is 0.20 mm. STEP and STL checks covered rotation, retention and engagement with both printed screw lengths. Test the nut fit, drag and retention on your print before use.
 
 ## Balance in the CAD model
 
@@ -184,7 +187,9 @@ Use 20 metal screws and six nylon screws, each with a matching nut. Measure scre
 
 The [BerryBase DBSET-25-NB kit](https://www.berrybase.de/380-teiliges-nylon-abstandshalter-sortiment-in-kunststoffbox-m2-5-schwarz) includes 4, 6 and 10 mm M2.5 nylon screws. Use the 10 mm screws here. The model assumes a nut 5 mm across flats and 2 mm thick. The purchased screw heads are illustrative. The preview retains the Ø5 × 2 mm panel heads and Ø4.5 × 2.5 mm USB heads. Check actual head sizes with sample 00h and verify clearance around the USB hardware.
 
-All six rectangular seats have a 5.4 × 6.4 mm opening. The panels use 5.2 mm deep pockets with 7.34 mm between the two bearing surfaces. The USB pockets turn 90° and are 2 mm deep to keep 1.2 mm of material above the nut under the connector. With a 1 mm washer the USB grip is 7.436 mm. The modeled screw projects 0.66 mm past the nut at the panels and 0.564 mm at the USB posts.
+All six rectangular seats have a **5.2 × 6.2 mm opening**. A nut measuring 5 mm across the flats has 0.1 mm nominal clearance per side. Test [sample 00h](00h-Panel-fastener-fit.stl) with the actual nylon nut before printing the cradle. The nut should seat without force and stay still as the screw turns.
+
+The panels use 5.2 mm deep pockets with 7.34 mm between the two bearing surfaces. The USB pockets turn 90° and are 2 mm deep to keep 1.2 mm of material above the nut under the connector. With a 1 mm washer the USB grip is 7.436 mm. The modeled screw projects 0.66 mm past the nut at the panels and 0.564 mm at the USB posts.
 
 The metal screws have modeled M2.5 heads 4.5 mm in diameter and 2.5 mm high, and M3 heads 5.5 mm in diameter and 3 mm high. Use a 2 mm hex key for the metal M2.5 screws, a 2.5 mm key for the M3 screws and a small spanner for the three exposed pendant nuts.
 

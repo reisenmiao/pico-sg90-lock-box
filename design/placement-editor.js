@@ -6,11 +6,11 @@ function mountPlacementEditor() {
     ['Charger board', 'ElectronicsChargerPCB'],
     ['Motor driver', 'ElectronicsMotorDriver'],
     ['E-paper display', 'DisplayEPaper29', ...PARTS.filter(p => p.name.startsWith('Display') && p.name !== 'DisplayEPaper29').map(p => p.name)],
-    ['Battery', 'BatteryLiPo', 'BatteryMountPad', 'BatteryPlugReserve'],
+    ['Battery', 'BatteryLiPo', ...PARTS.filter(p => p.name.startsWith('BatteryMountPad')).map(p => p.name), 'BatteryPlugReserve'],
     ['Hall sensor assembly', 'ElectronicsHallFlex', 'PositionSensor1', 'PositionSensor2']
   ].map(([label, ...names]) => {
     const parts = names.map(name => byName.get(name));
-    return {label, parts, bounds: parts[0].bounds, key: 'slider15-InvertedPerf29-xy-v1-' + names[0]};
+    return {label, parts, bounds: parts[0].bounds, key: 'slider15-InvertedPerf29-xy-v1-' + (CONFIG.tracks?'tracks-':'') + names[0]};
   });
   const [left, bottom,, right, top] = byName.get('LidShellFit').bounds;
   const width = right-left, height = top-bottom;
@@ -126,7 +126,7 @@ function mountPlacementEditor() {
   }
   const windowOutline = make('div');
   windowOutline.className = 'placement-window'; plane.append(windowOutline);
-  footprint(windowOutline, byName.get('ClearWindow').bounds);
+  footprint(windowOutline, (byName.get('ClearWindow') || byName.get('DisplayActive')).bounds);
   picker.onchange = () => {current = modules[picker.selectedIndex]; sync();};
   for (const input of [x, y]) input.onchange = () => {
     const xy = [x.valueAsNumber, y.valueAsNumber];
@@ -144,7 +144,7 @@ function mountPlacementEditor() {
     if (matching) current = matching;
     view('board'); panel.hidden = false; toggle.classList.add('active'); toggle.setAttribute('aria-expanded','true');
     toggle.textContent = 'Finish editing'; $('detailTitle').textContent = 'Component position · Lid top view';
-    status.textContent = storageOK ? 'Drag a component or enter an offset from its original position. Dashed line indicates the clear window. ' : 'Could not load the local draft. ';
+    status.textContent = storageOK ? 'Drag a component or enter an offset from its original position. Dashed line indicates the original viewing area. ' : 'Could not load the local draft. ';
     sync();
   };
   draw();

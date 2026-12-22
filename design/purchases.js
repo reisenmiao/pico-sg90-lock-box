@@ -15,7 +15,7 @@
  const parcel={Conrad:495,Eckstein:650};
  const money=cents=>'€'+(cents/100).toFixed(2);
  const berry='https://www.berrybase.de/';
- const cartRows=[
+ const baseCartRows=[
   ['Adafruit6092','BerryBase','Adafruit BQ25185 · 6092, 3.3 V buck',960,'66 in stock · 1–3 days','adafruit-bq25185-usb-dc-solar-ladeplatine-3.3v-buck-board-5-18v-eingang-1a-ladestrom','The selected charger defaults to 1 A and can be configured for 500 mA. Check the battery specifications and connector polarity first.'],
   ['Pololu2135','BerryBase','Pololu DRV8835 · 2135',590,'49 in stock · 1–3 days','pololu-drv8835-motortreiber-fuer-2-motoren','One H-bridge drives the motor in both directions. Mount the board low in the enclosure.'],
   ['DFRobotFIT0302','BerryBase','DFRobot FIT0302 · 30:1 DC gearmotor',660,'4 in stock · 1–3 days','dfrobot-micro-metal-gearmotor-30-1-700rpm-1.2kgcm-drehmoment-55ma-leerlaufstrom-6v','Use the 0.65 mm shim and M1.6 × 4 mm mounting screws from the trial fit. Measure the load on the bolt.'],
@@ -24,42 +24,68 @@
   ['EEMB803448','Amazon.de','EEMB 803448 · 1350 mAh lithium battery',948,'Listed in stock when checked','https://www.amazon.de/dp/B095VLH7HH','Mount the 3.7 V single-cell pouch battery separately in the lid. Check the JST connector pitch and polarity.'],
   ['LAFVINKit','Amazon.de','LAFVIN Raspberry Pi Pico starter kit',2299,'Listed in stock when checked','https://www.amazon.de/dp/B0DR8TJCGP','Use the Pico, jumper wires and USB cable. Keep the LCD1602, SG90 and solderless breadboard as spares.']
  ].map(([key,seller,title,cents,stock,link,note])=>({key,seller,title,cents,stock,url:seller==='BerryBase'?berry+link:link,note}));
- window.sliderCartPart=key=>cartRows.find(r=>r.key===key);
- const workshop=[
-  ['Clear window','Cut one 32.66 × 70.50 mm window from 0.60 mm clear polycarbonate. Use thin perimeter adhesive and removable insulating tape for the battery.'],
-  ['Fasteners and insulation','Eight M2 × 4 mm screws (four each for the perfboard and display clips), two M1.6 × 4 mm motor screws, a 0.65 mm shim, insulating sheet, short wires and solder.'],
-  ['Lock and enclosure','Reuse the SlideLock 15 enclosure, hinges, hardware, bolt, bracket, cam and set screw. Make the new lid and four display clips from the model.'],
+ const monoDisplay={
+  key:'Waveshare12956',seller:'Waveshare',title:'Waveshare 12956 · 2.9″ black-and-white SPI e-paper module',
+  url:'https://www.waveshare.com/2.9inch-e-paper-module.htm',manualUrl:'https://www.waveshare.com/wiki/2.9inch_e-Paper_Module_Manual',
+  cents:null,stock:'Check price, availability and shipping with Waveshare.',
+  note:'296 × 128 pixels · 89.5 × 38 mm driver board · 66.89 × 29.05 mm active area. Use the supplied eight-wire SPI cable.'
+ };
+ // The lid variant is selected after this script loads.
+ function perfboardCart(){
+  if(window.CONFIG?.displayModule!==monoDisplay.key)return baseCartRows;
+  return baseCartRows.map(r=>{
+   if(r.key==='Waveshare29B')return monoDisplay;
+   if(r.key==='BerryPerf')return {...r,note:r.note.replace('toward the window','toward the lid')};
+   return r;
+  });
+ }
+ window.sliderCartPart=key=>perfboardCart().find(r=>r.key===key);
+ const makeWorkshop=()=>[
+  CONFIG.tracks?['Display tray','Print one PETG tray and tap the four Ø1.6 mm pilot holes for M2. Fasten the display with four M2 × 6 mm low button-head screws (Ø3.8 × 1.1 mm heads). Use four M2.5 × 8 mm countersunk screws through the ears to mount the tray inside the lid.']:['Clear window','Cut one 32.66 × 70.50 mm window from 0.60 mm clear polycarbonate. Use thin perimeter adhesive and removable insulating tape for the battery.'],
+  ['Fasteners and insulation',CONFIG.tracks?'12 M2.5 hex nuts (4 tray, 4 board, 4 drive), 4 low-head M2.5 board studs with 15 mm shanks and two custom studded plates. Use nuts 5 mm across flats and 2 mm thick. Retain the hinge, latch, cover and cam fasteners.':'27 M2.5 screws. Countersunk lengths: 3 mm (4), 4 mm (8), 6 mm (2), 15 mm (4). Also use eight 6 mm low-head screws and one 2 mm flat-point set screw. Include two smooth Ø1.4 mm steel pivot pins. Check screw lengths in the model. Include a 0.65 mm shim, insulating sheet, short wires and solder.'],
+  ...(CONFIG.tracks ? [['Optional spacing tests','Use four additional loose M2.5 nuts in the grooves. Remove them before turning the lid over.']] : []),
+  CONFIG.tracks?['Drive mounts','Use the studded saddle and the offset guide plate with the two matching pocketed guides.']:['Lock and enclosure','Reuse the SlideLock 15 enclosure, hinges, hardware, bolt, bracket, cam and set screw. Make the new lid and four display clips from the model.'],
   ['Magnet','Bond one Ø1.5 × 1.0 mm axially magnetized neodymium magnet into the cam. Check the trigger and release positions on the bench.'],
   ...slider15WireSupplies
  ];
  function showPerfboardCart(){
+  const cartRows=perfboardCart(),displayUnpriced=cartRows.includes(monoDisplay);
+  const workshop=makeWorkshop();
   const sums=Object.fromEntries(['BerryBase','Amazon.de'].map(seller=>[seller,cartRows.filter(r=>r.seller===seller).reduce((s,r)=>s+r.cents,0)]));
   const goods=sums.BerryBase+sums['Amazon.de'],known=goods+495;
-  panel.append(node('strong','7 items: '+money(goods)+', or '+money(known)+' including BerryBase shipping'),
+  const heading=displayUnpriced?
+    (cartRows.length-1)+' priced items · '+money(known)+' including BerryBase shipping. Add the Waveshare display and remaining shipping.':
+    '7 items: '+money(goods)+', or '+money(known)+' including BerryBase shipping';
+  panel.append(node('strong',heading),
     node('p','For delivery in Germany. BerryBase prices and stock were recorded from its listings, with €4.95 shipping. Amazon prices and stock were recorded from the cart. Check shipping at checkout. Additional supplies and fabricated parts are listed below.'));
   const exportButton=node('button','Export CSV');panel.append(exportButton);
   const storeKey='phone-lock-purchases:slider15';let checked={};
   try{checked=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};}catch{}
-  for(const seller of Object.keys(sums)){
-   panel.append(node('h3',seller),node('p',seller==='BerryBase'?'Items: '+money(sums[seller])+' + €4.95 shipping = '+money(sums[seller]+495):'Items: '+money(sums[seller])+', plus shipping at checkout'));
+  const sellers=new Set(cartRows.map(r=>r.seller));
+  for(const seller of sellers){
+   panel.append(node('h3',seller));
+   if(seller in sums)panel.append(node('p',seller==='BerryBase'?'Items: '+money(sums[seller])+' + €4.95 shipping = '+money(sums[seller]+495):'Items: '+money(sums[seller])+', plus shipping at checkout'));
    const grid=node('div');grid.className='purchase-grid';panel.append(grid);
    for(const r of cartRows.filter(r=>r.seller===seller)){
     const card=node('article');card.className='purchase-tile';const body=node('div');body.className='purchase-body';card.append(body);
-    body.append(node('h4',r.title),node('strong','Qty 1 · '+money(r.cents)),node('p',r.stock),node('p',r.note));
+    const note=node('p',r.note);
+    if(r.manualUrl){const manual=node('a','Module manual');manual.href=r.manualUrl;manual.target='_blank';manual.rel='noopener noreferrer';note.append(' ',manual);}
+    body.append(node('h4',r.title),node('strong',r.cents==null?'Qty 1':'Qty 1 · '+money(r.cents)),node('p',r.stock),note);
     const actions=node('div');actions.className='purchase-actions';
     const label=node('label'),box=node('input');box.type='checkbox';box.checked=!!checked[r.key];
     box.onchange=()=>{checked[r.key]=box.checked;try{localStorage.setItem(storeKey,JSON.stringify(checked));}catch{}};
-    label.append(box,node('span','Ready'));const link=node('a','View product');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';actions.append(label,link);body.append(actions);grid.append(card);
+    label.append(box,node('span','Ready'));const link=node('a','View product');link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';actions.append(label,link);
+    body.append(actions);grid.append(card);
    }
   }
   panel.append(node('h3','Additional supplies and parts to make'));
   for(const [name,detail] of workshop)panel.append(node('p',name+' — '+detail));
   exportButton.onclick=()=>{
    const lines=[['Retailer','Item','Quantity','Price incl. tax','Stock or shipping','Link','Notes','Ready'],
-    ...cartRows.map(r=>[r.seller,r.title,1,money(r.cents),r.stock,r.url,r.note,checked[r.key]?'Yes':'No']),
+    ...cartRows.map(r=>[r.seller,r.title,1,r.cents==null?'':money(r.cents),r.stock,r.url,r.manualUrl?r.note+' Manual '+r.manualUrl:r.note,checked[r.key]?'Yes':'No']),
     ['BerryBase','Shipping within Germany',1,'€4.95'],['BerryBase','Subtotal incl. shipping','',money(sums.BerryBase+495)],
     ['Amazon.de','Items subtotal','',money(sums['Amazon.de']),'Shipping calculated at checkout'],
-    ['Total','Known total','',money(known),'Add Amazon shipping and additional supplies'],
+    ['Total',displayUnpriced?'Priced items and BerryBase shipping':'Known total','',money(known),displayUnpriced?'Add Waveshare display, remaining shipping and additional supplies':'Add Amazon shipping and additional supplies'],
     ...workshop.map(([name,detail])=>['Supply or fabricate',name,'','','Quote needed','',detail])];
    const csv=lines.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
    download('SlideLock-15-shopping-list.csv','\uFEFF'+csv,'text/csv;charset=utf-8');

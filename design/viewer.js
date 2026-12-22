@@ -8,7 +8,7 @@ const portraitLayout=CFG.layoutRevision==='InvertedPerf29';
 let fitRequest=0, fitLoad, fitAssembly;
 const fitButtons=new Map();
 const fitDownload='../output/cad/slider15/Slider15-FIT0302-ePaper.FCStd';
-const mechanismNames=new Set(['MountScrew3','MountScrew4','CamSetScrew','MotorCradle','MotorFaceScrew1','MotorFaceScrew2','MotorBody','MotorGearbox','MotorOutputShaft','DriveCam','EccentricPin','LockHead','LockGuideTrack','LockTrackScrew1','LockTrackScrew2','LockGuideInsert1','LockGuideInsert2','LockSlider','SliderGuide1','SliderGuide2','LockKeeper','LockKeeperScrew1','LockKeeperScrew2','CamMagnet','PositionSensor1','PositionSensor2']);
+const mechanismNames=new Set(['MotorSaddle','MotorClampScrew1','MotorClampScrew2','MountScrew3','MountScrew4','CamSetScrew','MotorCradle','MotorFaceScrew1','MotorFaceScrew2','MotorBody','MotorGearbox','MotorOutputShaft','DriveCam','EccentricPin','LockHead','LockGuideTrack','LockTrackScrew1','LockTrackScrew2','LockGuideInsert1','LockGuideInsert2','LockSlider','SliderGuide1','SliderGuide2','LockKeeper','LockKeeperScrew1','LockKeeperScrew2','CamMagnet','PositionSensor1','PositionSensor2']);
 if(CFG.layoutRevision==='InvertedPerf29')mechanismNames.add('MotorShim');
 const shellNames=new Set(['RearShellFit','LidShellFit','ElectronicsCarrier','InnerCoverPanel','LockHousing']);
 // Bounding corners conservatively enclose every vertex under our rigid transforms.
@@ -22,8 +22,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function save(){drafts[selected.name]=$('prompt').value;try{localStorage.setItem(storageKey,JSON.stringify(drafts));storageOK=true;}catch(e){storageOK=false;}$('saveStatus').textContent=storageOK?'Draft saved in this browser':'Browser storage unavailable — download your drafts';}
 function download(name,text,type='text/plain'){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 const treeOpen=new Map();
+const displayTrayParts=/^Display(Tray|Screw|TrackScrew|TrackNut)/;
 function partCategory(p){
  const n=p.name;
+ if(p.track)return 'Adjustable mounts';
+ if(/^(TopNut|BoardStud)/.test(n))return 'Fasteners';
  if(n==='ElectronicsCarrier')return 'Shell and supports';
  if(/PhoneReference/.test(n))return 'Phone reference';
  if(/Ear|PinA|Hinge/.test(n))return 'Hinges and pins';
@@ -38,6 +41,7 @@ function partCategory(p){
 }
 const partLabels={LockHead:'Latch head slider',LockGuideTrack:'Enclosed guide track',LockTrackScrew1:'Track screw 1',LockTrackScrew2:'Track screw 2',LockGuideInsert1:'Bracket threaded insert 1',LockGuideInsert2:'Bracket threaded insert 2',SliderGuide1:'Reinforced guide 1',SliderGuide2:'Reinforced guide 2',LockKeeperScrew1:'Receiver screw 1',LockKeeperScrew2:'Receiver screw 2',HingePinGuard:'Pin retainer',HingeGuardInsert1:'Retainer insert 1',HingeGuardInsert2:'Retainer insert 2',HingeGuardScrew1:'Retainer screw 1',HingeGuardScrew2:'Retainer screw 2',LowerHingeBracket:'Lower hinge bracket',UpperHingeBracket:'Upper hinge bracket',LowerHingeInsert1:'Lower hinge insert 1',LowerHingeInsert2:'Lower hinge insert 2',UpperHingeInsert1:'Upper hinge insert 1',UpperHingeInsert2:'Upper hinge insert 2',LowerHingeScrew1:'Lower countersunk hinge screw 1',LowerHingeScrew2:'Lower countersunk hinge screw 2',UpperHingeScrew1:'Upper countersunk hinge screw 1',UpperHingeScrew2:'Upper countersunk hinge screw 2',RearShellFit:'Lower shell',LidShellFit:'Upper shell',InnerCoverPanel:'Inner cover panel',ClearWindow:'Clear window',LockKeeper:'Latch receiver',LockBolt:'Fixed locking pin',LockRotaryLatch:'Rotary latch disc',LockSlider:'Sliding bolt',DriveCam:'Eccentric cam',EccentricPin:'Eccentric pin',MainPCB:'Main circuit board',DisplayPCB:'Display PCB',DisplayReference:'Digital display',DisplayBezel:'Display bezel',MotorBody:'Motor',MotorGearbox:'Gearbox',MotorOutputShaft:'Motor output shaft',MotorCradle:'Motor bracket',PhoneReference_iPhone17Pro:'iPhone 17 Pro reference model'};
 function partLabel(p){
+ if(CFG.directMounts && /Screw|Hinge|ShellFit/.test(p.name))return p.title;
  if(CFG.layoutRevision==='InvertedPerf29'&&(p.purchasedModule||p.name==='ClearWindow'))return p.title;
  if(p.componentVertexRanges||p.name==='LidShellFit'&&p.title.includes('integral')||p.name==='DriveCam'&&p.title.includes('integral'))return p.title;
  if(['Waveshare13890','Waveshare14657'].includes(CFG.displayModule)&&/^(Display|Button)/.test(p.name))return p.title;return partLabels[p.name]||p.title;}
@@ -48,7 +52,8 @@ function assemblyName(p){
 function electronicsPath(p){
  const n=p.name;
  if(CFG.layoutRevision==='InvertedPerf29'){
-  if(n.startsWith('Display'))return '2.9″ three-color e-paper display/portrait';
+  if(CFG.tracks&&displayTrayParts.test(n))return 'Display tray and fasteners';
+  if(n.startsWith('Display'))return CFG.tracks?'Waveshare 12956 · 2.9″ black and white/portrait':'2.9″ three-color e-paper display/portrait';
   if(n.startsWith('Battery'))return 'EEMB Battery and mounting';
   if(n==='ElectronicsPerfboard')return 'Perfboard and mounting';
  }
@@ -277,7 +282,7 @@ class ElectronicsLabels{
  }
 }
 
-function cadProgram(gl, vertexSource) {
+function cadProgram(gl, vertexSource, fragmentSource) {
  const compile=(type,source)=>{
   const shader=gl.createShader(type);
   gl.shaderSource(shader,source);gl.compileShader(shader);
@@ -286,7 +291,7 @@ function cadProgram(gl, vertexSource) {
  };
  const program=gl.createProgram();
  gl.attachShader(program,compile(gl.VERTEX_SHADER,vertexSource));
- gl.attachShader(program,compile(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 col;uniform float opacity;void main(){gl_FragColor=vec4(col,opacity);}'));
+ gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragmentSource||'precision mediump float;varying vec3 col;uniform float opacity;void main(){gl_FragColor=vec4(col,opacity);}'));
  gl.bindAttribLocation(program,0,'position');gl.bindAttribLocation(program,1,'color');
  gl.bindAttribLocation(program,2,'normal');
  gl.linkProgram(program);
@@ -330,9 +335,12 @@ class OpaqueDrawerBuffer {
   this.vertexCount=3*parts.reduce((sum,p)=>sum+p.faces.length,0);
   const data=new Float32Array(this.vertexCount*9);
   this.pickParts=[];
+  this.ranges=view.rigidParts ? [] : null;
   let at=0;
   for(const part of parts) {
-   const points=part.vertices.map(vertex=>view.point(vertex,part));
+   // The e-paper assembly has rigid bodies. Keep vertices in local coordinates.
+   if(this.ranges)this.ranges.push({part,start:at/9,count:part.faces.length*3});
+   const points=this.ranges ? part.vertices : part.vertices.map(vertex=>view.point(vertex,part));
    if(view.buttonControls) {
     const bounds=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
     for(const point of points)for(let k=0;k<3;k++){
@@ -360,7 +368,17 @@ class OpaqueDrawerBuffer {
   const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),ct=Math.cos(view.tilt),st=Math.sin(view.tilt);
   gl.uniformMatrix3fv(this.rotation,false,[cy,sy*st,-sy*ct,-sy,cy*st,-cy*ct,0,ct,st]);
   gl.uniform3fv(this.center,view.center);gl.uniform3f(this.scale,scale*2/w,scale*2/h,-1/1200);
-  gl.drawArrays(gl.TRIANGLES,0,this.vertexCount);
+  if(this.ranges){
+   // Transform the local basis using the same joint math as the part inspector.
+   for(const {part,start,count} of this.ranges){
+    const project=p=>view.project(view.point(p,part));
+    const origin=project([0,0,0]);
+    const axes=[[1,0,0],[0,1,0],[0,0,1]].flatMap(v=>project(v).map((x,i)=>x-origin[i]));
+    gl.uniformMatrix3fv(this.rotation,false,axes);
+    gl.uniform3fv(this.center,view.center.map((x,i)=>x-origin[i]));
+    gl.drawArrays(gl.TRIANGLES,start,count);
+   }
+  }else gl.drawArrays(gl.TRIANGLES,0,this.vertexCount);
   gl.disableVertexAttribArray(2);view.bindProjectedBuffer();
   for(const item of this.pickParts) {
    view.cachePickMesh(item.part,item.corners.map(v=>view.project(v)),item.points);
@@ -473,13 +491,16 @@ class ModelView{
   return button;
  }
  visible(){
+  if(this.focusParts)return this.focusParts;
   if(this.kind==='window')return PARTS.filter(p=>p.name==='LidShellFit'||p.name==='ClearWindow'||p.name.startsWith('Display'));
   if(this.kind==='board')return PARTS.filter(p=>/^(Electronics|Display|PerfMountScrew)/.test(p.name));
   if(this.studyParts)return this.studyParts;if(SLIDER&&['lock','gears'].includes(this.kind))return PARTS.filter(p=>mechanismNames.has(p.name));if(this.kind==='electronics')return PARTS.filter(p=>/^(Electronics|Display|Controller|Battery|MotorWire|Sensor|PositionSensor)/.test(p.name)||['MainPCB','MotorBody','MotorGearbox','LockMotorCan','LockMotorShaft'].includes(p.name));return this.kind==='full'?PARTS:this.kind==='gears'?PARTS.filter(p=>p.name.startsWith('Lock')&&!['LockHousing','LockGearCarrierPlate','LockMotorCan','LockMotorFrontCap','LockMotorRearCap'].includes(p.name)):this.kind==='lock'?PARTS.filter(p=>p.name.startsWith('Lock')):this.kind==='electronics'?PARTS.filter(p=>p.name.startsWith('Electronics')||['LockMotorCan','LockMotorShaft'].includes(p.name)):(selected.parts||[selected]);}
  point(v,p,a=angle,s=bolt){
+  if(p.track && this.usesPlacementDraft)v=[v[0],v[1]+p.trackY-p.y,v[2]];
   if(this.pressedCap===p)v=[v[0],v[1],v[2]-.65];
   if(this.usesPlacementDraft && p.layoutOffset)v=[v[0]+p.layoutOffset[0],v[1]+p.layoutOffset[1],v[2]];
   const q=this.kind==='trial'?drivePoint(v,p,s):['isolated','window','board','print'].includes(this.kind)?v:['lock','electronics','gears'].includes(this.kind)?world(v,p,0,s):world(v,p,a,s);
+  if(p.mountOffset && this.kind==='full' && this.usesPlacementDraft)q[1]+=p.mountOffset;
   return this.kind==='electronics'&&CFG.orientationRevision==='InwardFaces-v1'?[-q[0],q[1],-q[2]]:q;
  }
  project(v){let[x,y,z]=v,a=x*Math.cos(this.yaw)-y*Math.sin(this.yaw),b=x*Math.sin(this.yaw)+y*Math.cos(this.yaw);return[a,b*Math.sin(this.tilt)+z*Math.cos(this.tilt),-b*Math.cos(this.tilt)+z*Math.sin(this.tilt)];}
@@ -497,7 +518,7 @@ class ModelView{
   this.draw();
  }
  reset(){if(portraitLayout&&['window','board','full'].includes(this.kind)){this.yaw=-.10;this.tilt=1.34;this.fit();return;}this.yaw=['lock','gears'].includes(this.kind)?-.35:-.45;this.tilt=['lock','gears'].includes(this.kind)?1.05:.85;this.fit();}
- draw(){this.pickMeshes=[];this.navigation?.update();this.labels?.update();this.tag.textContent=!this.gl?'Static preview · WebGL unavailable':this.kind==='window'?'Lid exterior · Clear window':this.kind==='board'?'Perfboard · Component side':this.studyParts?(this.studyTitle||'Slider15 · FIT0302 / e-Paper'):this.kind==='full'?(shellTransparent?'FULL PRODUCT · TRANSPARENT SHELL':'Complete case · Outline indicates the selected part'):this.kind==='gears'?(SLIDER?'ECCENTRIC CAM · '+LOCK_TRAVEL+' mm SLIDER':'27:1 · THREE-STAGE GEAR DRIVE'):this.kind==='lock'?'LOCK · OPEN SURFACE VIEW':this.kind==='electronics'?'PCB · MOTOR · WIRING ALLOCATIONS':(selected.parts?selected.title+' · '+selected.parts.length+' parts':selected.id+' · '+selected.name);if(!this.gl){
+ draw(){this.pickMeshes=[];this.navigation?.update();this.labels?.update();this.tag.textContent=!this.gl?'Static preview · WebGL unavailable':this.kind==='window'?(CFG.tracks?'Lid exterior · E-paper opening':'Lid exterior · Clear window'):this.kind==='board'?'Perfboard · Component side':this.studyParts?(this.studyTitle||'Slider15 · FIT0302 / e-Paper'):this.kind==='full'?(shellTransparent?'FULL PRODUCT · TRANSPARENT SHELL':'Complete case · Outline indicates the selected part'):this.kind==='gears'?(SLIDER?'ECCENTRIC CAM · '+LOCK_TRAVEL+' mm SLIDER':'27:1 · THREE-STAGE GEAR DRIVE'):this.kind==='lock'?'LOCK · OPEN SURFACE VIEW':this.kind==='electronics'?'PCB · MOTOR · WIRING ALLOCATIONS':(selected.parts?selected.title+' · '+selected.parts.length+' parts':selected.id+' · '+selected.name);if(!this.gl){
   const poster=portraitLayout&&(this.kind==='board'?'board':['window','full'].includes(this.kind)?'window':'');
   if(this.canvas.dataset){
    if(poster)this.canvas.dataset.poster=poster;
@@ -509,16 +530,20 @@ class ModelView{
  if(this.canvas.dataset?.poster)delete this.canvas.dataset.poster;
  const gl=this.gl,c=this.canvas,w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||!h)return;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}gl.viewport(0,0,c.width,c.height);if(this.transparentBackground)gl.clearColor(0,0,0,0);else gl.clearColor(.902,.922,.886,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const verts=[],translucent=[],selectionEdges=[],scale=this.baseScale*this.zoom;gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(this.opacityUniform,1);
  let remaining=this.visible(), retainedTriangles=0;
+ const paper=CFG.tracks&&this.usesPlacementDraft&&remaining.find(p=>p.name==='DisplayActive');
  if(this.retainOpaqueGeometry){
   const solid=[], overlay=[];
   for(const part of remaining){
-   const outlined=this.kind==='full' && (part===selected || selected.parts?.includes(part));
+   const outlined=this.kind==='full' && (!this.rigidParts || selected.name!=='assembly:product') && (part===selected || selected.parts?.includes(part));
    if(!outlined && this.partOpacity(part)===1 && part.colors?.length===part.faces.length)solid.push(part);
    else overlay.push(part);
   }
   if(solid.length){
    const batch=this.opaqueDrawerBuffer ||= new OpaqueDrawerBuffer(gl);
-   if(!this.cameraOnly || !batch.vertexCount)batch.upload(this,solid);
+   const reuse=this.rigidParts
+    ? batch.ranges?.length===solid.length && solid.every((p,i)=>batch.ranges[i].part===p)
+    : this.cameraOnly;
+   if(!reuse || !batch.vertexCount)batch.upload(this,solid);
    batch.draw(this,w,h);
    retainedTriangles=batch.vertexCount/3;
   }else if(this.opaqueDrawerBuffer)this.opaqueDrawerBuffer.vertexCount=0;
@@ -548,7 +573,7 @@ class ModelView{
    verts.push((q[0]-this.center[0])*scale*2/w,(q[1]-this.center[1])*scale*2/h,-(q[2]-this.center[2])/1200,...mark.ink);
   }
  }
- if(this.kind==='full'&&(part===selected||selected.parts?.includes(part))){
+ if(this.kind==='full'&&(!this.rigidParts || selected.name!=='assembly:product')&&(part===selected||selected.parts?.includes(part))){
   const hg=highlightGeometry(part),facing=part.faces.map(f=>{const a=p[f[0]],b=p[f[1]],c=p[f[2]];return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);});
   if(hg.style.type==='wire'&&part.routePoints?.length){const pts=part.routePoints.map(v=>this.project(this.point(v,part)));for(let i=1;i<pts.length;i++)selectionEdges.push([pts[i-1],pts[i],hg.style]);}
   else for(const e of hg.edges){const silhouette=e.faces.length===2&&facing[e.faces[0]]*facing[e.faces[1]]<0;if((hg.style.type!=='wire'&&e.sharp)||silhouette||e.faces.length===1)selectionEdges.push([p[e.a],p[e.b],hg.style]);}
@@ -558,6 +583,7 @@ class ModelView{
   gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
  }
  this.lastDraw={opaqueTriangles:retainedTriangles+verts.length/18,transparentTriangles:translucent.length};
+ if(paper)drawPaperFace(this,paper,angle>.01?'Lid open':bolt<.001?'Locked':bolt>.999?'Unlocked':'Moving',w,h,scale);
  if(translucent.length){
    translucent.sort((a,b)=>a.depth-b.depth);const glass=new Float32Array(translucent.length*18);translucent.forEach((t,i)=>glass.set(t.data,i*18));
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(this.opacityUniform,this.previewOpacity??shellOpacity);
@@ -578,6 +604,55 @@ class ModelView{
 }
 const productView=CFG.viewerOnly?null:new ModelView('viewer','full','viewtag'),partView=CFG.viewerOnly?null:new ModelView('partViewer','isolated','partViewtag');
 const showSelectedMaterial=CFG.viewerOnly?null:window.mountPartMaterials?.(()=>PARTS,partLabel);
+if(productView && CFG.directMounts){
+ productView.rigidParts=productView.retainOpaqueGeometry=true;
+ productView.partOpacity=p=>p.name==='ClearWindow' ? .22 : shellTransparent && shellNames.has(p.name) ? shellOpacity : 1;
+ const toolbar=$('reset').parentElement;
+ const picker=document.createElement('select');
+ picker.setAttribute('aria-label','Assembly focus');
+ const overview=CFG.tracks?`Waveshare 2.9″ · 5 open nut tracks · ${CFG.trackPitch} mm spacing`:'27 M2.5 screws · tapped mounts';
+ const hingeInfo='Ø3 mm barrels · 3 mm lid screws · 4 mm base screws';
+ const groups=[
+  ['Full assembly',null,overview],
+  ['Long hinge',/^(LowerHinge|LowerPinA|LidHinge(Bracket|Screw)1)/,hingeInfo,-1.32,.42],
+  ['Short hinge',/^(UpperHinge|UpperPinA|LidHinge(Bracket|Screw)2)/,hingeInfo,-1.32,.42],
+  ['All fasteners',/Screw|PinA|TestNut|TopNut|BoardStud|DisplayTrackNut/,CFG.tracks?'M2 display screws · M2.5 mounts · 2 smooth pivot pins':'M2.5 screws · 2 smooth pivot pins'],
+  ['Latch receiver',/^LockKeeper/,'2 × M2.5 × 4 mm · tapped latch receiver',-1.2,.25]
+ ];
+ if(CFG.tracks)groups.push(
+  ['Display and mounts',/^(Display|LidShellFit|BoardStud|TopNut|MotorSaddle|LockGuideTrack|ElectronicsPerfboard)/,'12 M2.5 top nuts · 4 tray · 4 board · 4 drive'],
+  ['E-paper module',/^Display(?!Tray|Screw|Track)/,'Waveshare 12956 · 296 × 128 · Clock and lock preview',0,Math.PI/2],
+  ['Display tray',displayTrayParts,'4 × M2 × 6 mm for the display · 4 × M2.5 × 8 mm for the tray',-.42,.84]
+ );
+ for(const [i,[label]] of groups.entries())picker.add(new Option(label,i));
+ const info=document.createElement('span');
+ info.className='joint-summary';
+ function focus(){
+  const [,pattern,summary,yaw=-.10,tilt=1.34]=groups[Number(picker.value)];
+  productView.focusParts=pattern?PARTS.filter(p=>pattern.test(p.name)):null;
+  info.textContent=summary;
+  productView.yaw=yaw;productView.tilt=tilt;
+  if(pattern===displayTrayParts){
+   const link=document.createElement('a');
+   link.href='../output/cad/slider15/test-lid/DisplayTray.stl';
+   link.download='DisplayTray.stl';link.textContent='Tray STL';
+   info.append(' · ',link);
+  }
+  productView.fit();
+ }
+ info.textContent=overview;
+ picker.onchange=focus;
+ toolbar.prepend(picker);
+ toolbar.append(info);
+ if(window.mountTrackControls)mountTrackControls(toolbar,picker,productView,info);
+ else if(!CFG.tracks){
+  const variant=document.createElement('a');
+  const target=new URL(location.href);target.searchParams.set('lid','tracks');
+  variant.href=target;variant.textContent='Test lid';toolbar.insertBefore(variant,info);
+ }
+ $('modelViewMode').addEventListener('click',()=>{if(picker.selectedIndex){picker.selectedIndex=0;focus();}});
+ $('partsInspectorMode').addEventListener('click',()=>{if(picker.selectedIndex){picker.selectedIndex=0;focus();}});
+}
 if(productView)productView.usesPlacementDraft=partView.usesPlacementDraft=portraitLayout;
 // Ink follows the original cap and LCD faces through the lid's hinge transform.
 // The timer setting is a viewer preview. Lock uses the assembly's existing interlock.
@@ -683,8 +758,9 @@ function view(m){window.closePlacementEditor?.();clearFitStudy();
   if(board||windowView){
    partView.kind=m;
    for(const id of ['isolate','lockview','gearsView','electronicsView'])$(id).classList.toggle('active',board&&id==='electronicsView');
-   $('detailTitle').textContent=board?'Perfboard layout':'Lid window';
-   $('detailHint').textContent=board?'Components face the window and solder joints face the phone · Secured at all four corners':'Clearance on each side of the active area: 0.50 mm · Window installs from inside the lid';
+   $('detailTitle').textContent=board?'Perfboard layout':CFG.tracks?'Waveshare 12956 · lid exterior':'Lid window';
+   $('detailHint').textContent=CFG.tracks?(board?'Components face the lid · Solder joints face the phone':'Only the active area shows through the lid. Rotate to inspect the tray, M2 screws and concealed SPI cable.'):
+    board?'Components face the window and solder joints face the phone · Secured at all four corners':'Clearance on each side of the active area: 0.50 mm · Window installs from inside the lid';
    partView.reset();
    return;
   }
@@ -742,7 +818,20 @@ if(!CFG.viewerOnly){
 if(CFG.version==='top-display')bindClearViewPanel([productView,partView]);
 bindShellControls(productView,partView);selectStructure('product','Lockbox');
 if(portraitLayout){
+ if(CFG.directMounts)$('reset').onclick=()=>{
+  const picker=$('reset').parentElement.querySelector('select');
+  picker.selectedIndex=0;picker.onchange();
+ };
  $('screenView').hidden=false;$('screenView').onclick=()=>view('window');
+ if(CFG.tracks){
+  $('screenView').textContent='E-paper display';
+  const tick=()=>{
+   if(!document.hidden&&!playing)draw();
+   setTimeout(tick,60010-Date.now()%60000);
+  };
+  setTimeout(tick,60010-Date.now()%60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();});
+ }
  $('electronicsView').textContent='Perfboard layout';
  productView.closedFraming=true;
  productView.reset();view('board');

@@ -1,0 +1,300 @@
+// The same meshes and joint transforms drive the assembly guide and model viewer.
+(() => {
+  const panel = document.createElement('section');
+  panel.id = 'buildGuide';
+  panel.hidden = true;
+  panel.innerHTML = `
+    <div class="build-index">
+      <h2>Assembly sequence</h2>
+      <nav aria-label="Assembly steps"></nav>
+      <select aria-label="Jump to assembly step"></select>
+    </div>
+    <div class="build-body">
+      <div class="build-heading">
+        <div><small id="buildCount"></small><h2 id="buildTitle"></h2></div>
+        <label class="build-auto"><input type="checkbox" id="buildAuto"> Play all</label>
+        <button id="buildReset">Reset view</button>
+      </div>
+      <div class="build-scene">
+        <canvas id="buildCanvas" aria-label="Assembly detail. Drag to rotate and scroll to zoom."></canvas>
+        <span id="buildTag" hidden></span>
+        <span class="build-hint">Drag to rotate · Scroll to zoom</span>
+      </div>
+      <div class="build-controls">
+        <button id="buildPrev" aria-label="Previous step">←</button>
+        <button id="buildPlay">Play</button>
+        <input id="buildSeek" aria-label="Step progress" type="range" min="0" max="1000" value="0">
+        <select id="buildSpeed" aria-label="Guide speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <button id="buildNext">Next →</button>
+      </div>
+      <div class="build-notes" aria-live="polite">
+        <strong id="buildKit"></strong><p id="buildAction"></p>
+        <div id="buildCheck"></div>
+      </div>
+    </div>`;
+  $('craftPanel').before(panel);
+  const nav = panel.querySelector('nav'), menu = panel.querySelector('.build-index select');
+  const play = $('buildPlay'), seek = $('buildSeek');
+  let view, step = 0, progress = 0, running = false, previous, frameId;
+  const smooth = (t, start=0, end=1) => {
+    const x = Math.max(0, Math.min(1, (t-start)/(end-start)));
+    return x*x*(3-2*x);
+  };
+  const away = (t, a, b) => 1-smooth(t,a,b);
+  const move = (v, x=0, y=0, z=0) => [v[0]+x,v[1]+y,v[2]+z];
+  const hinge = (long) => ({
+    title:long?'Long hinge':'Short hinge',
+    kit:long?'Five knuckles · 48 mm span':'Three knuckles · 25.9 mm span',
+    action:'Drive two M2.5 × 3 mm screws into the tapped lid from outside. From the phone cavity, drive two M2.5 × 4 mm screws into the printed base bracket.',
+    check:'Leave the pins out until both shells align. The close-up omits the shells to show the screw directions.',
+    filter:long?/^(LowerHinge|LidHinge(Bracket|Screw)1)/:/^(UpperHinge|LidHinge(Bracket|Screw)2)/,
+    camera:[long?-1.27:1.16,.43],
+    pose(v,p,t){
+      const lid=p.name.startsWith('Lid'), sign=lid?1:-1;
+      const gap=sign*5*away(t,0,.55);
+      if(p.name.includes('Screw'))return move(v,-sign*9*away(t,.58,.96),0,gap);
+      return move(v,0,0,gap);
+    }
+  });
+  const steps = [
+    {
+      title:'Check the latch threads', kit:'M2.5 × 0.45 tap · two 4 mm countersunk screws',
+      action:'Check both tapped holes in the metal receiver. Line up the two 4 mm screws from the phone side. Set them aside before seating the receiver.',
+      check:'Use the overall length including the countersunk head. The shorter 3 mm screws belong to the lid hinges.',
+      filter:/^LockKeeper/,camera:[1.08,.32],
+      pose:(v,p,t)=>move(v,p.name.includes('Screw')?-8+5*smooth(t,0,.5)-5*smooth(t,.5,1):0)
+    },
+    {
+      title:'Secure the receiver', kit:'2 × M2.5 × 4 mm countersunk screws',
+      action:'Lower the tapped receiver into the lower shell. Tighten both screws from the empty phone cavity.',
+      check:'Check that the screw heads sit below the inner wall and the tips stay inside the receiver.',
+      filter:/^(RearShellFit|LockKeeper)/, frame:/^LockKeeper/,camera:[1.07,.62],
+      pose:(v,p,t)=>p.name.includes('Screw')?move(v,-11*away(t,.47,.94)):move(v,0,0,p.name.startsWith('LockKeeper')?14*away(t,0,.45):0)
+    },
+    hinge(true),hinge(false),
+    {
+      title:'Fit the side cover',kit:'2 × M2.5 × 4 mm countersunk screws',
+      action:'Seat the printed cover next to the long base hinge. Drive the two screws from the phone side into the tapped cover.',
+      check:'Keep the side opening clear. Stop when both heads seat.',
+      filter:/^(RearShellFit|HingePinGuard|HingeGuard|LowerHinge)/,frame:/^Hinge/,camera:[1.14,.55],
+      pose:(v,p,t)=>move(v,p.name==='HingePinGuard'?-10*away(t,0,.48):p.name.startsWith('HingeGuard')?10*away(t,.5,.95):0)
+    },
+    {
+      title:'Mount the motor',kit:'2 × 6 mm cradle screws · 2 × 15 mm saddle screws',
+      action:'Seat the motor and shim in the cradle. Fit the steel saddle beneath the motor. Drive the M2.5 screws from the roof into the cradle ears and saddle.',
+      check:'Keep the factory motor holes unused. Confirm the shaft turns freely before fitting the cam.',
+      filter:/^(Motor|MountScrew[12]|PositionSensor)/,camera:[-.65,-.67],
+      pose(v,p,t){
+        if(/MotorBody|MotorOutput/.test(p.name))return move(v,-11*away(t,0,.35));
+        if(p.name==='MotorSaddle')return move(v,0,0,-8*away(t,.32,.6));
+        return move(v,0,0,p.name.includes('Screw')?9*away(t,.6,.95):0);
+      }
+    },
+    {
+      title:'Install the sliding bolt',kit:'M2.5 × 2 mm set screw · 2 × 15 mm guide screws',
+      action:'Fit the bolt head in the slider. Engage the cam pin, seat the guides and align the plate. Tighten the set screw against the shaft flat and fasten the plate from the roof.',
+      check:'Move the slider through its 8 mm travel by hand before powering the motor.',
+      filter:/^(DriveCam|Cam|LockSlider|LockHead|SliderGuide|LockGuideTrack|MountScrew[34]|MotorOutput)/,camera:[-.63,-.82],
+      pose(v,p,t){
+        const n=p.name;
+        if(n==='LockHead')return move(v,8*away(t,0,.23));
+        if(n.startsWith('SliderGuide'))return move(v,0,(n.endsWith('1')?-9:9)*away(t,.24,.48));
+        if(n==='LockGuideTrack')return move(v,0,0,-8*away(t,.46,.7));
+        if(n==='CamSetScrew'||n.startsWith('MountScrew'))return move(v,0,0,9*away(t,.7,.96));
+        return v;
+      }
+    },
+    {
+      title:'Prepare the display',kit:'4 display clips · 4 × M2.5 × 6 mm low-head screws',
+      action:'Fit the display and edge clips to the component side of the perfboard. Secure the clips from the solder side and route the SPI lead clear of the glass.',
+      check:'Inspect the solder side for protruding leads and insulate the metal hardware.',
+      filter:/^(Display|ElectronicsPerfboard|ElectronicsPico|ElectronicsCharger|ElectronicsMotorDriver)/,camera:[-.3,.98],
+      pose(v,p,t){
+        if(p.name.startsWith('DisplayClipScrew'))return move(v,0,0,-12*away(t,.55,.95));
+        return move(v,0,0,p.name.startsWith('Display')?17*away(t,0,.52):0);
+      }
+    },
+    {
+      title:'Populate the lid',kit:'4 × M2.5 × 6 mm low-head board screws',
+      action:'Seat the window and battery pad. Keep the battery disconnected. Orient the display toward the window, seat the board on its bosses and fit the four screws.',
+      check:'Check window clearance, lead routing and polarity. Use the wiring view before connecting power.',
+      filter:/^(Lid|Battery|Electronics|Display|PerfMount|ClearWindow)/,camera:[-.32,-.88],
+      pose(v,p,t){
+        if(p.name.startsWith('Lid'))return v;
+        const dz=p.name==='ClearWindow'?12*away(t,0,.18):p.name.startsWith('Battery')?17*away(t,.18,.38)
+          :p.name.startsWith('PerfMount')?45*away(t,.75,.98):28*away(t,.4,.73);
+        return move(v,0,0,-dz);
+      }
+    },
+    {
+      title:'Join the shells',kit:'2 smooth Ø1.4 mm steel pins · Ø1.7 mm bores',
+      action:'Lay the shells open and align both sets of knuckles. Slide the pins into the bores. Support each pin and form its second head with a spacer in place.',
+      check:'Leave 0.30 mm axial clearance at each end. The animation shows finished heads throughout.',
+      filter:/^(LidShellFit|RearShellFit|.*Hinge|LowerPinA|UpperPinA)/,camera:[-.17,1.2],
+      pose(v,p,t){
+        const q=world(v,p,180,STROKE);
+        if(p.group==='FrontCover')return move(q,-23*away(t,0,.35));
+        if(p.name.endsWith('PinA'))return move(q,0,(p.name==='LowerPinA'?-51:29)*away(t,.38,.94));
+        return q;
+      }
+    },
+    {
+      title:'Check full travel',kit:'180° opening · 8 mm bolt travel',
+      action:'With the box empty, retract the bolt, close the lid, engage the latch and unlock it again. Open slowly while watching both hinges.',
+      check:'Stop for binding, cracks or loose screws. The motion preview cannot establish printed hinge life.',
+      filter:/^(?!PhoneReference|TestNut)/,camera:[-.32,.91],
+      pose(v,p,t){
+        const angle=180*(away(t,0,.33)+smooth(t,.67,1));
+        return world(v,p,angle,STROKE*(1-smooth(t,.33,.48)+smooth(t,.52,.67)));
+      }
+    }
+  ];
+  if(CFG.tracks){
+    const fitStuds=(v,p,t)=>move(v,0,0,p.name==='LidShellFit'?0:
+      p.name.startsWith('TopNut')?10*away(t,.56,.98):-18*away(t,0,.54));
+    steps.splice(5,4,{
+      title:'Fit the motor saddle',kit:'Studded saddle · wide cradle ears · motor and shim · 2 top nuts',
+      action:'Seat the motor and shim. Feed both saddle studs up through the cradle and the short motor slot. Start both nuts from above.',
+      check:'Leave enough play to align the motor and guides together. Keep the drive unpowered.',
+      filter:/^(LidShellFit|Motor|TopNut[56])/,camera:[-.53,-.76],pose:fitStuds
+    },{
+      title:'Align the guide plate',kit:'Offset plate · two pocketed guides · sliding bolt · cam · 2 top nuts',
+      action:'Secure the cam on the shaft flat. Fit the guides to the slider and fully retract the bolt. Lift the plate arms into the guide pockets from below. Start both nuts in the right track.',
+      check:`The guides share the right board track. Align the four drive nuts in a ${CFG.trackPitch} × 18 mm rectangle. Tighten and check the full 8 mm stroke by hand.`,
+      filter:/^(LidShellFit|DriveCam|Cam|LockSlider|LockHead|SliderGuide|LockGuideTrack|TopNut[5-8])/,
+      frame:/^(LockGuideTrack|LockSlider|SliderGuide|TopNut[5-8])/,camera:[-.63,-.82],
+      pose(v,p,t){
+        const dz=p.name==='LockGuideTrack'?-18*away(t,0,.54):/^TopNut[78]$/.test(p.name)?10*away(t,.56,.98):0;
+        return move(drivePoint(v,p,STROKE),0,0,dz);
+      }
+    },{
+      title:'Fit the display to the tray',kit:'Waveshare 12956 · PETG tray · 4 × M2 × 6 mm low button heads · SPI cable',
+      action:'Tap the four corner holes M2 × 0.4. Seat the PCB on the four pads, ribbon at the top. Start all four M2 screws and tighten gently. Slide the plug in through the channel at the lock end.',
+      check:'Only the PCB corners should bear on the tray. Check the glass, ribbon fold and plug for clearance. Leave the eight leads free to route inside.',
+      filter:/^Display(?!Track)/,camera:[-.5,.82],
+      pose(v,p,t){
+        if(p.name==='DisplayTray')return v;
+        if(/^DisplaySPI(Plug|Cable)/.test(p.name))return move(v,0,-17*away(t,.72,.98),0);
+        const dz=12*away(t,0,.38)+(p.name.startsWith('DisplayScrew')?8*away(t,.4,.7):0);
+        return move(v,0,0,dz);
+      }
+    },{
+      title:'Mount the tray on the tracks',kit:'4 × M2.5 × 8 mm countersunk screws · 4 M2.5 nuts',
+      action:'Lift the loaded tray into the lid from inside. Pass the countersunk screws through its ears into the inner left and right slots. Start the four nuts from above.',
+      check:'Center the active area in the window, hold the screw heads and tighten the nuts evenly. Check that the screen is clear of the lid and the cable stays inside.',
+      filter:/^(LidShellFit|Display)/,frame:/^Display/,camera:[-.38,-.88],
+      pose(v,p,t){
+        if(p.name==='LidShellFit')return v;
+        if(p.name.startsWith('DisplayTrackNut'))return move(v,0,0,9*away(t,.67,.98));
+        return move(v,0,0,-14*away(t,0,.38)-(p.name.startsWith('DisplayTrackScrew')?10*away(t,.4,.65):0));
+      }
+    },{
+      title:'Slide and align the board',kit:'4 headed studs · 4 top nuts · board · 2 battery adhesive strips',
+      action:'Leave the battery disconnected. Route the SPI cable. Feed the headed studs through the board and outer slots from inside. Start the four nuts on top.',
+      check:'Fit both adhesive strips on solid lid material. Leave the slots clear and keep tools away from the exposed cell. Center the ports and check the wiring.',
+      filter:/^(LidShellFit|Battery|Electronics|BoardStud|TopNut[1-4])/,camera:[-.32,-.88],pose:fitStuds
+    });
+    steps.unshift({
+      title:'Test the sliding nuts',kit:'M2.5 hex nuts · 5 mm across flats · 2 mm thick',
+      action:'With the empty lid face up, slide an M2.5 nut along each of the five open tracks. Align the center pair with the two rows of drive nuts.',
+      check:'Remove loose nuts before turning the lid over. Keep fasteners out of the openings above the battery and motor.',
+      filter:/^(LidShellFit|TestNut)/,camera:[-.12,1.26],
+      pose:(v,p,t)=>p.track?move(v,0,-Math.min(16,p.y-p.low)*away(t,.32,.94),8*away(t,0,.3)):v
+    });
+  }
+  steps.forEach((s,i)=>{
+    s.parts=PARTS.filter(p=>s.filter.test(p.name));
+    const b=document.createElement('button');
+    b.innerHTML=`<span>${String(i+1).padStart(2,'0')}</span>${s.title}`;
+    b.onclick=()=>choose(i);
+    nav.append(b);
+    menu.add(new Option((i+1)+' · '+s.title,i));
+  });
+  // Keep the manual steps and the continuous sequence on the same timeline.
+  function render(){
+    seek.value=Math.round(progress*1000);
+    view.draw();
+  }
+  function pause(){
+    running=false;
+    cancelAnimationFrame(frameId);
+    play.textContent=progress===1?'Replay':'Play';
+  }
+  function reset(){
+    [view.yaw,view.tilt]=steps[step].camera;
+    view.fit();
+  }
+  function choose(i){
+    pause();
+    step=i;progress=0;
+    const s=steps[i];
+    menu.selectedIndex=i;
+    [...nav.children].forEach((b,j)=>b.setAttribute('aria-current',i===j?'step':'false'));
+    $('buildCount').textContent='Step '+(i+1)+' of '+steps.length;
+    $('buildTitle').textContent=s.title;
+    $('buildAction').textContent=s.action;
+    $('buildKit').textContent=s.kit;
+    $('buildCheck').textContent=s.check;
+    $('buildPrev').disabled=i===0;
+    $('buildNext').textContent=i===steps.length-1?'Restart':'Next →';
+    seek.value=0;play.textContent='Play';
+    reset();
+  }
+  function init(){
+    view=new ModelView('buildCanvas','guide','buildTag');
+    view.retainOpaqueGeometry=view.rigidParts=true;
+    view.partOpacity=p=>p.name==='ClearWindow' ? .22 : 1;
+    view.visible=()=>steps[step].parts;
+    view.point=(v,p)=>steps[step].pose(v,p,progress);
+    // Keep a fixed camera envelope over each motion, even while scrubbing backwards.
+    view.fit=function(resetZoom=true){
+      if(!this.canvas.clientWidth||!this.canvas.clientHeight)return;
+      if(resetZoom)this.zoom=1;
+      const s=steps[step],min=[Infinity,Infinity,Infinity],max=min.map(x=>-x);
+      for(const p of s.parts){
+        if(s.frame&&!s.frame.test(p.name))continue;
+        for(const v of fitVertices(p))for(const t of [0,.08,.16,.24,.33,.5,.67,.85,1]){
+          const q=this.project(s.pose(v,p,t));
+          for(let k=0;k<3;k++){min[k]=Math.min(min[k],q[k]);max[k]=Math.max(max[k],q[k]);}
+        }
+      }
+      this.center=min.map((x,k)=>(x+max[k])/2);
+      this.baseScale=.8*Math.min(this.canvas.clientWidth/(max[0]-min[0]),this.canvas.clientHeight/(max[1]-min[1]));
+      this.draw();
+    };
+    choose(0);
+  }
+  function tick(now){
+    if(!running||document.hidden||panel.hidden||window.activeWorkspaceTab!=='process'){pause();return;}
+    progress=Math.min(1,progress+Math.min(now-previous,100)*Number($('buildSpeed').value)/6000);
+    previous=now;
+    render();
+    if(progress===1){
+      if(!$('buildAuto').checked || step===steps.length-1){pause();return;}
+      choose(step+1);
+      running=true;play.textContent='Pause';
+    }
+    frameId=requestAnimationFrame(tick);
+  }
+  play.onclick=()=>{
+    if(running){pause();return;}
+    if(progress===1){
+      if($('buildAuto').checked)choose((step+1)%steps.length);
+      else progress=0;
+    }
+    previous=performance.now();running=true;play.textContent='Pause';
+    frameId=requestAnimationFrame(tick);
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+  seek.oninput=()=>{progress=Number(seek.value)/1000;pause();render();};
+  menu.onchange=()=>choose(menu.selectedIndex);
+  $('buildReset').onclick=reset;
+  $('buildPrev').onclick=()=>choose(step-1);
+  $('buildNext').onclick=()=>choose((step+1)%steps.length);
+  window.showBuildGuide=show=>{
+    panel.hidden=!show;
+    if(!show){pause();return;}
+    if(!view)init();
+    else view.fit(false);
+  };
+})();
