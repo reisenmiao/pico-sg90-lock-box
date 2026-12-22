@@ -24,9 +24,9 @@
     Deck:'Feed the plug through the slot behind the puck. Press the cable into the underside channel and check that the deck sits flat.',
     Jaw:'Fit four with M2.5 × 6 mm screws. Align their outer ends with the same mark for a 40–60 mm puck.',
     Shim:'The shim sets the charging height and leaves room under the cover for the side lead.',
-    CableCover:'Print with the hooks up. Slide the nut into the tab from the cable channel. Insert both hooks by the empty puck seat and slide toward the rear leg. Fasten from below.',
+    CableCover:'Print the 59 × 25 mm cover with the hooks up. Drop the nut into the underside pocket and slide it to the round hole. Insert both hooks by the empty puck seat and slide toward the rear leg. Fasten from below.',
     CoverScrew:'Insert one M2.5 × 10 mm screw up through the recessed slot under the deck. Loosen it slightly to slide the cover and tighten gently to lock.',
-    CoverNut:'Before fitting the cover, slide one M2.5 nut into the tab from the cable channel. Align the flats with the parallel walls of the 5.4 mm pocket.',
+    CoverNut:'Turn the cover hooks up. Drop the M2.5 nut into the rectangular pocket with two flats parallel to the long edges. Slide it to the screw hole.',
     Charger:'Use Charger fit to enter the diameter and thickness of your puck.',
     ChargerLead:'The side lead drops under the sliding cover. The channel underneath the deck runs past the rear screw to the rim.',
     ChargerScrews:'Use four M2.5 × 6 mm socket-head screws from above. Check the tips clear the desk.',
@@ -283,9 +283,9 @@
     slideValue.textContent=Number(slideInput.value).toFixed(1)+' mm';
     slideInput.setAttribute('aria-valuetext',slideValue.textContent);
     slideNote.textContent=unloaded
-      ? 'Load the nut from inside the cable channel. Hold the lead low, lower both hooks by the empty puck seat and slide toward the rear leg.'
+      ? 'Drop the nut into the underside pocket and slide it to the hole. Hold the lead low, lower the hooks by the empty puck seat and slide toward the rear leg.'
       : fastened ? 'Locked from below with one M2.5 × 10 mm screw. Loosen it before adjusting the cover.'
-      : 'Test seat 00g · The nut sits inside the orange cover. Select Underside to see the recessed M2.5 × 10 mm screw that locks the slide.';
+      : 'Test seat 00g · The rectangular cover slides 10 mm. The nut is inside the cover and the M2.5 × 10 mm screw is recessed underneath.';
   }
   function toggleRails() {
     const start=performance.now(), from=loading;

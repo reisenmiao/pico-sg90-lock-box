@@ -55,7 +55,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     make('p', 'Print at 100% in millimetres. Start with a 0.4 mm nozzle, 0.20 mm layers, four perimeters, five top and bottom layers and 20% infill.'),
     make('p', 'Test estimates use a Bambu Lab A1 with one PETG color, no supports and no brim. For orange panels, assign their color in the slicer or print them separately.'),
     make('p', 'For a new stand, print Plate A, Plate B and Charger mount. The four charger stops also support the phone. For a Twin conversion, use Conversion B in place of Plate B.'),
-    make('p', 'The hooked cable cover needs the matching deck. Slide the nut into the cover from the cable channel. Fit one M2.5 × 10 mm screw from below the deck. The charger mount includes a 2 mm shim for a 6 mm puck. Use Charger fit to size the shim or leave it out for an 8 mm puck. Reuse the stops and cover from the test plate to skip Charger mount.'),
+    make('p', 'The hooked cable cover needs the matching deck. Drop the nut into the rectangular pocket underneath the cover and slide it to the screw hole. Fit one M2.5 × 10 mm screw from below the deck. The charger mount includes a 2 mm shim for a 6 mm puck. Use Charger fit to size the shim or leave it out for an 8 mm puck. Reuse the stops and cover from the test plate to skip Charger mount.'),
     make('p', 'The frame plates contain geometry and placement only. Set the printer and material in your slicer. Check the bed exclusions and brim clearance. The 244 mm deck leaves only 6 mm per side.'),
     make('p', 'For a Twin upgrade, keep the three legs and three spacers. Plate A replaces the deck. Conversion B supplies the roof, pendant, two clamp panels and all six M2.5 guides.'),
     make('p', 'If an earlier Balance uses M3 side guides, reprint the deck and both side guides. Keep existing M2.5 end guides. Check that the nuts slide freely in all six tracks.'),
@@ -237,7 +237,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     testPlate(3,'Wireless charger','Charger-test.3mf',data.chargerKit,[1,-.15,1.55],
       null,'Keep stops, cover and matching shim',[
         ['Test the four stops · 00g + 10','Point the raised ends inward. Fit four M2.5 × 6 mm screws with nuts underneath. Check 10 mm of travel and make sure the screw tips clear the desk.'],
-        ['Fit shim and cover · 11 + 12','Insert the nut from inside the cable channel. Feed the plug edgewise and hold the lead low. Lower both hooks by the empty seat and slide toward the rear leg. Fit one M2.5 × 10 mm screw up through the recessed slot under the deck. Add shim and puck. Leave 0.25 mm at the puck and tighten gently.'],
+        ['Fit shim and cover · 11 + 12','With the hooks up, drop the nut into the rectangular pocket and slide it to the round hole. Feed the plug edgewise and hold the lead low. Lower both hooks by the empty seat and slide toward the rear leg. Fit one M2.5 × 10 mm screw up through the recessed slot under the deck. Add shim and puck. Leave 0.25 mm at the puck and tighten gently.'],
         ['Try the phone','Match the four tail marks, then tighten gently. Check the camera bump clears the puck, the phone rests flat and charging starts. Lift the phone and confirm the puck stays seated.']
       ]),
     tile('01','Frame','Wireless charging deck',1,'Matte graphite',
@@ -250,7 +250,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
       'Use this shim for a 6 mm puck. For other thicknesses, select Charger fit in Main View to download a matching shim.',
       part('Shim'),files.Shim,[.15,-1,1]),
     tile('12','Charger','Sliding cable cover',1,'Matte graphite',
-      'Print flat with both hooks up. Slide the nut into the tab from inside the cable channel. Engage the rails by the empty puck seat and lock with one M2.5 × 10 mm screw from below.',
+      'Print the 59 × 25 mm rectangle with both hooks up. Drop the nut into the pocket and slide it to the round hole. Engage the rails by the empty puck seat and lock with one M2.5 × 10 mm screw from below.',
       part('CableCover'),files.CableCover,[.25,-1,-1.2]),
     tile('02','Frame','Twin leg',3,'Silver grey',
       'Print all three legs on their broad faces. Each leg has two straight slots.',
