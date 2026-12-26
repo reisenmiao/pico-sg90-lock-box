@@ -111,7 +111,11 @@ def coupon():
 def check_cover(bases, cover):
     # Load the runners into the empty seat first. The cover must be
     # positioned before fitting the charger and the retaining ring.
-    assert cover.bounding_box() == (cover_track.END, -12.5, 3.45, cover_track.NOSE, 12.5, 13.8)
+    # The tessellated corner may miss its exact tangent by a fraction of
+    # a micron. cover_track.validate() checks the CAD extents exactly.
+    xmin,ymin,zmin,xmax,ymax,zmax = cover.bounding_box()
+    assert (xmin,ymin,zmin,ymax,zmax) == (cover_track.END,-12.5,3.45,12.5,13.8)
+    assert 0 <= cover_track.NOSE-xmax < .001
     for dx in (30, 25, 20, 15, 10):
         for name, base in bases.items():
             clear(base, cover.translate((dx, 0, 0)), (name, 'cover insertion', dx))
@@ -148,8 +152,27 @@ def check_lugs(bases, ring):
             assert (base ^ radial(.1, 4.3, 4.1)).volume() > 3, (name, angle, 'lug support')
 
 
+def check_joint(parts):
+    """Measure the true radial spacing below both edge breaks, before meshing."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    from OCP.gp import gp_Pnt
+
+    radius = cover_track.mating_radius()
+    gap = radius - 29.9
+    assert abs(gap - .35) < 1e-6
+    for angle in range(-18, 19, 3):
+        a = math.radians(angle)
+        r = radius - gap/2
+        probe = BRepBuilderAPI_MakeVertex(gp_Pnt(-r*math.cos(a),r*math.sin(a),13.3)).Vertex()
+        for name in ('ChargerRing','CableCover'):
+            distance = BRepExtrema_DistShapeShape(probe,parts[name])
+            assert distance.IsDone() and abs(distance.Value()-gap/2) < 1e-5, (angle,name)
+    print('Curved joint · 0.35 mm radial clearance at 13 points along the mating arc.')
+
+
 def validate_ring(parts):
-    """Standard ring over the unchanged rear-exit deck and cable cover."""
+    """Standard ring over the rear-exit deck and matching concave cover."""
     def mesh(name):
         return cover_track.manifold_from_faces(list(cad.triangles(parts[name])))
 
@@ -169,11 +192,11 @@ def validate_ring(parts):
     clear(cover, puck, 'cover nose')
     check_cover(bases, cover)
     check_lugs(bases, ring)
-    # The nose ends 0.35 mm short of the chord. The opening retains a
-    # closed lip even at the thinnest point above the centered side boot.
-    clear(ring, cover.translate((.34, 0, 0)), 'cover nose to ring')
-    assert (ring ^ cover.translate((.45, 0, 0))).volume() > .1, 'rear chord'
-    assert (ring ^ M.cube((1, 1, .9)).translate((-27.8, -.5, 13.05))).volume() > .89
+    check_joint(parts)
+    # Allow for triangulation error when checking the printed geometry.
+    clear(ring, cover.translate((.31, 0, 0)), 'cover nose to ring')
+    assert (ring ^ cover.translate((.45, 0, 0))).volume() > .1, 'curved seat'
+    assert (ring ^ M.cube((2, 1, .9)).translate((-29.4, -.5, 13.05))).volume() > 1.79
     for lead in cord_path(9.8):
         for name, obstacle in {**bases, 'ring': ring, 'cover': cover, 'shim': shim}.items():
             clear(obstacle, lead, (name, 'Ø4 mm cord'))

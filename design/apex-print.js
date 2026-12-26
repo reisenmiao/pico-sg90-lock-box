@@ -79,7 +79,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     make('p', 'Test estimates use a Bambu Lab A1 with one PETG color, no supports and no brim. For orange panels, assign their color in the slicer or print them separately.'),
     make('p', 'For a new stand, print one deck, Plate B and one charger kit. For a Twin conversion, use Conversion B in place of Plate B.'),
     make('p', 'All kits fit a Ø56 × 6 mm puck. Print the ring with the flat phone side down. Use one Ø56 × 0.8 mm shim for the ring or standard clips. Raised clips use the 7 mm shim, cable channel up. Print the cable cover hooks up with build-plate supports under the low end.'),
-    make('p', 'With the seat empty, slide the cable cover into its rails and secure it with one M2.5 × 10 mm screw from below. Center the chosen shim and puck. Lower the ring with its flat edge toward the cover, or fit the four clips facing inward. Fasten with four M2.5 × 6 mm screws from above and nuts underneath.'),
+    make('p', 'Slide the cover into the rails by the empty seat. Start one M2.5 × 10 mm screw from below. Center the shim and puck, leave 2.25 mm between the puck and the curved cover edge, then tighten the screw. Lower the ring with its underside notch over the cable, or fit the four clips facing inward. Fasten with four M2.5 × 6 mm screws from above and nuts underneath.'),
     make('p', 'Select your printer and material in the slicer. The 244 mm one-piece deck leaves 6 mm per side on the A1. Check bed exclusions and brim clearance. Rearrange the other A1 plates for your own bed before slicing.'),
     make('p', 'For a Twin upgrade, keep the three legs and three spacers. Replace the deck. Conversion B supplies the roof, pendant, two clamp panels and all six M2.5 guides.'),
     make('p', 'If an earlier Balance uses M3 side guides, reprint the deck and both side guides. Keep existing M2.5 end guides. Check that the nuts slide freely in all six tracks.'),
@@ -105,12 +105,12 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   tuning.append(
     make('summary', 'Screw settings · PETG · 0.12 mm layers'),
     make('p', 'Open the A1 project in Bambu Studio. Plate 1 holds the test pair and plate 2 holds the full set. For other printers, use the separate Thread test and Plate C files.'),
-    make('p', 'Place the hex heads flat on the bed with the threads pointing up. Use a 0.4 mm nozzle, four walls, 100% infill, 100% scale and a 4 mm outer brim. Keep the slot clear.'),
+    make('p', 'Place the hex heads flat on the bed with the threads pointing up. Use a 0.4 mm nozzle, four walls, 100% infill, 100% scale and a 4 mm outer brim. Trim any brim from both ends of the slot.'),
     make('p', 'Print 07a flat and 07d upright with both keys facing up. Keep support material out of the sockets. Check the keys, thin blade and rear opening in the slicer. Slide 07d over the tip to drive vertically. Remove it for final seating in recesses. Use metal M3 hardware for the working frame.')
   );
   guide.append(
     make('h3', 'Hex-head screws · unloaded fit check'),
-    make('p', 'The external hex measures 5.5 mm across flats and 2 mm high. Use the shallow straight slot in tight recesses. Test one pair first. The 3.1 mm thread has a 1.2 mm pitch and needs the matching printed nut.'),
+    make('p', 'The external hex measures 5.5 mm across flats and 2 mm high. The straight slot runs across both flats, 1 mm wide and 0.92 mm deep. Test one pair first. The 3.1 mm thread has a 1.2 mm pitch and needs the matching printed nut.'),
     tuning
   );
   const kits = make('div', '', 'apex-plates');
@@ -240,6 +240,10 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
       make('span', (optional ? 'Optional · ' : '') + 'Qty ' + quantity),
       download(file, 'Download '+format, 'Download '+format+' for ' + title)
     );
+    if(number==='07g') {
+      actions.firstChild.replaceWith(download('Suspension-60.3mf','3 screws · 3MF','Download three 60 mm screws as 3MF'));
+      actions.append(download('Suspension-spacers.3mf','Spacers · 3MF','Download three sets of 1, 2, 4 and 8 mm spacers'));
+    }
     body.append(
       make('small', number+' · '+finish, 'catalog-category'),
       make('h3', title), make('p', note), actions
@@ -278,7 +282,8 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     InlineSocket:'Print upright with the key up. Slide the rectangular end over the wrench tip for vertical use. Align the key with the slot and seat the hex head.',
     Printed16:'Fit three from below the deck and three through the roof. The lower heads sit 1.4 mm above the desk.',
     Printed45:'Pass through the inner roof holes, spacers and empty pendant. Fit metal screws before mounting the camera.',
-    PrintedNut:'Fits both printed screw lengths. The nut measures 5.5 mm across flats and 2.4 mm thick.'
+    Printed60:'Use printed nut 08. Add the same 1, 2, 4 or 8 mm spacers above each 28 mm sleeve to lower the empty mount by 0–15 mm. Fit metal hardware before mounting the camera.',
+    PrintedNut:'Fits all three printed screw lengths. The nut measures 5.5 mm across flats and 2.4 mm thick.'
   };
   // Look across the first stop at a low angle to show the lip over the rim.
   const stopEye = [.64,-.84,.24];
@@ -298,8 +303,8 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
       ]),
     testPlate(3,'Standard charger · Ø56 × 6 mm','Charger-test.3mf',data.chargerKit,[1,-.15,1.55],
       null,'Keep stops, cover and 0.8 mm shim',[
-        ['Fit the cover · 00g + 12','Support the low end from the build plate. With the hooks up, slide the nut from the rectangular pocket to the screw hole. Feed the plug edgewise and hold the lead low. Lower both hooks by the empty seat. Check 10 mm of travel toward the rear leg and secure with one M2.5 × 10 mm screw from below.'],
-        ['Secure the puck · 11 + 10','Place the Ø56 × 6 mm puck on the 0.8 mm shim. Fit the four 9.8 mm stops with their lips inward. Use four M2.5 × 6 mm screws from above and nuts underneath. Leave a 0.25 mm side gap so each lip overlaps the rim by 1.95 mm. Tighten gently and check that the screw tips clear the desk.'],
+        ['Fit the cover · 00g + 12','Support the low end from the build plate. With the hooks up, slide the nut from the rectangular pocket to the screw hole. Feed the plug edgewise and hold the lead low. Lower both hooks by the empty seat. Check 10 mm of travel. Start one M2.5 × 10 mm screw loosely from below.'],
+        ['Secure the puck · 11 + 10','Place the Ø56 × 6 mm puck on the 0.8 mm shim. Set the cover 2.25 mm from the puck and tighten its screw. Fit the four 9.8 mm stops with their lips inward. Use four M2.5 × 6 mm screws from above and nuts underneath. Leave 0.25 mm between each stop and the puck for 1.95 mm of lip overlap. Tighten gently and check that the screw tips clear the desk.'],
         ['Try the phone','Check that the phone sits flat and charges across the 1.2 mm gap. Lift it and confirm the puck stays seated. If the camera bump touches the deck, replace all four stops and the shim with 10R and 11R for 6.2 mm more clearance.']
       ]),
     tile('01','Frame','One-piece deck',1,'Bambu Lab A1',
@@ -317,13 +322,13 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
         deckLink,'01c-Deck-link-x2.stl',[.25,-1,1.5])
     ] : []),
     tile('10B','Charger','Charger ring cover',1,'Signal orange',
-      'Print flat with the phone side down. Use shim 11 and face the flat edge toward the cable cover. Secure the ring with four M2.5 × 6 mm screws and nuts underneath. The Ø53.2 mm opening leaves the charging face exposed.',
+      'Print flat with the phone side down. Use shim 11. Center the underside notch over the cable and leave 0.35 mm along the curved joint with the cover. Secure the ring with four M2.5 × 6 mm screws and nuts underneath. The Ø53.2 mm opening leaves the charging face exposed.',
       data.chargerRing,files.ChargerRing,[.42,-.8,1.35]),
     tile('11R','Charger','Charger shim · Ø56 × 7 mm',1,'Silver grey',
       'Place the flat base on the deck. Align the cable channel with the rear cover, channel up. Use only with the four raised stops.',
       data.raisedMount.find(p=>p.family==='Shim'),files.RaisedShim,[-.8,-.4,1.15]),
     tile('00g + 10B','Charger','Ring fit test',1,'4 pieces',
-      'Test the seat, ring, 0.8 mm shim and stepped cover before printing the deck. Check the cable bend and verify the puck stays seated when you lift the phone.',
+      'Test the seat, ring, 0.8 mm shim and stepped cover before printing the deck. Check for an even 0.35 mm gap between the arcs. Check the cable bend and verify the puck stays seated when you lift the phone.',
       data.ringKit,'Charger-ring-test.3mf',[.25,-.6,1.6]),
     tile('10','Charger','Standard stop · 9.8 mm',4,'Signal orange',
       'Seat the puck on shim 11 first. Slide each lip 1.95 mm over the rim. Secure each stop with an M2.5 × 6 mm screw and a nut under the deck.',
@@ -335,7 +340,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
       'Seat the puck on shim 11R first. Point all four lips inward, 1.95 mm over the rim. Use one M2.5 × 6 mm screw and a nut underneath each stop.',
       data.raisedMount.find(p=>p.family==='Jaw'),files.RaisedJaw,stopEye),
     tile('12','Charger','Sliding cable cover',1,'Matte graphite',
-      'The 56 mm cover has a rounded 4.2 mm step. Face the high end toward the puck. Print hooks up with build-plate supports under the low end. Drop the nut into the pocket and slide it to the round hole. Engage the rails by the empty puck seat and lock with one M2.5 × 10 mm screw from below.',
+      'The 56 × 25 mm cover has a rounded 4.2 mm step. Point the concave end toward the puck. Print hooks up with build-plate supports under the low end. Drop the nut into the pocket and slide it to the round hole. Engage the rails by the empty puck seat and lock with one M2.5 × 10 mm screw from below.',
       part('CableCover'),files.CableCover,[.25,-1,.44]),
     tile('02','Frame','Twin leg',3,'Silver grey',
       'Print all three legs on their broad faces. Each leg has two straight slots.',

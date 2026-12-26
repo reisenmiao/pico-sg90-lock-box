@@ -273,9 +273,9 @@ def export_doc(files,parts):
             note = 'Ø56 × 0.8 mm spacer. Center it on the deck vent.'
             record.find(".//Property[@name='Label']/String").set('value','Charger shim (Ø56 × 0.8 mm)')
         elif name=='ChargerRing':
-            note = 'Ø53.2 mm open face. Face the flat edge toward the sliding cover. Fit four M2.5 × 6 mm screws.'
+            note = 'Ø53.2 mm open face. Lower the underside notch over the cable. Fit four M2.5 × 6 mm screws.'
         elif name=='CableCover':
-            note = '56 × 25 mm cover, 4.2 mm step with a 15 mm radius, 10 mm travel. Drop the nut into the underside pocket and slide to the screw hole. Fit one M2.5 x 10 from below.'
+            note = '56 × 25 mm cover with a 4.2 mm step and 10 mm travel. Align the curved end with the ring, leaving 0.35 mm clearance. Slip the nut into the pocket and fit one M2.5 × 10 mm screw from below.'
             record.find(".//Property[@name='Label']/String").set('value','Cable cover (slide and tighten M2.5)')
         elif name=='Pendant':
             note = f'6 rectangular seats {WIDTH} x {LENGTH} mm. Depth 5.2 mm at panels and 2.0 mm at USB posts.'
@@ -394,12 +394,17 @@ def mesh(groups):
 
 def printed_mesh(path):
     # Rotate the head-down STL so the inspector's -X view faces the head.
-    # Only the slot sits inside the hex rim and below the bearing face.
+    # The slot exits both flats. Classify it by width and depth, since
+    # triangles on the slot floor now reach all the way to the outer rim.
+    if __package__:
+        from . import printed_screws as screw
+    else:
+        import printed_screws as screw
     body,walls,floor = [],[],[]
     buf = path.read_bytes()
     for rec in struct.iter_unpack('<12fH',buf[84:]):
         tri = [(rec[j+2],rec[j],rec[j+1]) for j in (3,6,9)]
-        if all(x<2 and math.hypot(y,z)<2.4 for x,y,z in tri):
+        if all(x<=screw.DEPTH+.001 and abs(z)<=screw.WIDTH/2+screw.LEAD+.001 for x,y,z in tri):
             (floor if len({x for x,y,z in tri})==1 else walls).append(tri)
         else:
             body.append(tri)
@@ -412,8 +417,14 @@ def printed_mesh(path):
 
 def printed_screws(data):
     titles = {'Printed16':'Hex-head leg screw · 16 mm',
-              'Printed45':'Hex-head suspension screw · 45 mm'}
-    files = ['Balance-Screws-A1-PETG.3mf','Thread-test.3mf','Plate-C.3mf']
+              'Printed45':'Hex-head suspension screw · 45 mm',
+              'Printed60':'Hex-head suspension screw · 60 mm'}
+    if not any(p['name']=='Printed60' for p in data['fasteners']):
+        idx=next(i for i,p in enumerate(data['fasteners']) if p['name']=='Printed45')
+        data['fasteners'].insert(idx+1,dict(name='Printed60',family='PrintedFastener',qty=3,
+                                             file='07g-Printed-screw-60-x3.stl'))
+    files = ['Balance-Screws-A1-PETG.3mf','Thread-test.3mf','Plate-C.3mf',
+             'Suspension-60.3mf','Suspension-spacers.3mf']
     for p in data['fasteners']:
         if p['name'] not in titles:
             continue

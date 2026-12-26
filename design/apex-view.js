@@ -24,14 +24,15 @@
     ToolCard:'The left socket grips the hex head and slot together. The center holds an M3 nut. The gear-style thumbwheel and vertical socket print as one piece. The screw on the right adjusts turning resistance.',
     HexDriver:'The left socket grips both the hex and slot. The right seat holds an M3 nut. Slide 07d onto the tip to drive the screw vertically.',
     InlineSocket:'Slide the rectangular opening onto tool 07a. The raised key enters the slot while the six walls grip the head. Print with the key up.',
-    Printed16:'External hex · 5.5 mm across flats, 2 mm tall. Use the shallow slot when the head sits inside the deck. Fit three at the feet and three at the roof with matching printed nuts.',
-    Printed45:'External hex · 5.5 mm across flats, 2 mm tall. Use the shallow slot in the roof recess. Test with the spacers and empty pendant. Install metal hardware before adding the camera.',
-    PrintedNut:'Fits both printed screw lengths. The 3.1 mm thread has a 1.2 mm pitch. Keep these nuts separate from standard M3 hardware.',
+    Printed16:'External hex · 5.5 mm across flats, 2 mm tall. The 1 mm slot runs from edge to edge for access inside the deck. Fit three at the feet and three at the roof with matching printed nuts.',
+    Printed45:'External hex · 5.5 mm across flats, 2 mm tall. The 1 mm slot runs from edge to edge for access inside the roof recess. Test with the spacers and empty pendant. Install metal hardware before adding the camera.',
+    Printed60:'60 mm under the head with 25.2 mm of thread. Use nut 08 and the same 1, 2, 4 or 8 mm spacers above each 28 mm sleeve to lower the empty mount by up to 15 mm. Fit metal hardware before installing the camera.',
+    PrintedNut:'Fits all three printed screw lengths. The 3.1 mm thread has a 1.2 mm pitch. Keep these nuts separate from standard M3 hardware.',
     Deck:'Feed the plug through the slot behind the puck. Press the cable into the underside channel and check that the deck sits flat.',
-    ChargerRing:'Fit the Ø56 × 6 mm puck on the Ø56 × 0.8 mm shim. Face the flat edge toward the cable cover and fasten the ring with four M2.5 × 6 mm screws. The Ø53.2 mm opening exposes the charging face.',
+    ChargerRing:'Fit the Ø56 × 6 mm puck on the Ø56 × 0.8 mm shim. Center the underside notch over the cable. Leave an even 0.35 mm gap along the curved cover edge. Fasten the ring with four M2.5 × 6 mm screws. The Ø53.2 mm opening exposes the charging face.',
     Jaw:'Choose four matching stops for the shim. Secure with M2.5 × 6 mm screws and nuts underneath.',
     Shim:'The Ø56 mm shim matches the puck. Use 0.8 mm for the ring or standard clips. Raised clips take the 7 mm shim with the channel facing up toward the cable cover.',
-    CableCover:'A rounded shoulder connects the two levels. Face the high end toward the puck. Print hooks up with build-plate supports under the low end. Drop the nut into the underside pocket and slide it to the round hole. Insert both hooks by the empty puck seat and slide toward the rear leg. Fasten from below.',
+    CableCover:'The concave end follows the ring. Leave 0.35 mm between the arcs. With clips, leave 2.25 mm between the cover and puck. Print hooks up with build-plate supports under the low end. Drop the nut into the underside pocket and slide it to the round hole. Insert both hooks by the empty puck seat and slide toward the rear leg. Fasten from below.',
     CoverScrew:'Insert one M2.5 × 10 mm screw up through the recessed slot under the deck. Loosen it slightly to slide the cover and tighten gently to lock.',
     CoverNut:'Turn the cover hooks up. Drop the M2.5 nut into the rectangular pocket with two flats parallel to the long edges. Slide it to the screw hole.',
     Charger:'Use Charger fit to choose between the 0.8 and 7 mm shim kits for a Ø56 × 6 mm puck.',
@@ -367,6 +368,11 @@
   let fitting=query.has('charger') && query.get('fit')!=='0', withPuck=true;
   let phone=!fitting || query.get('phone')==='on', hardware=true, explode=false;
   let useRing=chosen===data.chargerRing || (query.get('mount')!=='clips' && chosen.family!=='Jaw');
+  const jointParts=[PARTS.find(p=>p.name==='CableCover'),data.chargerRing];
+  const canShowJoint=()=>useRing && jointParts.includes(chosen);
+  let showJoint=query.get('joint')==='ring' && canShowJoint();
+  const jointButton=element('button','','Ring fit');
+  jointButton.onclick=()=>{showJoint=!showJoint;updateDetail();syncUrl();};
   let raised=!useRing && query.get('shim')==='7', stopsOpen=false;
   const ringParts=[...PARTS.filter(p=>p.family!=='Jaw'),data.chargerRing];
   const assemblyParts=()=>useRing ? ringParts : PARTS;
@@ -392,9 +398,9 @@
     sizeLabel.textContent=dimensions();
     openStops.textContent=useRing ? (stopsOpen?'Seat ring':'Lift ring') : (stopsOpen?'Close stops':'Open stops');
     const instruction=useRing
-      ? 'Face the flat edge toward the high end of the cover. Use four M2.5 × 6 mm screws and nuts underneath.'
+      ? 'Center the underside notch over the cable. Leave a 0.35 mm gap along the curve between the ring and cover. Fit four M2.5 × 6 mm screws with nuts underneath.'
       : stopsOpen ? 'Each stop slides out 2.4 mm. Position the shim and puck, then close the stops.'
-      : 'Seat all four lips over the rim. Use four M2.5 × 6 mm screws with nuts underneath.';
+      : 'Leave 2.25 mm between the cover and puck. Seat all four lips over the rim. Use four M2.5 × 6 mm screws with nuts underneath.';
     guideText.textContent=instruction+' '+shimNote();
     controls.querySelectorAll('a').forEach(node=>node.remove());
     if(useRing) controls.append(link('Ring STL',files.ChargerRing));
@@ -447,7 +453,7 @@
     slideNote.textContent=unloaded
       ? 'Drop the nut into the underside pocket and slide it to the hole. Hold the lead low, lower the hooks by the empty puck seat and slide toward the rear leg.'
       : fastened ? 'Locked from below with one M2.5 × 10 mm screw. Loosen it before adjusting the cover.'
-      : 'Test seat 00g · The rectangular cover slides 10 mm. The nut is inside the cover and the M2.5 × 10 mm screw is recessed underneath.';
+      : 'Test seat 00g · The cover slides 10 mm on the empty seat. Set it to 2 mm for the Ø56 mm puck. The nut is inside the cover and the M2.5 × 10 mm screw is recessed underneath.';
   }
   function toggleRails() {
     const start=performance.now(), from=loading;
@@ -649,6 +655,7 @@
         (!fitting || ['Deck','Stop','Jaw','ChargerRing','Shim','CableCover'].includes(p.family)) &&
         (p.family!=='CableCover'||withPuck)).map(fittedPart),...data.extras.filter(include).map(fittedPart)];
       if(chosen===toolCard)return toolPieces;
+      if(showJoint && canShowJoint())return jointParts;
       return isDriver(chosen) ? driverParts() : [fittedPart(chosen)];
     }
     point(v,p) {
@@ -706,7 +713,7 @@
       if (whole && sliding) flipSlide.textContent=Math.sin(this.tilt)<0?'Top view':'Underside';
       if (whole && deckMode) deckSide.textContent=Math.sin(this.tilt)<0?'Top view':'Underside';
       if ((whole && phone && !sliding && (!deckMode || deckMode==='stand')) || (!whole && chosen.name==='Phone')) this.paintScreen?.();
-      this.tag.textContent = whole ? '' : chosen===toolCard ? '2 printed parts · screw + nut' : chosen.family ? 'Printed part' :
+      this.tag.textContent = whole ? '' : showJoint && canShowJoint() ? '2 printed parts' : chosen===toolCard ? '2 printed parts · screw + nut' : chosen.family ? 'Printed part' :
         ['Camera','Phone'].includes(chosen.name)||isPuck(chosen)?'Reference device':'Assembly hardware';
     }
   }
@@ -736,6 +743,9 @@
       // places that end over the lettering to clear the high end of the cable cover.
       v.yaw=pose ? pose[0] : sliding ? -.15 : raised ? 0 : fitting ? Math.PI : Math.PI-.48;
       v.tilt=pose ? pose[1] : sliding ? .91 : fitting ? 1.33 : .536;
+    } else if (showJoint && canShowJoint()) {
+      v.yaw=-.21;
+      v.tilt=1.12;
     } else if (chosen.name==='Camera') {
       return showBoardSide(true);
     } else if (chosen===toolCard) {
@@ -912,7 +922,8 @@
     return b;
   }
   function updateDetail() {
-    $('detailTitle').textContent=fittedPart(chosen).title;
+    if(!canShowJoint())showJoint=false;
+    $('detailTitle').textContent=showJoint?'Cable cover and charger ring':fittedPart(chosen).title;
     const card=chosen===toolCard;
     stopSpin();
     // The dial and socket are one solid. Both hardware pieces stay still.
@@ -924,7 +935,19 @@
     const driver=isDriver(chosen);
     const inline=chosen.name==='InlineSocket';
     const screw=printedFastener && !driver && chosen.name!=='PrintedNut';
-    actions.classList.toggle('toolbar',camera || printedFastener || card);
+    actions.classList.toggle('toolbar',camera || printedFastener || card || canShowJoint());
+    if(canShowJoint()) {
+      jointButton.setAttribute('aria-pressed',String(showJoint));
+      actions.replaceChildren(jointButton,partReset);
+      if(showJoint) {
+        $('partViewer').setAttribute('aria-label','Curved joint between the cable cover and charger ring. Drag to rotate.');
+        info.replaceChildren(element('strong','','Radial gap · 0.35 mm'),
+          element('span','','The cover follows the ring. Turn the model over to see where the cable passes under the rim. Print both parts together for this fit.'),
+          link('Cover STL',files.CableCover),link('Ring STL',files.ChargerRing),
+          link('Ring kit · 3MF','Charger-ring.3mf'),link('Test fit · 3MF','Charger-ring-test.3mf'));
+        return reset(detail);
+      }
+    }
     if (camera) {
       actions.replaceChildren(lensSide,cardSide,partReset);
       const boardFiles=element('div','apex-board-files');
@@ -939,7 +962,7 @@
       driverButtons[0].textContent=inline?'Socket only':'Tool only';
       actions.replaceChildren(...options.map(key=>driverButtons.find(b=>b.dataset.pose===key)),partReset);
     } else if(screw) actions.replaceChildren(screwFace,partReset);
-    else actions.replaceChildren(partReset);
+    else if(!canShowJoint())actions.replaceChildren(partReset);
     const key=partKey(chosen);
     const b=fittedPart(chosen).bounds;
     const dims=(card?data.toolCard.size:chosen.stlSize || b.slice(3).map((v,i)=>Number((v-b[i]).toFixed(2)))).join(' × ')+' mm';
@@ -962,6 +985,8 @@
         inline?toolLink('View wrench','HexDriver'):toolLink('Vertical cutaway','InlineSocket','section'));
       if(toolCard)info.append(toolLink('07e tool card','ToolCard'));
     }
+    if(key==='Printed60')info.append(link('3 screws · 3MF','Suspension-60.3mf'),
+      link('Height spacers · 3MF','Suspension-spacers.3mf'));
     if(screw || chosen.name==='PrintedNut') {
       info.append(toolLink('View hand tool','HexDriver',screw?'head':'nut'));
     }
@@ -996,6 +1021,8 @@
     const url=new URL(location.href);
     if(mode==='main') url.searchParams.delete('view'); else url.searchParams.set('view',mode);
     if(mode==='parts-inspector') url.searchParams.set('part',chosen.name); else url.searchParams.delete('part');
+    if(mode==='parts-inspector' && showJoint && canShowJoint()) url.searchParams.set('joint','ring');
+    else url.searchParams.delete('joint');
     if(mode==='parts-inspector' && isDriver(chosen) && driverView!=='tool') url.searchParams.set('driver',driverView);
     else url.searchParams.delete('driver');
     if(mode==='parts-inspector' && chosen===toolCard && toolView!=='assembled') url.searchParams.set('tool',toolView);

@@ -1,6 +1,6 @@
 """One-piece rim retainer for the Ø56 × 6 puck on the 0.8 mm APEX shim.
 
-The -X notch clears the existing rear cable cover. Each foot bears on
+The -X notch passes the cable under a continuous rim. Each foot bears on
 a diagonal M2.5 track. The charging area stays open through the top.
 """
 import math
@@ -21,6 +21,7 @@ TEST = 'Charger-ring-test.3mf'
 ANGLES = (55, 125, 235, 305)
 TOP, LIP = 14., 13.
 WALL, OUTER, OPENING = 28.3, 29.9, 26.6
+COVER_GAP = .35
 SCREW = 40.
 
 
@@ -51,9 +52,9 @@ def ring():
     assert blend.NbContours()==8,blend.NbContours()
     body=cad.cut(blend.Shape(),cad.cyl(0,0,3,WALL,LIP-3))
     body=cad.cut(body,cad.cyl(0,0,LIP-.2,OPENING,2))
-    # Relieve the rear chord for the 13.8 mm tall nose. The 1.3 mm
-    # bridge at the center preserves a continuous lip around the opening.
-    body=cad.cut(body,cad.box(-40,0,3,24.2,25.7,14.2-3))
+    # Keep the whole circular lip. Only the underside needs a passage
+    # for the Ø4 strain relief. The ring lowers over the installed lead.
+    body=cad.cut(body,cad.box(-30,0,3,10,6.4,LIP-3))
     body=cad.solid(body)
     bevel=BRepFilletAPI_MakeChamfer(body)
     for edge in cad.each(body,TopAbs_EDGE):

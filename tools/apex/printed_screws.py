@@ -31,7 +31,7 @@ FLATS, HEIGHT = 5.5, 2.   # M3 hex head dimensions, custom printed thread
 RADIUS = FLATS / np.sqrt(3)
 BEVEL = .2
 # Keep the straight drive for counterbores too narrow for a nut driver.
-LENGTH, WIDTH = 4., 1.
+LENGTH, WIDTH = FLATS, 1.
 DEPTH = .2 + 6 * .12    # first layer + 6 layers, leaves 1.08 mm under slot
 LEAD = .1
 RECORD = np.dtype([('normal', '<f4', (3,)), ('tri', '<f4', (3,3)), ('attr', '<u2')])
@@ -61,31 +61,38 @@ def hex_head(old):
         x = FLATS/2 - inset
         y = x/np.sqrt(3)
         return [(x,y,z),(0,2*y,z),(-x,y,z),(-x,-y,z),(0,-2*y,z),(x,-y,z)]
-    rim, flats, seat = ring(0,BEVEL), ring(BEVEL), ring(HEIGHT)
+    # From the bed to the slot floor the head has two separate halves.
+    # Intersect the open slot with the bevel so no thin end walls remain.
+    def halves(z):
+        edge = ring(z, max(BEVEL-z, 0.))
+        x = edge[0][0]
+        gap = WIDTH/2 + max(LEAD-z, 0.)
+        return ([(x,gap,z), *edge[:3], (-x,gap,z)],
+                [(-x,-gap,z), *edge[3:], (x,-gap,z)])
+
     faces = []
+    levels = [halves(z) for z in (0., LEAD, BEVEL, DEPTH)]
+    for half in zip(*levels):
+        base = half[0]
+        for j in range(1,len(base)-1):
+            faces.append((base[0],base[j+1],base[j]))
+        for lo,hi in zip(half,half[1:]):
+            for j in range(len(lo)):
+                faces.extend([(lo[j-1],lo[j],hi[j]),(lo[j-1],hi[j],hi[j-1])])
+
+    upper, lower = levels[-1]
+    faces.extend([(upper[0],lower[-1],lower[0]),(upper[0],lower[0],upper[-1])])
+    # Split the two flats at their slot exits to share all floor vertices.
+    exits = {0: (lower[-1],upper[0]), 3: (upper[-1],lower[0])}
+    floor, seat = ring(DEPTH), ring(HEIGHT)
     for i in range(6):
-        # A first-layer bevel around the six external wrench flats.
-        for lo,hi in ((rim,flats),(flats,seat)):
-            faces.extend([(lo[i-1],lo[i],hi[i]),(lo[i-1],hi[i],hi[i-1])])
+        edge = [floor[i-1], *exits.get(i,()), floor[i]]
+        faces.extend((a,b,seat[i]) for a,b in zip(edge,edge[1:]))
+        faces.append((edge[0],seat[i],seat[i-1]))
         # Eight root segments per corner, with no change to the shank.
         faces.append((seat[i-1],seat[i],root[8*i]))
         for j in range(8*i,8*i+8):
             faces.append((seat[i],root[(j+1)%48],root[j]))
-    def slot(z, flare=0):
-        dx,dy = LENGTH/2 + flare, WIDTH/2 + flare
-        return [(dx,dy,z),(-dx,dy,z),(-dx,-dy,z),(dx,-dy,z)]
-    lip, sides, floor = slot(0,LEAD), slot(LEAD), slot(DEPTH)
-    # Bridge the rectangular opening to the six corners on the bed face.
-    for i,j in enumerate((0,2,3,5)):
-        faces.append((lip[i],rim[(j+1)%6],rim[j]))
-        if i in (0,2):
-            faces.append((lip[i+1],rim[j+2],rim[j+1]))
-        faces.append((lip[i],lip[(i+1)%4],rim[(j+1)%6]))
-    for i in range(4):
-        for lo,hi in ((lip,sides),(sides,floor)):
-            faces.append((lo[i-1],hi[i-1],hi[i]))
-            faces.append((lo[i-1],hi[i],lo[i]))
-    faces += [(floor[0],floor[2],floor[1]),(floor[0],floor[3],floor[2])]
     return np.concatenate([body, np.asarray(faces)])
 
 
@@ -121,10 +128,17 @@ def verify(tri, old, size):
     assert all(count==1 and edges[b,a]==1 for (a,b),count in edges.items())
     assert len(v)-len(edges)//2+len(tri)==2
     # Hexagonal bed face minus the lead-in, and flat drive bottom.
-    for z,area in [(0,np.sqrt(3)/2*(FLATS-2*BEVEL)**2-(LENGTH+2*LEAD)*(WIDTH+2*LEAD)),
+    bed = FLATS-2*BEVEL
+    for z,area in [(0,np.sqrt(3)/2*bed**2-bed*(WIDTH+2*LEAD)),
                    (DEPTH,LENGTH*WIDTH)]:
         cap = n[np.isclose(tri[:,:,2],z).all(axis=1),2]
         assert (cap<0).all() and np.isclose(-cap.sum()/2,area)
+    # No triangle can cross the open 1 mm channel, including at the flats.
+    below = tri[tri[:,:,2].min(axis=1) < DEPTH-1e-6]
+    assert np.all((below[:,:,1] >= WIDTH/2).all(axis=1) |
+                  (below[:,:,1] <= -WIDTH/2).all(axis=1))
+    floor = tri[np.isclose(tri[:,:,2],DEPTH).all(axis=1)]
+    assert np.allclose(np.ptp(floor[:,:,:2],axis=(0,1)), [FLATS,WIDTH])
     assert HEIGHT-DEPTH >= 1.
 
 

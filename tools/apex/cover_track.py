@@ -21,8 +21,10 @@ from OCP.BRepCheck import BRepCheck_Analyzer
 
 if __package__:
     from . import camera_mount as cad
+    from . import charger_ring
 else:
     import camera_mount as cad
+    import charger_ring
 
 X, Y = -40.25, 9.1
 NUT_ENTRY = 6.6
@@ -76,6 +78,9 @@ def tools():
     yield slot(a,b,Y,1.55,0,8.5)
     yield slot(a,b,Y,2.6,-.25,SHOULDER+.25)
 
+def mating_radius():
+    return charger_ring.OUTER + charger_ring.COVER_GAP
+
 def rounded_body():
     # Build beyond the outline so the same circular drop continues
     # uninterrupted across both flanks of the cover.
@@ -90,13 +95,20 @@ def rounded_body():
             blend.Add(2.2 if z==RIM else 1.5,TopoDS.Edge(edge))
     assert blend.NbContours()==2
     body=cad.solid(blend.Shape())
-    # The smaller radii at the mouth leave the nut entry fully enclosed.
-    outline=cad.box(MID,0,7,LENGTH,2*HALF,8)
+    # Trim the nose concentrically to the ring. Both corner fillets meet
+    # the arc and the side walls tangentially, keeping the 56 mm envelope.
+    outline=cad.box(MID+2,0,7,LENGTH+4,2*HALF,8)
+    radius=mating_radius()
+    outline=cad.cut(outline,cad.cyl(0,0,6,radius,10))
+    # The fillet centre is (NOSE-r, ±(HALF-r)), at MATING_RADIUS+r
+    # from the charger axis. Take the smaller root.
+    b=NOSE+HALF+radius
+    nose_round=b-math.sqrt(b*b-(NOSE**2+HALF**2-radius**2))
     corners=BRepFilletAPI_MakeFillet(outline)
     for edge in cad.each(outline,TopAbs_EDGE):
         x,y,z,u,v,w=cad.bounds(edge)
         if z!=w:
-            corners.Add(6. if x==END else 2.,TopoDS.Edge(edge))
+            corners.Add(6. if x==END else nose_round,TopoDS.Edge(edge))
     body=cad.solid(cad.common(body,corners.Shape()))
     # Roll just the visible border, keeping the deck contact surfaces flat.
     trim=BRepFilletAPI_MakeFillet(body)
@@ -200,7 +212,7 @@ def validate(parts,hw):
         assert cad.bounds(cad.common(cover,cad.box(x,y,0,.2,.2,15)))[5]==z
     # A continuous 0.6 mm skin above the complete internal channel.
     for (x,z),(u,h) in zip(CEILING,CEILING[1:]):
-        x=min(x,NOSE-.32)  # exclude the softened mouth edge
+        x=min(x,-mating_radius()-.32)  # exclude the softened mouth edge
         skin=prism([(x,-4.8,z),(u,-4.8,h),(u,-4.8,h+.6),(x,-4.8,z+.6)],(0,9.6,0))
         assert cad.vol(cad.cut(skin,cover))<1e-6,(x,u)
     def clear(a,b):

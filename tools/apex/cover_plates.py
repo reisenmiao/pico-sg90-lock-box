@@ -164,7 +164,7 @@ def main():
     folder = ROOT / FOLDER
     replacements = {
         SEAT: mesh(folder / '00g-Charger-seat.stl', (132,102,8)),
-        RING: mesh(folder / '10-Charger-ring-x1.stl', (57.8,74.132,9.8)),
+        RING: mesh(folder / '10-Charger-ring-x1.stl', (59.8,74.132,9.8)),
         SHIM: mesh(folder / '11-Charger-shim-0.8mm.stl', (*SHIM_SIZE, .8)),
         COVER: mesh(folder / '12-Cable-cover-x1.stl', (56,25,10.35)),
     }
