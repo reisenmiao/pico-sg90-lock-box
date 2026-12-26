@@ -13,7 +13,10 @@
     Deck:'01-Deck-x1.stl', Canopy:'03-Circular-roof-x1.stl',
     end:'04a-End-guide-M2.5-x4.stl', side:'04b-Side-guide-M2.5-x2.stl',
     Strut:'02-Twin-leg-x3.stl',
-    Jaw:'10-Charger-stop-x4.stl', Shim:'11-Charger-shim-2mm.stl', CableCover:'12-Cable-cover-x1.stl',
+    ChargerRing:'10-Charger-ring-x1.stl',
+    Jaw:'10-Charger-stop-x4.stl', Shim:'11-Charger-shim-0.8mm.stl',
+    RaisedJaw:'10-Charger-stop-raised-x4.stl', RaisedShim:'11-Charger-shim-7mm.stl',
+    CableCover:'12-Cable-cover-x1.stl',
     Pendant:'05-Pendant-x1.stl', Spacer:'06-Spacer-x3.stl', Clamp:'09-Orange-clamp-x2.stl'
   };
   const partKey = p => p.family==='PrintedFastener' ? p.name : p.guide || p.family || p.name;
@@ -25,13 +28,14 @@
     Printed45:'External hex · 5.5 mm across flats, 2 mm tall. Use the shallow slot in the roof recess. Test with the spacers and empty pendant. Install metal hardware before adding the camera.',
     PrintedNut:'Fits both printed screw lengths. The 3.1 mm thread has a 1.2 mm pitch. Keep these nuts separate from standard M3 hardware.',
     Deck:'Feed the plug through the slot behind the puck. Press the cable into the underside channel and check that the deck sits flat.',
-    Jaw:'Fit four with M2.5 × 6 mm screws. Align their outer ends with the same mark for a 40–60 mm puck.',
-    Shim:'The shim sets the charging height and leaves room under the cover for the side lead.',
-    CableCover:'Print the 59 × 25 mm cover with the hooks up. Drop the nut into the underside pocket and slide it to the round hole. Insert both hooks by the empty puck seat and slide toward the rear leg. Fasten from below.',
+    ChargerRing:'Fit the Ø56 × 6 mm puck on the Ø56 × 0.8 mm shim. Face the flat edge toward the cable cover and fasten the ring with four M2.5 × 6 mm screws. The Ø53.2 mm opening exposes the charging face.',
+    Jaw:'Choose four matching stops for the shim. Secure with M2.5 × 6 mm screws and nuts underneath.',
+    Shim:'The Ø56 mm shim matches the puck. Use 0.8 mm for the ring or standard clips. Raised clips take the 7 mm shim with the channel facing up toward the cable cover.',
+    CableCover:'A rounded shoulder connects the two levels. Face the high end toward the puck. Print hooks up with build-plate supports under the low end. Drop the nut into the underside pocket and slide it to the round hole. Insert both hooks by the empty puck seat and slide toward the rear leg. Fasten from below.',
     CoverScrew:'Insert one M2.5 × 10 mm screw up through the recessed slot under the deck. Loosen it slightly to slide the cover and tighten gently to lock.',
     CoverNut:'Turn the cover hooks up. Drop the M2.5 nut into the rectangular pocket with two flats parallel to the long edges. Slide it to the screw hole.',
-    Charger:'Use Charger fit to enter the diameter and thickness of your puck.',
-    ChargerLead:'The side lead drops under the sliding cover. The channel underneath the deck runs past the rear screw to the rim.',
+    Charger:'Use Charger fit to choose between the 0.8 and 7 mm shim kits for a Ø56 × 6 mm puck.',
+    ChargerLead:'The cable bends under the cover after its black strain relief. Check the bend before tightening. Raised clips need a low cable exit.',
     ChargerScrews:'Use four M2.5 × 6 mm socket-head screws from above. Check the tips clear the desk.',
     ChargerNuts:'Slide four M2.5 nuts into the tracks under the deck. Check they hold when tightened.',
     Strut:'Three Twin legs stand 120° apart around the deck.',
@@ -42,7 +46,7 @@
     Spacer:'The three 28 mm sleeves keep the camera cradle level.',
     Canopy:'The outer holes secure the legs. The inner three suspend the camera.',
     Camera:'diymore ESP32-S3-CAM N16R8 · OV5640 · Component heights are estimated.',
-    Phone:'150 × 71.9 mm reference phone. Keep its camera bump toward the engraved front edge, clear of the charger lead.',
+    Phone:'150 × 71.9 mm reference phone. With the ring or standard clips, face the camera toward the APEX lettering to clear the cable cover. With raised clips, face it toward the cable.',
     ClampScrews:'Fit two M2.5 × 10 mm nylon screws per panel before attaching the roof. The Ø5.8 mm head recesses are 1.4 mm deep. Check the fit with sample 00h.',
     ClampNuts:'Insert four M2.5 nylon nuts from below. Align two flats with the long walls of each 5.2 × 6.2 mm rectangular pocket. Seat each nut 5.2 mm into the pendant.',
     USBScrews:'Check the actual board holes against the 24.9 mm spacing. Fit two M2.5 × 10 mm nylon screws and the 1 mm insulating washers before installing the roof.',
@@ -149,8 +153,8 @@
   }
   const toolPieces=data.toolCard?.parts || [];
   const [toolCard,thumbwheel,dialScrew,dialNut]=toolPieces;
-  for(const p of [...PARTS,...data.extras,...data.fasteners,...toolPieces]) decodeMesh(p);
-  const parts=[...PARTS,...data.extras.filter(p=>!p.name.endsWith('Finish')),...data.fasteners];
+  for(const p of [...PARTS,data.chargerRing,...data.extras,...data.fasteners,...toolPieces]) decodeMesh(p);
+  const parts=[...PARTS,data.chargerRing,...data.extras.filter(p=>!p.name.endsWith('Finish')),...data.fasteners];
   if(toolCard)parts.push(toolCard);
 
   // Shared navigation. Preserve the existing sidebar and model/inspector buttons.
@@ -347,41 +351,58 @@
   command.after(adjust);
   const puck = element('button','','Hide puck');
   const underside = element('button','','Underside');
-  const restore = element('button','','Reset size');
-  const shimLink = element('a');
-  const kitLink = link('Test plate · 3MF','Charger-test.3mf');
-  const dial = (label,min,max,param,initial) => {
-    const node=element('div','apex-measure'), range=element('input'), value=element('input');
-    const caption=element('label','',label);
-    range.type='range';
-    value.type='number'; value.inputMode='decimal'; value.required=true;
-    value.id='apex-'+param+'-mm';
-    caption.htmlFor=value.id;
-    const limits=element('small','',min+'–'+max+' mm');
-    limits.id=value.id+'-limits';
-    caption.append(limits);
-    for (const input of [range,value]) {
-      input.min=min; input.max=max; input.step=.1;
-      input.setAttribute('aria-label',label+' in millimeters');
-      input.setAttribute('aria-describedby',limits.id);
-    }
-    const requested = Number(query.get(param));
-    range.value=requested>=min && requested<=max ? requested : initial;
-    value.value=range.value;
-    node.append(caption,range,value);
-    adjust.append(node);
-    return {range,value,initial};
-  };
-  const diameter=dial('Diameter',40,60,'charger',56);
-  const thickness=dial('Thickness',4,8,'thickness',6);
-  const measures=[diameter,thickness];
+  const openStops=element('button','','Open stops');
+  const ringButton=element('button','','Ring · 0.8 mm');
+  const standard=element('button','','Clips · 0.8 mm');
+  const high=element('button','','Clips · 7 mm');
+  const choices=element('div','apex-deck-views');
+  choices.setAttribute('role','group');
+  choices.setAttribute('aria-label','Charger mount and shim');
+  choices.append(ringButton,standard,high);
   const guideText=element('span','apex-charge-note');
+  guideText.setAttribute('aria-live','polite');
   const controls=element('div','apex-fit-actions');
-  controls.append(underside,puck,restore,kitLink,shimLink);
-  adjust.append(controls,guideText);
+  controls.append(openStops,underside,puck);
+  adjust.append(element('strong','','Ø56 × 6 mm'),choices,controls,guideText);
   let fitting=query.has('charger') && query.get('fit')!=='0', withPuck=true;
-  let phone=!fitting, hardware=true, explode=false;
-  let radius=+diameter.range.value/2, height=+thickness.range.value;
+  let phone=!fitting || query.get('phone')==='on', hardware=true, explode=false;
+  let useRing=chosen===data.chargerRing || (query.get('mount')!=='clips' && chosen.family!=='Jaw');
+  let raised=!useRing && query.get('shim')==='7', stopsOpen=false;
+  const ringParts=[...PARTS.filter(p=>p.family!=='Jaw'),data.chargerRing];
+  const assemblyParts=()=>useRing ? ringParts : PARTS;
+  const inMount=p=>useRing ? p.family!=='Jaw' : p!==data.chargerRing;
+  const raisedParts=new Map();
+  for(const p of data.raisedMount) {
+    decodeMesh(p);
+    const name=p.name.replace(/Raised$/,'');
+    raisedParts.set(name,{...p,name});
+  }
+  const standardLead=triples(data.standardLeadXYZ,true);
+  const lowCable={...data.extras.find(p=>p.name==='ChargerLead'),vertices:standardLead,bounds:bounds(standardLead)};
+  const fittedPart=p=>raised ? (raisedParts.get(p.name) || p) : p.name==='ChargerLead' ? lowCable : p;
+  const mountFile=key=>files[raised?'Raised'+key:key];
+  const dimensions=()=>'Ø56 × 6 mm';
+  const shimNote=()=>raised
+    ? 'The Ø56 mm shim matches the puck. Aim its channel toward the rear cover. A low cable exit is required. The side guides sit below the phone.'
+    : 'Center the Ø56 × 0.8 mm shim under the puck. Point the phone camera toward the APEX lettering to clear the cable cover.';
+  function showFit() {
+    standard.setAttribute('aria-pressed',String(!raised && !useRing));
+    high.setAttribute('aria-pressed',String(raised && !useRing));
+    ringButton.setAttribute('aria-pressed',String(useRing));
+    sizeLabel.textContent=dimensions();
+    openStops.textContent=useRing ? (stopsOpen?'Seat ring':'Lift ring') : (stopsOpen?'Close stops':'Open stops');
+    const instruction=useRing
+      ? 'Face the flat edge toward the high end of the cover. Use four M2.5 × 6 mm screws and nuts underneath.'
+      : stopsOpen ? 'Each stop slides out 2.4 mm. Position the shim and puck, then close the stops.'
+      : 'Seat all four lips over the rim. Use four M2.5 × 6 mm screws with nuts underneath.';
+    guideText.textContent=instruction+' '+shimNote();
+    controls.querySelectorAll('a').forEach(node=>node.remove());
+    if(useRing) controls.append(link('Ring STL',files.ChargerRing));
+    controls.append(link('Shim STL',mountFile('Shim')),useRing ? link('Ring kit · 3MF','Charger-ring.3mf')
+      : link(raised?'Raised kit · 3MF':'Standard kit · 3MF',raised?'Charger-raised.3mf':'Charger-mount.3mf'));
+  }
+  showFit();
+
   // Test 00g and 12 on their own, without the puck obstructing the
   // loading end. The same cover and fastener meshes serve the assembly.
   const slideButton=$('apexSlide');
@@ -391,7 +412,7 @@
   const slideInput=element('input'), slideValue=element('output'), slideLabel=element('label','','Cover travel');
   slideInput.type='range'; slideInput.id='apexCoverTravel';
   slideInput.min=0;slideInput.max=10;slideInput.step=.1;
-  slideInput.value=String(30-radius);
+  slideInput.value='2';
   slideLabel.htmlFor=slideInput.id;
   slideLabel.append(element('small','','0–10 mm'));
   slideBar.append(slideLabel,slideInput,slideValue);
@@ -445,79 +466,20 @@
   if(sliding) {fitting=false;phone=true;}
   const jawDirs=[55,125,235,305].map(angle=>[Math.cos(angle*Math.PI/180),Math.sin(angle*Math.PI/180)]);
   const isPuck=p=>p.name==='Charger'||p.name==='ChargerLead';
-  // The shim has only cylindrical sides and level end faces. Z-only scaling
-  // of the original binary STL preserves its normals, winding and center hole.
-  let shimURL, shimSize;
-  function updateShim() {
-    // Keep the side lead centered at or below 11 mm, leaving 0.2 mm
-    // above a 4 mm boot under the cover. Thin pucks sit slightly lower.
-    const size=Number(Math.min(8-height,5-height/2).toFixed(2));
-    if (shimSize===size) return;
-    shimSize=size;
-    if(shimURL) URL.revokeObjectURL(shimURL);
-    shimURL=null;
-    shimLink.hidden=size<.2;
-    if(shimLink.hidden) {
-      shimLink.removeAttribute('href');
-      return;
-    }
-    const bytes=Uint8Array.from(atob(data.shimSTL),c=>c.charCodeAt(0));
-    const stl=new DataView(bytes.buffer);
-    const count=stl.getUint32(80,true);
-    if (count*50+84!==bytes.length) throw Error('Invalid charger shim mesh');
-    for(let i=0;i<count;i++) for(const z of [20,32,44]) {
-      const offset=84+50*i+z;
-      stl.setFloat32(offset,stl.getFloat32(offset,true)*size/2,true);
-    }
-    shimURL=URL.createObjectURL(new Blob([bytes],{type:'model/stl'}));
-    shimLink.href=shimURL;
-    shimLink.download='11-Charger-shim-'+size+'mm.stl';
-    shimLink.textContent='Shim STL · '+size+' mm';
-  }
-  const dimensions=()=>'Ø'+(radius*2)+' × '+height+' mm';
-  function shimNote() {
-    if (!shimSize) return 'No shim needed.';
-    if (shimSize<.2) return 'Use 0.1 mm shim stock.';
-    const gap=Number((8-height-shimSize).toFixed(2));
-    return 'Use a '+shimSize+' mm shim.'+(gap>0?' Check charging across the '+gap+' mm gap below the phone.':'');
-  }
-  function changeFit() {
-    radius=+diameter.range.value/2;
-    height=+thickness.range.value;
-    for(const d of measures) {
-      d.range.setAttribute('aria-valuetext',d.range.value+' mm');
-    }
-    updateShim();
-    sizeLabel.textContent=dimensions();
-    const tick=Math.floor(radius*2/5)*5;
-    const travel=Number((radius-tick/2).toFixed(2));
-    const mark=travel?travel+' mm outward from the '+tick+' mark':'at the '+tick+' mark';
-    guideText.textContent='Align the outer ends of all four stops '+mark+'. '+shimNote()+' Set a 0.25 mm gap and tighten the cover screw from below.';
-    if (radius>29) guideText.textContent+=' Check the camera bump. A 45 mm bump needs a phone at least '+(radius*2+92).toFixed(1)+' mm long for 1 mm clearance.';
-    parts.find(p=>p.name==='Charger').title='Wireless charger · '+dimensions();
-    parts.find(p=>p.family==='Shim').title='Charger shim · '+shimSize+' mm';
-    if(!shimSize && chosen.family==='Shim') chosen=parts.find(p=>p.name==='Charger');
-  }
-  changeFit();
   function position(v,p) {
-    if(radius===28 && height===6)return v;
     const [x,y,z]=v;
-    if(p.family==='Jaw' || p.name==='ChargerScrews'||p.name==='ChargerNuts') {
+    const open=stopsOpen && fitting && mode==='main' && !explode;
+    if(useRing && open && p.family==='ChargerRing') return [x,y,z+22];
+    if(p.name==='ChargerScrews' || p.name==='ChargerNuts' || p.family==='Jaw') {
       const [u,w]=p.family==='Jaw'?jawDirs[Number(p.name.at(-1))-1]:
         jawDirs[y>=0?(x>0?0:1):(x<0?2:3)];
-      return [x+(radius-28)*u,y+(radius-28)*w,z];
+      // Ring bores are at R40. Clip seats are at R46.25 on the same tracks.
+      const offset=useRing ? -6.25 : open ? 2.4 : 0;
+      return [x+offset*u,y+offset*w,z+(open && useRing && p.name==='ChargerScrews'?30:0)];
     }
-    if(p.family==='CableCover'||p.name==='CoverScrew'||p.name==='CoverNut') return [x+28-radius,y,z];
-    if(p.family==='Shim') return [x,y,6+(z-6)*shimSize/2];
-    if(p.name==='Charger') return [x*radius/28,y*radius/28,6+shimSize+(z-8)*height/6];
-    if(p.name==='ChargerLead') {
-      // The boot follows the puck. The cord drops through the slot between
-      // x=-44 and -75. The entire underside run stays at the same height.
-      const follow=Math.max(0,Math.min(1,(x+44)/3));
-      const t=Math.max(0,Math.min(1,(-x-44)/31));
-      const drop=1-t*t*(3-2*t);
-      return [x+(28-radius)*follow,y,z+drop*(6+shimSize+height/2-11)];
-    }
+    // Reference meshes start at the 0.8 mm phone height and 2 mm puck height.
+    if(p.name==='Phone') return raised ? [x,y,z+6.2] : [-x,-y,z];
+    if(p.name==='Charger') return [x,y,z+(raised?5:-1.2)];
     return v;
   }
   selected={title:CFG.title,parts:[]};
@@ -539,9 +501,9 @@
     if (name.startsWith('Stop_')) return [0,0,21];
     if (name.startsWith('Sleeve_')) return [0,0,85];
     if (name.startsWith('Clamp_')) return [0,0,90];
-    if (p.family==='Jaw') return [0,0,9];
+    if (p.family==='Jaw' || p.family==='ChargerRing') return [0,0,50];
     const dz={Canopy:142,Pendant:55,Phone:63,Camera:71,ClampScrews:109,ClampNuts:42,
-      Charger:31,ChargerLead:31,CableCover:49,CoverScrew:-19,CoverNut:49,Shim:12,ChargerNuts:-16,ChargerScrews:28,
+      Charger:31,ChargerLead:31,CableCover:49,CoverScrew:-19,CoverNut:49,Shim:12,ChargerNuts:-16,ChargerScrews:68,
       USBScrews:105,USBWashers:84,USBNuts:41,
       FootScrews:-31,CrownScrews:162,LegNuts:35,LongScrews:173,
       PendantNuts:37,EndGuideScrews:44,SideGuideScrews:44,EndGuideNuts:-16,SideGuideNuts:-16};
@@ -665,7 +627,7 @@
   function previewDeck() {
     const pieces=(deckPieces ||= assembleDeck()).filter(p=>hardware || !p.fastener);
     if(deckMode!=='stand')return pieces;
-    return [...pieces,...PARTS.filter(p=>p.family!=='Deck' && (p.family!=='Shim'||height<8)),...data.extras.filter(include)];
+    return [...pieces,...assemblyParts().filter(p=>p.family!=='Deck').map(fittedPart),...data.extras.filter(include).map(fittedPart)];
   }
   function setDeck(next) {
     if(next && sliding)setSlide(false);
@@ -683,12 +645,11 @@
     visible() {
       if (this.kind==='full' && deckMode) return previewDeck();
       if (this.kind==='full' && sliding) return loading || slideFrame ? slidePieces.filter(p=>p.name!=='CoverScrew') : slidePieces;
-      if (this.kind==='full') return [...PARTS.filter(p=>
-        (!fitting || ['Deck','Stop','Jaw','Shim','CableCover'].includes(p.family)) &&
-        (p.family!=='CableCover'||withPuck) &&
-        (p.family!=='Shim'||height<8)),...data.extras.filter(include)];
+      if (this.kind==='full') return [...assemblyParts().filter(p=>
+        (!fitting || ['Deck','Stop','Jaw','ChargerRing','Shim','CableCover'].includes(p.family)) &&
+        (p.family!=='CableCover'||withPuck)).map(fittedPart),...data.extras.filter(include).map(fittedPart)];
       if(chosen===toolCard)return toolPieces;
-      return isDriver(chosen) ? driverParts() : [chosen];
+      return isDriver(chosen) ? driverParts() : [fittedPart(chosen)];
     }
     point(v,p) {
       if(this.kind!=='full' && chosen===toolCard)return toolPoint(v,p);
@@ -771,7 +732,9 @@
   function reset(v) {
     if (v===view) {
       const pose={split:[.42,1.05],exploded:[1.08,.72],joint:[1.34,1.03],stand:[.19,.56]}[deckMode];
-      v.yaw=pose ? pose[0] : sliding ? -.15 : 0;
+      // Keep the camera end at the top in the charger view. The low kit
+      // places that end over the lettering to clear the high end of the cable cover.
+      v.yaw=pose ? pose[0] : sliding ? -.15 : raised ? 0 : fitting ? Math.PI : Math.PI-.48;
       v.tilt=pose ? pose[1] : sliding ? .91 : fitting ? 1.33 : .536;
     } else if (chosen.name==='Camera') {
       return showBoardSide(true);
@@ -795,8 +758,8 @@
       v.yaw=-bearings[Number(chosen.name.at(-1))-1]-.11;
       v.tilt=.14;
     } else {
-      v.yaw=chosen.name==='Phone' ? -Math.PI/2 : -.55;
-      v.tilt=.67;
+      v.yaw=chosen.name==='Phone' ? (raised ? -1 : 1)*Math.PI/2 : chosen.name==='CableCover' ? .48 : -.55;
+      v.tilt=chosen.name==='CableCover' ? .55 : .67;
     }
     v.fit();
   }
@@ -839,7 +802,7 @@
     slideFrame=0;loading=0;unloaded=false;fastened=false;
     sliding=on;
     if(on) {
-      slideInput.value=String(30-radius);
+      slideInput.value='2';
       if(fitting){
         phone=savedAssembly?.phone??true;
         explode=savedAssembly?.explode??false;
@@ -868,65 +831,45 @@
       explode=savedAssembly?.explode??false;
       withPuck=true;
     }
-    fitting=on;
+    fitting=on; stopsOpen=false; showFit();
     toggles();reset(view);syncUrl();
   }
   charge.onclick=()=>setFitting(!fitting);
   underside.onclick=()=>{
-    view.yaw=0;
+    view.yaw=raised ? 0 : Math.PI;
     view.tilt=Math.sin(view.tilt)<0?1.33:-Math.PI/2;
     view.fit();
   };
   puck.onclick=()=>{withPuck=!withPuck;toggles();};
-  let resizeFrame;
-  function resizePuck() {
-    changeFit();
-    if(!resizeFrame) resizeFrame=requestAnimationFrame(()=>{
-      resizeFrame=0;
-      view.draw();
-    });
+  function setHeight(highProfile,ring=false) {
+    if(raised!==highProfile) view.yaw+=highProfile ? -Math.PI : Math.PI;
+    raised=highProfile; useRing=ring; stopsOpen=false;
+    if(!inMount(chosen))chosen=ring?data.chargerRing:PARTS.find(p=>p.family==='Jaw');
+    showFit(); toggles(); syncUrl();
   }
-  for(const {range,value} of measures) {
-    range.oninput=()=>{
-      value.value=range.value;
-      resizePuck();
-    };
-    value.oninput=()=>{
-      if (!value.validity.valid) return;
-      range.value=value.value;
-      resizePuck();
-    };
-    value.onkeydown=e=>{
-      if(e.key==='Escape') value.value=range.value;
-      if(e.key==='Enter' && !value.reportValidity()) return;
-      if(e.key==='Enter' || e.key==='Escape') value.blur();
-    };
-    value.onblur=()=>{
-      // Discard incomplete or out-of-range entries, keeping the last valid fit.
-      value.value=range.value;
-      syncUrl();
-    };
-    range.onchange=syncUrl;
-  }
-  restore.onclick=()=>{
-    for (const d of measures) d.value.value=d.range.value=d.initial;
-    resizePuck();syncUrl();
+  ringButton.onclick=()=>setHeight(false,true);
+  standard.onclick=()=>setHeight(false);
+  high.onclick=()=>setHeight(true);
+  openStops.onclick=()=>{
+    stopsOpen=!stopsOpen;
+    phone=false; explode=false;
+    showFit(); toggles(); syncUrl();
   };
-  $('apexPhone').onclick=()=>{phone=!phone;toggles();};
+  $('apexPhone').onclick=()=>{phone=!phone; if(phone && stopsOpen){stopsOpen=false;showFit();} toggles();syncUrl();};
   $('apexHardware').onclick=()=>{hardware=!hardware;toggles();};
   $('apexExplode').onclick=()=>{explode=!explode;view.zoom=1;toggles();};
   function groupOf(p) {
     if(p.family==='PrintedFastener' || p===toolCard)return 'Printed screws';
     if(p.family==='Stop')return 'Phone guides';
-    if(['Jaw','Shim','CableCover'].includes(p.family))return 'Wireless charging';
+    if(['Jaw','ChargerRing','Shim','CableCover'].includes(p.family))return 'Wireless charging';
     if(['Canopy','Spacer','Pendant','Clamp'].includes(p.family))return 'Camera mount';
     if(p.family)return 'Frame';
     return ['Phone','Camera'].includes(p.name)||isPuck(p)?'Reference devices':'Hardware';
   }
   function showTree() {
     const filter=$('search').value.toLowerCase().trim();
-    const active=parts.filter(p=>p.family!=='Shim'||shimSize);
-    const found=active.filter(p=>[p.title,p.name,p.family,p.file,groupOf(p),hints[partKey(p)]]
+    const active=parts.filter(inMount);
+    const found=active.filter(p=>[fittedPart(p).title,p.name,p.family,p.file,groupOf(p),hints[partKey(p)]]
       .join(' ').toLowerCase().includes(filter));
     const tree=$('parts');
     tree.replaceChildren();
@@ -939,7 +882,7 @@
       header.append(element('small','',items.length));
       section.append(header);
       for(const p of items) {
-        const button=element('button','apex-part',p.title);
+        const button=element('button','apex-part',fittedPart(p).title);
         button.dataset.part=p.name;
         button.setAttribute('aria-pressed',String(chosen===p));
         button.onclick=()=>{
@@ -952,7 +895,7 @@
       tree.append(section);
     }
     if(!found.length) tree.append(element('p','','No matching parts.'));
-    $('count').textContent=found.length+' of '+active.length+' entries · '+(PARTS.length-(shimSize<.2?1:0))+' printed pieces';
+    $('count').textContent=found.length+' of '+active.length+' entries · '+assemblyParts().length+' printed pieces';
   }
   $('search').oninput=showTree;
   function inspectTool(name,pose='tool') {
@@ -969,7 +912,7 @@
     return b;
   }
   function updateDetail() {
-    $('detailTitle').textContent=chosen.title;
+    $('detailTitle').textContent=fittedPart(chosen).title;
     const card=chosen===toolCard;
     stopSpin();
     // The dial and socket are one solid. Both hardware pieces stay still.
@@ -998,16 +941,18 @@
     } else if(screw) actions.replaceChildren(screwFace,partReset);
     else actions.replaceChildren(partReset);
     const key=partKey(chosen);
-    const b=['Charger','ChargerLead','Shim','ChargerScrews','ChargerNuts'].includes(key)
-      ? bounds(chosen.vertices.map(v=>position(v,chosen))) : chosen.bounds;
+    const b=fittedPart(chosen).bounds;
     const dims=(card?data.toolCard.size:chosen.stlSize || b.slice(3).map((v,i)=>Number((v-b[i]).toFixed(2)))).join(' × ')+' mm';
     info.replaceChildren(element('strong','',(driver||card?'Tool size · ':'XYZ envelope · ')+dims),
       card?toolNote:driver?driverNote:element('span','',hints[key]));
     if(card) {
       info.append(link('2 prints · 3MF','Tool-card.3mf'),link('Tool card STEP','Tool-card.step'),
         toolLink('07a wrench','HexDriver'));
-    } else if(key==='Shim') {
-      info.append(shimURL?shimLink.cloneNode(true):element('strong','',shimNote()));
+    } else if(key==='ChargerRing') {
+      info.append(link('Ring STL',files.ChargerRing),link('Ring kit · 3MF','Charger-ring.3mf'),
+        link('Test fit · 3MF','Charger-ring-test.3mf'));
+    } else if(key==='Shim'||key==='Jaw') {
+      info.append(link('Download STL',mountFile(key)));
     } else if(chosen.family) {
       info.append(link('Download STL',printedFastener ? chosen.file : files[key]));
     }
@@ -1030,7 +975,7 @@
       };
       info.append(printed);
     }
-    if(['Deck','Jaw','Shim','Charger','ChargerLead','CableCover','CoverScrew','CoverNut'].includes(key)) {
+    if(['Deck','Jaw','ChargerRing','Shim','Charger','ChargerLead','CableCover','CoverScrew','CoverNut'].includes(key)) {
       const size=element('button','','Adjust charger');
       size.onclick=()=>{setMode('main');setFitting(true);};
       info.append(size);
@@ -1056,14 +1001,15 @@
     if(mode==='parts-inspector' && chosen===toolCard && toolView!=='assembled') url.searchParams.set('tool',toolView);
     else url.searchParams.delete('tool');
     if(mode!=='print-list') url.searchParams.delete('category');
-    if(fitting || radius!==28 || height!==6){
-      url.searchParams.set('charger',diameter.range.value);
-      url.searchParams.set('thickness',thickness.range.value);
-    }else{
+    if(fitting) {
+      url.searchParams.set('charger','56');url.searchParams.set('thickness','6');
+    } else {
       url.searchParams.delete('charger');url.searchParams.delete('thickness');
     }
-    if(!fitting && url.searchParams.has('charger')) url.searchParams.set('fit','0');
-    else url.searchParams.delete('fit');
+    if(fitting || raised) url.searchParams.set('shim',raised?'7':'0.8'); else url.searchParams.delete('shim');
+    if(!useRing) url.searchParams.set('mount','clips'); else url.searchParams.delete('mount');
+    if(fitting && phone) url.searchParams.set('phone','on'); else url.searchParams.delete('phone');
+    url.searchParams.delete('fit');
     if(sliding && mode==='main') url.searchParams.set('cover','slide');
     else url.searchParams.delete('cover');
     if(deckMode && mode==='main') url.searchParams.set('deck',deckMode);
@@ -1084,9 +1030,9 @@
     ports.hidden=listing;printList.hidden=!listing;
     if(listing) {
       if(!filterPrint) {
-        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,...(data.coreDeck || [])].concat(data.panelFit)) if(!p.vertices) decodeMesh(p);
+        for(const p of [...data.samples,...data.cameraKit,...data.chargerKit,...data.ringKit,...(data.coreDeck || [])].concat(data.panelFit)) if(!p.vertices) decodeMesh(p);
         filterPrint=window.mountApexPrint(printList,data,files,()=>{setMode('main');setFitting(true);},
-          ()=>({size:dimensions(),note:shimNote(),stock:shimSize===2,shim:shimURL && shimLink.cloneNode(true)}),
+          ()=>({size:dimensions(),note:shimNote(),raised,useRing}),
           ()=>{setMode('main');setSlide(true);},openDeck,()=>inspectTool('ToolCard'));
       } else {
         filterPrint();

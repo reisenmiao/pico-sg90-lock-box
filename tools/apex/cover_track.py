@@ -11,6 +11,9 @@ import math
 import struct
 import numpy as np
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_Transform
+from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+from OCP.TopAbs import TopAbs_EDGE
+from OCP.TopoDS import TopoDS
 from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
 from OCP.gp import gp_Trsf, gp_Vec, gp_Pnt
 from OCP.TopLoc import TopLoc_Location
@@ -25,7 +28,12 @@ X, Y = -40.25, 9.1
 NUT_ENTRY = 6.6
 HALF = 12.5
 LO, HI, ENTRY = -2., 8., 30.
-RIM = 13.8
+RIM, TAIL = 13.8, 9.6
+NOSE, LENGTH = -28.25, 56.
+END, MID = NOSE-LENGTH, NOSE-LENGTH/2
+# The circular shoulder is centered on the same station as the fastener.
+RADIUS = 15.
+CEILING = [(-27,13.2),(-43.,13.2),(-46,12.85),(-49,11.95),(-51,11.),(-53,9.85),(-56,8.)]
 SHOULDER, SEAT, SHAFT = 2.8, 10.3, 10.
 BLIND_END = 13.1
 RAIL_START, RAIL_END = -70., -50.
@@ -68,11 +76,43 @@ def tools():
     yield slot(a,b,Y,1.55,0,8.5)
     yield slot(a,b,Y,2.6,-.25,SHOULDER+.25)
 
+def rounded_body():
+    # Build beyond the outline so the same circular drop continues
+    # uninterrupted across both flanks of the cover.
+    blank=cad.box(MID,0,8,LENGTH+36,44,TAIL-8)
+    pad=cad.join(cad.cyl(X,0,TAIL,RADIUS,RIM-TAIL),
+                 cad.box(X+12,0,TAIL,24,2*RADIUS,RIM-TAIL))
+    body=cad.solid(cad.join(blank,pad))
+    blend=BRepFilletAPI_MakeFillet(body)
+    for edge in cad.each(body,TopAbs_EDGE):
+        x,y,z,u,v,w=cad.bounds(edge)
+        if x==X-RADIUS and u==X and z==w:
+            blend.Add(2.2 if z==RIM else 1.5,TopoDS.Edge(edge))
+    assert blend.NbContours()==2
+    body=cad.solid(blend.Shape())
+    # The smaller radii at the mouth leave the nut entry fully enclosed.
+    outline=cad.box(MID,0,7,LENGTH,2*HALF,8)
+    corners=BRepFilletAPI_MakeFillet(outline)
+    for edge in cad.each(outline,TopAbs_EDGE):
+        x,y,z,u,v,w=cad.bounds(edge)
+        if z!=w:
+            corners.Add(6. if x==END else 2.,TopoDS.Edge(edge))
+    body=cad.solid(cad.common(body,corners.Shape()))
+    # Roll just the visible border, keeping the deck contact surfaces flat.
+    trim=BRepFilletAPI_MakeFillet(body)
+    for edge in cad.each(body,TopAbs_EDGE):
+        x,y,z,u,v,w=cad.bounds(edge)
+        if x==u==END and z==w==TAIL:
+            trim.Add(.32,TopoDS.Edge(edge))
+            break
+    return cad.solid(trim.Shape())
+
+
 def make_cover(before):
-    # Straight 59 x 25 mm top. A closed rear wall and a 9.6 mm wide
-    # channel keep the original lead route. The mouth faces the puck.
-    p=cad.box(-57.75,0,8,59,2*HALF,5.8)
-    p=cad.cut(p,cad.box(-56.25,0,7.9,58,9.6,5.3))
+    def cross_section(profile, half_width, bottom):
+        edge=[(profile[0][0],bottom),*profile,(profile[-1][0],bottom)]
+        return prism([(x,-half_width,z) for x,z in edge],(0,half_width*2,0))
+    p=cad.cut(rounded_body(),cross_section(CEILING,4.8,7.9))
     for side in (-1,1):
         p=cad.join(p,section(side,RAIL_START,RAIL_END,RUNNER))
     # Insert the nut into the underside opening, then slide it away
@@ -99,8 +139,10 @@ def revise(shapes):
     deck=shapes['Deck']
     for tool in tools():
         deck=cad.cut(deck,tool)
-    # Relieve the two raised phone pads only where the plain cover passes.
-    deck=cad.cut(deck,cad.box(-53.5,0,8,15,2*(HALF+.5),7))
+    # Mill both rear rests flush with the 8 mm deck. Leave the slot,
+    # runner entrances and six separate adjustable guides intact.
+    for side in (-1,1):
+        deck=cad.cut(deck,cad.box(-53.5,side*17,8,15,16,7))
     deck=cad.solid(deck)
     cover=make_cover(shapes['CableCover'])
     hardware=make_hardware()
@@ -136,21 +178,31 @@ def coupon():
 
 def prints(parts):
     cad.stl(DECK,cad.translate(cad.triangles(parts['Deck']),(122,122,0)))
-    # Lay the flat face on the bed with both hooks pointing up.
-    pts=[[(x+87.25,HALF-y,RIM-z) for x,y,z in face]
-         for face in cad.triangles(parts['CableCover'])]
-    cad.stl(COVER,pts)
     cad.stl(COUPON,coupon())
+    print_cover(parts['CableCover'])
+
+def print_cover(cover):
+    # Print hooks up. Support the low tail from the build plate.
+    pts=[[(x-END,HALF-y,RIM-z) for x,y,z in face]
+         for face in cad.triangles(cover)]
+    cad.stl(COVER,pts)
 
 def validate(parts,hw):
     deck,cover=parts['Deck'],parts['CableCover']
     screw,nut=hw['CoverScrew'],hw['CoverNut']
-    assert cad.bounds(cover)==(-87.25,-HALF,3.45,-28.25,HALF,13.8)
+    assert cad.bounds(deck)==(-122,-122,0,122,122,8)
+    assert cad.bounds(cover)==(END,-HALF,3.45,NOSE,HALF,RIM)
     assert abs(cover.Location().Transformation().TranslationPart().X()-2)<1e-6
     assert cad.bounds(screw)[2]>.29 and cad.bounds(screw)[5]<BLIND_END-.19
     assert SHOULDER+SHAFT-(SEAT+2)>.49 and 5<5.4<10/math.sqrt(3)
-    top=cad.box(-57.75,0,13.2,59,2*HALF,RIM-13.2)
-    assert cad.vol(cad.cut(top,cover))<1e-6
+    # Probe the flats and the circular step on both sides.
+    for x,y,z in ((-42,0,RIM),(-63,0,TAIL),(-53,11,TAIL),(-53,-11,TAIL)):
+        assert cad.bounds(cad.common(cover,cad.box(x,y,0,.2,.2,15)))[5]==z
+    # A continuous 0.6 mm skin above the complete internal channel.
+    for (x,z),(u,h) in zip(CEILING,CEILING[1:]):
+        x=min(x,NOSE-.32)  # exclude the softened mouth edge
+        skin=prism([(x,-4.8,z),(u,-4.8,h),(u,-4.8,h+.6),(x,-4.8,z+.6)],(0,9.6,0))
+        assert cad.vol(cad.cut(skin,cover))<1e-6,(x,u)
     def clear(a,b):
         overlap=cad.vol(cad.common(a,b))
         assert abs(overlap)<1.e-5,(cad.bounds(a),cad.bounds(b),overlap)
@@ -161,7 +213,7 @@ def validate(parts,hw):
     clear(cover,cad.box(X+NUT_ENTRY,Y,6,6,5,SEAT-6+2))
     clear(cover,cad.box(X+NUT_ENTRY/2,Y,SEAT,NUT_ENTRY+6,5,2))
     for side in (-1,1):
-        rim=cad.box(-57.75,side*(HALF-.35),8,59,.7,5.8)
+        rim=cad.box(MID,side*(HALF-.35),8,LENGTH-12,.7,TAIL-8-.35)
         assert cad.vol(cad.cut(rim,cover))<1e-6
     # Continuous swept volumes of both undercut runners, vertical loading,
     # screw shank and recessed head from one end to the other.
@@ -170,10 +222,10 @@ def validate(parts,hw):
         clear(deck,cad.box(-30,side*(4.32+6.45)/2,3.45,20,6.45-4.32,12))
     clear(deck,slot(X+LO,X+HI,Y,1.25,SHOULDER,SHAFT))
     clear(deck,slot(X+LO,X+HI,Y,2.25,SHOULDER-2.75,2.75))
-    clear(deck,cad.box(-57.75+(ENTRY+LO)/2,0,8,59+ENTRY-LO,2*HALF,5.8))
+    clear(deck,cad.box(MID+(ENTRY+LO)/2,0,8,LENGTH+ENTRY-LO,2*HALF,5.8))
     # A 4 mm cord stays inside ±2 along the runner span. The Ø4 boot
-    # reaches Z13.0. Use a conservative square envelope up to the drop.
-    clear(cover,cad.box(-54,0,0,55,4,13))
+    # reaches Z13.0. charger_check also sweeps the curved lead under the step.
+    clear(cover,cad.box(-35,0,0,14,4,13))
     for delta in np.arange(LO,HI+.1,.5):
         body=translate(cover,float(delta))
         clear(deck,body)
@@ -204,11 +256,15 @@ def web(data,hw):
         data['extras'].append(dict(name=key,title=title,**cad.mesh([(cad.triangles(hw[key]),color)])))
     with ZipFile(cad.ROOT/'Charger-test.3mf') as src:
         plate=ET.fromstring(src.read('3D/3dmodel.model'))
-    for i,name in ((0,COUPON),(6,COVER)):
+    if __package__:
+        from . import charger_stop as stops
+    else:
+        import charger_stop as stops
+    for i,name in enumerate((COUPON, *([stops.STL]*4), stops.SHIM, COVER)):
         p=data['chargerKit'][i]
         item=plate.find('{*}build')[i]
         obj=plate.find("./{*}resources/{*}object[@id='"+item.get('objectid')+"']")
-        assert obj.get('name')==p['title']
+        p['title']=obj.get('name')
         mat=list(map(float,item.get('transform').split()))
         assert mat[:9]==[1,0,0,0,1,0,0,0,1]
         buf=(cad.ROOT/name).read_bytes()

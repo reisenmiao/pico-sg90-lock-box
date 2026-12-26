@@ -22,7 +22,7 @@ const picoBox = version === 'pico-lockbox-pcb';
 const apexProduct = version === 'apex-03-balance';
 if(apexProduct){
  document.getElementById('model').classList.add('apex-workspace');
- for(const href of ['apex.css?v=4908010d87d3','apex-print.css?v=4a78f6944059']){
+ for(const href of ['apex.css?v=32c040867bd3','apex-print.css?v=4a78f6944059']){
   const link=document.createElement('link');
   link.rel='stylesheet';link.href=href;document.head.appendChild(link);
  }
@@ -40,12 +40,12 @@ picker.onchange=()=>{
  url.searchParams.delete('opening');
  url.searchParams.delete('part');
  url.searchParams.delete('category');
- if(apexProduct)for (const key of ['leg','charger','thickness','fit']) url.searchParams.delete(key);
+ if(apexProduct)for (const key of ['leg','charger','thickness','fit','shim','phone','mount']) url.searchParams.delete(key);
  location.assign(url.href);
 };
 const englishPage = document.documentElement.lang === 'en';
 document.getElementById('versionSummary').textContent=(englishPage ? 'Loading ' : 'Loading ')+versions[version]+'…';
-const script=document.createElement('script');script.src=apexProduct?'versions/apex-03-balance.js?v=dc9bb02a69cf':'versions/'+(picoBox ? 'pico-lockbox' : version==='slider15' ? 'slider15-m25' : version)+'.js?v=ece4ae924f41';
+const script=document.createElement('script');script.src=apexProduct?'versions/apex-03-balance.js?v=e9eadc5c1154':'versions/'+(picoBox ? 'pico-lockbox' : version==='slider15' ? 'slider15-m25' : version)+'.js?v=ece4ae924f41';
 script.onerror=()=>{document.getElementById('versionSummary').textContent=englishPage ? 'Could not load the model. Reload to try again.' : 'Model failed to load. Check the versions folder. ';};
 let rearPrintLoading;
 window.ensureRearPrint=()=>{
@@ -83,7 +83,7 @@ script.onload=async()=>{
  const viewer=document.createElement('script');viewer.src='viewer.js?v=a8b1d9197fe3';
  viewer.onload=()=>{
   if(CONFIG.viewerOnly){
-   const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=f6f04f24f788':hierarchyView?'main-view.js?v=ece4ae924f41':'mailbox-view.js?v=b64a59151d82';
+   const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=23fffb55618a':hierarchyView?'main-view.js?v=ece4ae924f41':'mailbox-view.js?v=b64a59151d82';
    mailbox.onerror=()=>{document.querySelector('.viewerPanel h2').textContent=englishPage ? 'Could not load the 3D viewer.' : 'Mailbox viewer failed to load';};
    document.body.appendChild(mailbox);return;
   }
@@ -114,7 +114,7 @@ script.onload=async()=>{
 };
 async function loadModel() {
  if (picoBox || apexProduct) {
-  const dependencies = apexProduct ? ['print-catalog.js?v=0f28753982a1', 'print-catalog-preview.js?v=a66d19ce6235', 'apex-print.js?v=d7400ec0c2ce'] : ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
+  const dependencies = apexProduct ? ['print-catalog.js?v=0f28753982a1', 'print-catalog-preview.js?v=a66d19ce6235', 'apex-print.js?v=c590db958718'] : ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
     'button-window', 'surface-defaults', 'surface-design', 'pico-latch-tip', 'pico-spring-inspection', 'pico-print-times']
     .map(file => 'versions/' + file + '.js?v=ece4ae924f41');
   if(picoBox) dependencies.push('print-catalog.js?v=ece4ae924f41', 'print-catalog-preview.js?v=a66d19ce6235');

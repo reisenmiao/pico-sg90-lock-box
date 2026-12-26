@@ -1,4 +1,4 @@
-"""Rebuild the APEX print-only STEP and textured GLB after revising the camera and deck.
+"""Rebuild the APEX print-only STEP and textured GLB from the assembled parts.
 
 Run with cadquery-ocp and numpy after regenerating the FCStd and fourteen fastener
 BREPs in assembly coordinates. Use --output for a separate verification folder.
@@ -34,12 +34,18 @@ from OCP.TopExp import TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Shape
 
+if __package__:
+    from . import charger_lead
+else:
+    import charger_lead
+
 ROOT = Path(__file__).resolve().parents[2]
 BASE = 'APEX-03-Balance'
 PARTS = ROOT / 'output' / BASE
 STEP = BASE + '.step'
 GLB = BASE + '-preview.glb'
 COVER_HARDWARE = {'13 • Cover screw': 'CoverScrew', '13 • Cover nut': 'CoverNut'}
+RING = '10 • Charger retaining ring'
 
 
 def camera_hardware():
@@ -79,7 +85,7 @@ def write_step(parts, path):
     # The upstream STEP contains just the printable assembly, in this order.
     names = ['Deck', 'Strut_1', 'Strut_2', 'Strut_3', 'Canopy', 'Pendant',
              'Sleeve_1', 'Sleeve_2', 'Sleeve_3', *['Stop_' + str(i) for i in range(1, 7)],
-             'Clamp_1', 'Clamp_2', 'Jaw_1', 'Jaw_2', 'Jaw_3', 'Jaw_4', 'Shim', 'CableCover']
+             'Clamp_1', 'Clamp_2', 'ChargerRing', 'Shim', 'CableCover']
     body = TopoDS_Compound()
     builder = BRep_Builder()
     builder.MakeCompound(body)
@@ -117,8 +123,12 @@ def write_step(parts, path):
     for exported, name in zip(each(reader.OneShape()), names, strict=True):
         if not BRepCheck_Analyzer(exported).IsValid():
             raise ValueError(f'Invalid exported STEP solid: {name}')
-        np.testing.assert_allclose(properties(exported), properties(parts[name]),
-                                   atol=1e-5, rtol=1e-8, err_msg=name)
+        actual, expected = properties(exported), properties(parts[name])
+        np.testing.assert_allclose(actual[:6], expected[:6], atol=1e-5, rtol=1e-8, err_msg=name)
+        # STEP approximates the rolling fillets on the cover with splines.
+        # Compare volumes in mm³ independently of the six linear bounds.
+        np.testing.assert_allclose(actual[6], expected[6], atol=1e-4 if name=='CableCover' else 1e-5,
+                                   rtol=1e-8, err_msg=name)
     print(f'STEP checked {len(names)} printed solids for validity, position and volume.')
 
 
@@ -168,7 +178,7 @@ def add_cover_hardware(model, nodes, chunks):
     """Allocate separate geometry for the two fasteners in the existing scene."""
     scene = model['scenes'][model['scene']]
     for label in COVER_HARDWARE:
-        # Match the material and glTF layout of the charger stop hardware.
+        # Match the material and glTF layout of the charger ring hardware.
         source = nodes['10 • Charger ' + label.split()[-1]]
         src, = model['meshes'][source['mesh']]['primitives']
         def reserve(index):
@@ -187,6 +197,94 @@ def add_cover_hardware(model, nodes, chunks):
         nodes[label] = node
 
 
+def replace_stops(model, chunks):
+    """Keep the first orange mesh slot for the ring and remove the other three."""
+    scene, = model['scenes']
+    nodes, meshes = model['nodes'], model['meshes']
+    # This Blender export is a flat scene with one unique mesh per root.
+    assert scene['nodes'] == [n['mesh'] for n in nodes] == list(range(len(meshes)))
+    old = [i for i, n in enumerate(nodes) if n['name'].startswith('10 • Charger stop ')]
+    assert len(old) == 4
+    nodes[old[0]]['name'] = meshes[old[0]]['name'] = RING
+    removed = set()
+    for i in reversed(old[1:]):
+        prim, = meshes.pop(i)['primitives']
+        removed.update([prim['indices'], *prim['attributes'].values()])
+        nodes.pop(i)
+    scene['nodes'] = list(range(len(nodes)))
+    for i, node in enumerate(nodes):
+        node['mesh'] = i
+
+    # Discard the unused geometry too. The wallpaper PNG owns a separate view.
+    def compact(items, skip):
+        keep = [i for i in range(len(items)) if i not in skip]
+        items[:] = [items[i] for i in keep]
+        return {old: new for new, old in enumerate(keep)}
+
+    removed_views = {model['accessors'][i]['bufferView'] for i in removed}
+    ids = compact(model['accessors'], removed)
+    views = compact(model['bufferViews'], removed_views)
+    compact(chunks, removed_views)
+    for mesh_data in meshes:
+        for prim in mesh_data['primitives']:
+            prim['indices'] = ids[prim['indices']]
+            prim['attributes'] = {k: ids[i] for k, i in prim['attributes'].items()}
+    for item in model['accessors'] + model['images']:
+        item['bufferView'] = views[item['bufferView']]
+
+    # Move each screw and nut together along the original slot, preserving Z.
+    by_name = {n['name']: n for n in nodes}
+    for i, angle in enumerate((55, 125, 235, 305)):
+        a = np.deg2rad(angle)
+        direction = np.array([np.cos(a), 0, -np.sin(a)])
+        suffix = f'.{i:03d}' if i else ''
+        for kind in ('screw', 'nut'):
+            node = by_name[f'10 • Charger {kind}{suffix}']
+            prim, = meshes[node['mesh']]['primitives']
+            pos = model['accessors'][prim['attributes']['POSITION']]
+            center = (np.array(pos['min']) + np.array(pos['max'])) / 2
+            shift = (.040 - .04625) * direction
+            np.testing.assert_allclose((center + shift)[[0, 2]], .040 * direction[[0, 2]],
+                                       atol=1e-7)
+            node['translation'] = shift.tolist()
+    return by_name
+
+
+def position_references(model, nodes, chunks):
+    """Seat the puck at Z6.8–12.8 mm with the phone back at Z14 mm."""
+    # The source uses metres, Y up, and a 2 mm shim. Lower the puck and
+    # strain relief together. Blend the lead back into the fixed deck path.
+    drop = .0012
+    for part in ('shell', 'pad', 'ring', 'mark', 'boot'):
+        nodes['12 • Charger ' + part]['translation'] = [0, -drop, 0]
+    prim, = model['meshes'][nodes['12 • Charger cable']['mesh']]['primitives']
+    pos, nrm = (model['accessors'][prim['attributes'][k]] for k in ('POSITION', 'NORMAL'))
+    xyz, normals = (np.frombuffer(chunks[a['bufferView']], '<f4').reshape(a['count'], 3).copy()
+                    for a in (pos, nrm))
+    # GLB is Y-up and uses metres. Preserve the tail byte-for-byte.
+    x, z = xyz[:, :2].T.astype(float) * 1000
+    moving = x > -75
+    charger_lead.bend(x, z, 9.8, (normals[:, 0], normals[:, 1]))
+    xyz[moving, 0], xyz[moving, 1] = x[moving] / 1000, z[moving] / 1000
+    chunks[pos['bufferView']] = xyz.tobytes()
+    chunks[nrm['bufferView']] = normals.tobytes()
+    pos.update(min=xyz.min(axis=0).tolist(), max=xyz.max(axis=0).tolist())
+
+    # The source phone already sits at Z14 with the camera at +X over
+    # the lettering. Rotate its display to match the physical device.
+    for label, node in nodes.items():
+        if label.startswith('05 • Display') or label in ('05 • Phone wallpaper', '05 • Phone white'):
+            tx, ty, tz = node.get('translation', [0, 0, 0])
+            x, y, z, w = node.get('rotation', [0, 0, 0, 1])
+            q = np.array([z, w, -x, -y])
+            node['rotation'] = (q / np.linalg.norm(q)).tolist()
+            if label == '05 • Phone white':
+                tx += .006  # home indicator near the port
+            node['translation'] = [-tx, ty, -tz]
+        elif label in ('05 • Phone iron', '05 • Phone iron.001'):
+            node['translation'] = [0, 0, .040]  # paired lenses on left in rear view
+
+
 def write_glb(parts, path):
     # Preserve the packaged phone texture, unrelated camera and frame meshes,
     # material definitions and node hierarchy. Each source accessor owns a view.
@@ -195,10 +293,12 @@ def write_glb(parts, path):
     views = model['bufferViews']
     chunks = [binary[v['byteOffset']:v['byteOffset']+v['byteLength']] for v in views]
     plastic = next(i for i, m in enumerate(model['materials']) if m['name'] == 'plastic')
-    nodes = {n['name']: n for n in model['nodes']}
+    nodes = replace_stops(model, chunks)
+    position_references(model, nodes, chunks)
     add_cover_hardware(model, nodes, chunks)
     updates = {'07 • Pendant': 'Pendant', '07 • Orange clamp': 'Clamp_1',
                '07 • Orange clamp.001': 'Clamp_2', '01 • Plinth': 'Deck',
+               '11 • Charger spacer': 'Shim', RING: 'ChargerRing',
                '13 • Cable cover': 'CableCover', **COVER_HARDWARE}
     hardware = dict(camera_hardware())
     updates.update(hardware)
@@ -226,9 +326,9 @@ def write_glb(parts, path):
                                                atol=1e-5, err_msg=name)
                 for key, op in [('min', np.min), ('max', np.max)]:
                     extents = op(array, axis=0)
-                    if label in COVER_HARDWARE or name in ('Deck', 'CableCover'):
-                        # The cover gains a new fixing point. Validate the new
-                        # extents against CAD, not the pre-modification mesh.
+                    if label in COVER_HARDWARE or name in ('Deck', 'CableCover', 'Shim', 'ChargerRing'):
+                        # The revised charger parts have new outlines. Check
+                        # their extents against the assembled CAD solids.
                         xmin, ymin, zmin, xmax, ymax, zmax, _ = properties(parts[name])
                         expected = (xmin, zmin, -ymax) if key == 'min' else (xmax, zmax, -ymin)
                         np.testing.assert_allclose(extents * 1000, expected,

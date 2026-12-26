@@ -35,9 +35,9 @@ from OCP.TopTools import TopTools_FormatVersion
 from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
 
 if __package__:
-    from . import cover_track
+    from . import cover_track, charger_stop, charger_ring
 else:
-    import cover_track
+    import cover_track, charger_stop, charger_ring
 
 ROOT = Path('output/APEX-03-Balance')
 DOC = ROOT / 'APEX-03-Balance.FCStd'
@@ -250,6 +250,7 @@ def check_usb(pendant,fasteners):
 
 def export_doc(files,parts):
     doc = ET.fromstring(files['Document.xml'])
+    charger_ring.replace_stops(doc,files)
     for name,s in parts.items():
         record = doc.find(f"./ObjectData/Object[@name='{name}']")
         shape = record.find(".//Property[@name='Shape']")
@@ -258,14 +259,23 @@ def export_doc(files,parts):
         ref = shape.find('Part')
         ref.attrib.pop('ElementMap',None)
         ref.attrib.pop('HasherIndex',None)
-        if shape.find('ElementMap') is not None:
-            shape.remove(shape.find('ElementMap'))
+        for tag in ('ElementMap', 'ElementMap2'):
+            if shape.find(tag) is not None:
+                shape.remove(shape.find(tag))
         files.pop(name+'.Shape.Map.txt',None)
         files[ref.get('file')] = brep(s)
         if name=='Deck':
-            note = 'Cable cover guides with open loading ends and a recessed screw slot underneath.'
+            note = 'Flat 8 mm deck beside the cable cover rails. Load the hooks from the charger end.'
+            record.find(".//Expression[@path='ShimThickness']").set('expression','0.8 mm')
+            record.find(".//Property[@name='ShimThickness']/Float").set('value','0.8')
+            record.find(".//Property[@name='Charger']/String").set('value','Ø56 × 6 mm with 0.8 mm shim')
+        elif name=='Shim':
+            note = 'Ø56 × 0.8 mm spacer. Center it on the deck vent.'
+            record.find(".//Property[@name='Label']/String").set('value','Charger shim (Ø56 × 0.8 mm)')
+        elif name=='ChargerRing':
+            note = 'Ø53.2 mm open face. Face the flat edge toward the sliding cover. Fit four M2.5 × 6 mm screws.'
         elif name=='CableCover':
-            note = '59 x 25 mm cover, 10 mm travel. Drop the nut into the underside pocket and slide to the screw hole. Fit one M2.5 x 10 from below.'
+            note = '56 × 25 mm cover, 4.2 mm step with a 15 mm radius, 10 mm travel. Drop the nut into the underside pocket and slide to the screw hole. Fit one M2.5 x 10 from below.'
             record.find(".//Property[@name='Label']/String").set('value','Cable cover (slide and tighten M2.5)')
         elif name=='Pendant':
             note = f'6 rectangular seats {WIDTH} x {LENGTH} mm. Depth 5.2 mm at panels and 2.0 mm at USB posts.'
@@ -297,7 +307,10 @@ def build():
     cover_track.validate(rails,lock)
     parts.update(rails)
     fasteners.update(lock)
-    return files,parts,fasteners
+    standard=charger_stop.revise(shapes)
+    raised=charger_stop.revise(shapes,raised=True)
+    return files,parts,fasteners,standard,raised
+
 
 
 def triangles(shape):
@@ -413,14 +426,14 @@ def printed_screws(data):
 def write_web(prefix,data):
     WEB.write_text(prefix+'window.PRODUCT_DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n')
 
-def web(parts,hw):
+def web(parts,hw,standard,raised):
     # Keep independently built accessories and split-deck data.
     original = WEB.read_text()
     prefix,text = original.split('window.PRODUCT_DATA=',1)
     data = json.loads(text.rstrip().removesuffix(';'))
     def byname(section,n):
         return next(p for p in data[section] if p['name']==n)
-    for name,s in parts.items():
+    for name,s in {**parts,**standard}.items():
         p = byname('parts',name)
         p.update(mesh([(triangles(s),p['runs'][0][1])]))
     printed_screws(data)
@@ -457,7 +470,28 @@ def web(parts,hw):
     ]
     data['extras'] = [p for p in data['extras'] if p['name'] not in ('CoverScrew','CoverNut')]
     cover_track.web(data,hw)
-    for f in (*data['revisions'],cover_track.COVER,cover_track.DECK,cover_track.COUPON,
+    charger_stop.web_references(data)
+    data.pop('shimSTL',None)
+    data['raisedMount']=[]
+    for name,s in raised.items():
+        p=byname('parts',name)
+        p['title']='Charger shim · Ø56 × 0.8 mm' if name=='Shim' else 'Charger stop '+name[-1]+' · M2.5'
+        alt=dict(p,name=name+'Raised',title='Charger shim · Ø56 × 7 mm' if name=='Shim' else 'Raised charger stop '+name[-1]+' · M2.5')
+        alt.update(mesh([(triangles(s),p['runs'][0][1])]))
+        data['raisedMount'].append(alt)
+    if __package__:
+        from .cover_plates import ring_previews
+    else:
+        from cover_plates import ring_previews
+    data['chargerRing']=dict(name='ChargerRing',family='ChargerRing',title='Charger ring cover',
+                             **mesh([(triangles(charger_ring.ring()),'ff590a')]))
+    colors=('222c38','ff590a','8296a6','222c38')
+    data['ringKit']=[dict(name=f'RingTest{i+1}',title=title,**mesh([(tris,color)]))
+                     for i,((title,tris),color) in enumerate(zip(ring_previews(ROOT),colors,strict=True))]
+    byname('extras','Charger')['title'] = 'Wireless charger · Ø56 × 6 mm'
+    for f in (*data['revisions'],charger_ring.STL,charger_ring.KIT,charger_ring.TEST,
+              charger_stop.STL,charger_stop.SHIM,charger_stop.HIGH_STL,
+              charger_stop.HIGH_SHIM,'Charger-raised.3mf',cover_track.COVER,cover_track.DECK,cover_track.COUPON,
               'Charger-mount.3mf','Charger-test.3mf','Plate-A.3mf','05-Pendant-x1.stl','09-Orange-clamp-x2.stl','00h-Panel-fastener-fit.stl',
               'Camera-mount.3mf','Plate-B.3mf','Conversion-B.3mf','Test-prints.pdf',
               'APEX-03-Balance.FCStd','APEX-03-Balance.step','APEX-03-Balance-preview.glb'):
@@ -477,16 +511,27 @@ def main():
         printed_screws(data)
         write_web(prefix,data)
         return
-    files,parts,fasteners = build()
+    files,parts,fasteners,standard,raised = build()
     if args.web:
-        web(parts,fasteners)
+        web(parts,fasteners,standard,raised)
     else:
-        export_doc(files,parts)
+        if __package__:
+            from . import charger_check
+        else:
+            import charger_check
+        fit = {**parts, **{f'Stop_{i}':read(files[f'Stop_{i}.Shape.brp']) for i in range(1,7)}}
+        charger_check.validate({**fit,**standard})
+        charger_check.validate({**fit,**raised},raised=True)
+        mounting = dict(ChargerRing=charger_ring.ring(),Shim=standard['Shim'])
+        charger_check.validate_ring({**fit,**mounting})
+        export_doc(files,{**parts,**mounting})
+        cover_track.prints(parts)
+        charger_ring.print_ring(mounting['ChargerRing'])
         args.hardware.mkdir(parents=True,exist_ok=True)
         for name,part in fasteners.items():
             (args.hardware/(name+'.brp')).write_bytes(brep(part))
         prints(parts)
-        cover_track.prints(parts)
+        charger_stop.prints(standard,raised)
 
 if __name__=='__main__':
     main()

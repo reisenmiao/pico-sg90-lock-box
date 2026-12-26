@@ -122,6 +122,13 @@ body:has(#model.apex-workspace:not([hidden])) .project-nav a[aria-current=page] 
   background:white;color:var(--ink);border:1px solid var(--line);border-radius:7px;
   font-size:13px;font-weight:600;text-decoration:none;padding:8px 11px
 }
+#apex-charge-fit .apex-fit-actions {flex:1 1 auto}
+#model #apex-charge-fit .apex-deck-views button {
+  background:transparent;border-color:transparent;color:#425368
+}
+#model #apex-charge-fit .apex-deck-views button[aria-pressed=true] {
+  background:var(--ink);color:white
+}
 #model .apex-charge a:last-of-type {
   background:var(--ink);color:white;border-color:var(--ink)
 }

@@ -37,11 +37,13 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   const split = !!(mainDeck && deckArc && deckLink);
   const deck = plate('Plate-A','Plate A','Bambu Lab A1 · One piece');
   const full = plate('Plate-B','Plate B','Frame kit · 16 parts');
-  const charger = plate('Charger-mount','Charger mount','4 stops, cover + 2 mm shim');
+  const ring = plate('Charger-ring','Ring kit','Ring, Ø56 × 0.8 mm shim + cover');
+  const charger = plate('Charger-mount','Standard charger kit','4 × 9.8 mm stops, 0.8 mm shim + cover');
+  const raisedCharger = plate('Charger-raised','Raised charger kit','4 × 16 mm stops, 7 mm shim + cover');
   const conversion = plate('Conversion-B','Conversion B','Twin upgrade · 10 parts');
   const camera = plate('Camera-mount','Camera mount','Pendant + 2 panels');
   if (!split) plates.append(deck);
-  plates.append(full, conversion, charger, camera, pdf);
+  plates.append(full, conversion, ring, charger, raisedCharger, camera, pdf);
   heading.append(intro, plates);
   shell.append(heading);
   const bar = make('div', '', 'catalog-browsebar');
@@ -75,8 +77,9 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     make('summary', 'Print settings · PETG · 0.4 mm nozzle · 0.20 mm layers'),
     make('p', 'Print at 100% in millimetres. Start with a 0.4 mm nozzle, 0.20 mm layers, four perimeters, five top and bottom layers and 20% infill.'),
     make('p', 'Test estimates use a Bambu Lab A1 with one PETG color, no supports and no brim. For orange panels, assign their color in the slicer or print them separately.'),
-    make('p', 'For a new stand, print one deck, Plate B and Charger mount. The four charger stops also support the phone. For a Twin conversion, use Conversion B in place of Plate B.'),
-    make('p', 'The hooked cable cover needs the matching deck. Drop the nut into the rectangular pocket underneath the cover and slide it to the screw hole. Fit one M2.5 × 10 mm screw from below the deck. The charger mount includes a 2 mm shim for a 6 mm puck. Use Charger fit to size the shim or leave it out for an 8 mm puck. Reuse the stops and cover from the test plate to skip Charger mount.'),
+    make('p', 'For a new stand, print one deck, Plate B and one charger kit. For a Twin conversion, use Conversion B in place of Plate B.'),
+    make('p', 'All kits fit a Ø56 × 6 mm puck. Print the ring with the flat phone side down. Use one Ø56 × 0.8 mm shim for the ring or standard clips. Raised clips use the 7 mm shim, cable channel up. Print the cable cover hooks up with build-plate supports under the low end.'),
+    make('p', 'With the seat empty, slide the cable cover into its rails and secure it with one M2.5 × 10 mm screw from below. Center the chosen shim and puck. Lower the ring with its flat edge toward the cover, or fit the four clips facing inward. Fasten with four M2.5 × 6 mm screws from above and nuts underneath.'),
     make('p', 'Select your printer and material in the slicer. The 244 mm one-piece deck leaves 6 mm per side on the A1. Check bed exclusions and brim clearance. Rearrange the other A1 plates for your own bed before slicing.'),
     make('p', 'For a Twin upgrade, keep the three legs and three spacers. Replace the deck. Conversion B supplies the roof, pendant, two clamp panels and all six M2.5 guides.'),
     make('p', 'If an earlier Balance uses M3 side guides, reprint the deck and both side guides. Keep existing M2.5 end guides. Check that the nuts slide freely in all six tracks.'),
@@ -90,7 +93,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   shell.append(settings);
   const chargerInfo = make('section','','apex-thread-kit apex-charger-info');
   const fitText = make('div');
-  const adjust = make('button','Adjust charger');
+  const adjust = make('button','Compare kit heights');
   adjust.onclick=adjustCharger;
   const slideDemo = make('button','Test cover slide');
   slideDemo.onclick=testCover;
@@ -121,7 +124,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   const next = make('section', '', 'apex-thread-kit');
   const reuse = make('div');
   reuse.append(make('h3','After all ten checks pass'),
-    make('p','Keep the guide (04a), pendant (05), spacer (06), both panels (09), four stops (10), matching shim (11) and cover (12). Set aside samples 00a–00h. Print your chosen deck and the 11 parts on Plate B after tests. Skip the regular Plate B and Charger mount.'));
+    make('p','Keep the guide (04a), pendant (05), spacer (06), both panels (09) and cover (12). The test plate supplies the standard stops (10) and shim (11). For the ring, use the ring test plate with one 0.8 mm shim (11) instead. Set aside samples 00a–00h. Print your chosen deck and the 11 parts on Plate B after tests.'));
   const remaining = make('div','','apex-plates');
   if (!split) remaining.append(plate('Plate-A','Plate A','1 round deck'));
   remaining.append(plate('Plate-B-after-tests','Plate B after tests','11 remaining parts'));
@@ -142,16 +145,17 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     grid.dataset.filter = key;
     full.hidden = !!key && key !== 'frame';
     charger.hidden = full.hidden && key !== 'charger';
+    ring.hidden = raisedCharger.hidden = charger.hidden;
     if (split) deckOptions.hidden = charger.hidden && key !== 'deck' && !test;
     else deck.hidden = charger.hidden;
     const fit=chargerFit();
-    chargerInfo.hidden = key !== 'charger' && ((!test && !!key) || fit.stock);
-    fitText.replaceChildren(make('h3','Charger fit · '+fit.size),
-      make('p',fit.note+' '+(fit.stock
-        ? 'The test and mount plates include this shim. Try your cable and all four stops on the test plate first.'
-        : 'Remove the stock 2 mm shim from the test and mount plates before slicing.')));
-    chargerInfo.replaceChildren(fitText,adjust,slideDemo);
-    if(fit.shim) chargerInfo.append(fit.shim);
+    chargerInfo.hidden = key !== 'charger' && !test;
+    fitText.replaceChildren(
+      make('h3',fit.size+' · '+(fit.useRing ? 'Ring' : fit.raised ? 'Raised clips' : 'Standard clips')+' kit in preview'),
+      make('p',fit.note),
+      make('p',test
+        ? 'Test print 3 is for standard clips. For the ring and matching 0.8 mm shim, choose Ring fit test under Charger.'
+        : 'Choose one kit. The ring and standard clips both use the Ø56 × 0.8 mm shim. Install either the ring or four clips.'));
     conversion.hidden = key !== 'frame';
     camera.hidden = key !== 'camera';
     pdf.hidden = key === 'screws';
@@ -171,7 +175,6 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     for (const card of grid.children) {
       card.hidden = !!key && card.dataset.category !== group && !(key==='deck' && card.dataset.deck) &&
         !(key==='charger' && card.dataset.charger) && !(key==='camera' && card.dataset.camera);
-      if(card.dataset.charger==='stock-shim' && !fit.stock) card.hidden=true;
       const checks = card.querySelector('.apex-checks');
       if (checks) checks.open = test;
       if (!card.hidden) visible++;
@@ -228,14 +231,14 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     if(number==='00h') card.dataset.camera='fit';
     if(number.startsWith('01')) card.dataset.deck='part';
     if(number==='00g'||card.dataset.deck) card.dataset.charger='part';
-    if(number==='11') card.dataset.charger='stock-shim';
     card.dataset.category = group;
     const body = make('div', '', 'purchase-body');
     const actions = make('div', '', 'purchase-actions');
     const optional = group === 'Fit checks' || group === 'Screws';
+    const format = file.endsWith('.3mf') ? '3MF' : 'STL';
     actions.append(
-      make('span', (optional||number==='11' ? 'Optional · ' : '') + 'Qty ' + quantity),
-      download(file, 'Download STL', 'Download STL for ' + title)
+      make('span', (optional ? 'Optional · ' : '') + 'Qty ' + quantity),
+      download(file, 'Download '+format, 'Download '+format+' for ' + title)
     );
     body.append(
       make('small', number+' · '+finish, 'catalog-category'),
@@ -248,7 +251,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
           top:'The 5.2 × 6.2 mm pocket is 5.2 mm deep. Slide the nut in with its flats parallel to the long walls.',
           bottom:'Both through-holes are Ø3.1 mm. The orange clamp has a Ø5.8 mm recess for the screw head.'
         })
-      : previews.part(id,title,() => [mesh],eye);
+      : Array.isArray(mesh) ? previews.plate(id,title,mesh,eye) : previews.part(id,title,() => [mesh],eye);
     card.append(preview,body);
     return card;
   }
@@ -277,6 +280,8 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
     Printed45:'Pass through the inner roof holes, spacers and empty pendant. Fit metal screws before mounting the camera.',
     PrintedNut:'Fits both printed screw lengths. The nut measures 5.5 mm across flats and 2.4 mm thick.'
   };
+  // Look across the first stop at a low angle to show the lip over the rim.
+  const stopEye = [.64,-.84,.24];
   grid.append(
     testPlate(1,'Frame joints and guides','Fit-checks.3mf',data.samples,[.12,-1,1.45],
       '1 h 30 min · 27.8 g','Keep guide and spacer',[
@@ -291,11 +296,11 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
         ['Pin clearance · 05 + two 09 panels','Unplug the board and seat it lens down. Count from the antenna. Fit the slots over pins 1–3 and 9–11 on both rows. Face the recesses up. Fit four M2.5 × 10 mm nylon screws with matching nuts in the rectangular pockets underneath. The panels should rest on plastic and clear the pins, ribbon and microSD socket.'],
         ['USB-C supports · 05','Check the 24.9 mm post spacing on your board. Seat both nuts in the rectangular pockets. Fit two M2.5 × 10 mm nylon screws with 1 mm insulating washers, flats toward the ports. Both plugs should seat with no board flex or solder contact. The gap below each socket is 0.24 mm in CAD.']
       ]),
-    testPlate(3,'Wireless charger','Charger-test.3mf',data.chargerKit,[1,-.15,1.55],
-      null,'Keep stops, cover and matching shim',[
-        ['Test the four stops · 00g + 10','Point the raised ends inward. Fit four M2.5 × 6 mm screws with nuts underneath. Check 10 mm of travel and make sure the screw tips clear the desk.'],
-        ['Fit shim and cover · 11 + 12','With the hooks up, drop the nut into the rectangular pocket and slide it to the round hole. Feed the plug edgewise and hold the lead low. Lower both hooks by the empty seat and slide toward the rear leg. Fit one M2.5 × 10 mm screw up through the recessed slot under the deck. Add shim and puck. Leave 0.25 mm at the puck and tighten gently.'],
-        ['Try the phone','Match the four tail marks, then tighten gently. Check the camera bump clears the puck, the phone rests flat and charging starts. Lift the phone and confirm the puck stays seated.']
+    testPlate(3,'Standard charger · Ø56 × 6 mm','Charger-test.3mf',data.chargerKit,[1,-.15,1.55],
+      null,'Keep stops, cover and 0.8 mm shim',[
+        ['Fit the cover · 00g + 12','Support the low end from the build plate. With the hooks up, slide the nut from the rectangular pocket to the screw hole. Feed the plug edgewise and hold the lead low. Lower both hooks by the empty seat. Check 10 mm of travel toward the rear leg and secure with one M2.5 × 10 mm screw from below.'],
+        ['Secure the puck · 11 + 10','Place the Ø56 × 6 mm puck on the 0.8 mm shim. Fit the four 9.8 mm stops with their lips inward. Use four M2.5 × 6 mm screws from above and nuts underneath. Leave a 0.25 mm side gap so each lip overlaps the rim by 1.95 mm. Tighten gently and check that the screw tips clear the desk.'],
+        ['Try the phone','Check that the phone sits flat and charges across the 1.2 mm gap. Lift it and confirm the puck stays seated. If the camera bump touches the deck, replace all four stops and the shim with 10R and 11R for 6.2 mm more clearance.']
       ]),
     tile('01','Frame','One-piece deck',1,'Bambu Lab A1',
       'Print the complete Ø244 mm deck flat. Clear both rail entrances and the recessed screw slot underneath for the hooked cable cover (12).',
@@ -311,15 +316,27 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
         'Fit four M2.5 metal nuts in the rectangular top pockets. Insert four M2.5 × 6 mm socket-head screws from below. Tighten gently and check the deck sits flat.',
         deckLink,'01c-Deck-link-x2.stl',[.25,-1,1.5])
     ] : []),
-    tile('10','Charger','Sliding charger stop',4,'Signal orange',
-      'Point the raised ends toward the charger. Each slide uses an M2.5 × 6 mm screw and a nut under the deck.',
-      part('Jaw'),files.Jaw,[.2,-1,.85]),
-    tile('11','Charger','Charger shim · 2 mm',1,'Silver grey',
-      'Use this shim for a 6 mm puck. For other thicknesses, select Charger fit in Main View to download a matching shim.',
+    tile('10B','Charger','Charger ring cover',1,'Signal orange',
+      'Print flat with the phone side down. Use shim 11 and face the flat edge toward the cable cover. Secure the ring with four M2.5 × 6 mm screws and nuts underneath. The Ø53.2 mm opening leaves the charging face exposed.',
+      data.chargerRing,files.ChargerRing,[.42,-.8,1.35]),
+    tile('11R','Charger','Charger shim · Ø56 × 7 mm',1,'Silver grey',
+      'Place the flat base on the deck. Align the cable channel with the rear cover, channel up. Use only with the four raised stops.',
+      data.raisedMount.find(p=>p.family==='Shim'),files.RaisedShim,[-.8,-.4,1.15]),
+    tile('00g + 10B','Charger','Ring fit test',1,'4 pieces',
+      'Test the seat, ring, 0.8 mm shim and stepped cover before printing the deck. Check the cable bend and verify the puck stays seated when you lift the phone.',
+      data.ringKit,'Charger-ring-test.3mf',[.25,-.6,1.6]),
+    tile('10','Charger','Standard stop · 9.8 mm',4,'Signal orange',
+      'Seat the puck on shim 11 first. Slide each lip 1.95 mm over the rim. Secure each stop with an M2.5 × 6 mm screw and a nut under the deck.',
+      part('Jaw'),files.Jaw,stopEye),
+    tile('11','Charger','Standard shim · Ø56 × 0.8 mm',1,'Silver grey',
+      'Center one shim under the Ø56 × 6 mm puck. Pair it with the ring (10B) or four standard stops (10). The standard test plate includes this set.',
       part('Shim'),files.Shim,[.15,-1,1]),
+    tile('10R','Charger','Raised stop · 16 mm',4,'Signal orange',
+      'Seat the puck on shim 11R first. Point all four lips inward, 1.95 mm over the rim. Use one M2.5 × 6 mm screw and a nut underneath each stop.',
+      data.raisedMount.find(p=>p.family==='Jaw'),files.RaisedJaw,stopEye),
     tile('12','Charger','Sliding cable cover',1,'Matte graphite',
-      'Print the 59 × 25 mm rectangle with both hooks up. Drop the nut into the pocket and slide it to the round hole. Engage the rails by the empty puck seat and lock with one M2.5 × 10 mm screw from below.',
-      part('CableCover'),files.CableCover,[.25,-1,-1.2]),
+      'The 56 mm cover has a rounded 4.2 mm step. Face the high end toward the puck. Print hooks up with build-plate supports under the low end. Drop the nut into the pocket and slide it to the round hole. Engage the rails by the empty puck seat and lock with one M2.5 × 10 mm screw from below.',
+      part('CableCover'),files.CableCover,[.25,-1,.44]),
     tile('02','Frame','Twin leg',3,'Silver grey',
       'Print all three legs on their broad faces. Each leg has two straight slots.',
       flatLeg(data.parts.find(p => p.name === 'Strut_3')),files.Strut,[.18,-.6,1]),
@@ -377,7 +394,7 @@ window.mountApexPrint = function mountApexPrint(container, data, files, adjustCh
   for (const line of [
     '6 × M3 × 16 mm socket-head screws for the feet and canopy',
     '3 × M3 × 45 mm socket-head screws for the camera suspension',
-    '4 × M2.5 × 6 mm socket-head screws for the adjustable charger stops',
+    '4 × M2.5 × 6 mm socket-head screws for the charger ring or four stops',
     ...(split ? ['For the split deck only, add 4 × M2.5 × 6 mm socket-head screws and 4 M2.5 metal nuts, 5 mm across flats and 2 mm thick.'] : []),
     '1 × M2.5 × 10 mm socket-head screw under the deck for the sliding cable cover',
     (ends.length+sides.length)+' × M2.5 × 10 mm socket-head screws for the four end guides and two side guides',
