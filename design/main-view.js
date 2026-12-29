@@ -1209,7 +1209,7 @@
     const timeCards = new Map();
     const catalogPreviews = createPrintCatalogPreview(make, setViewLink, new URL(document.currentScript.src).search);
     const grid = make('div');
-    let refreshPrintMaterial, instructions = printList, hatCard;
+    let refreshPrintMaterial, instructions = printList, hatCard, hornCard;
     function printDuration(seconds) {
       if (seconds < 60) return seconds + ' s';
       if (seconds < 120 && seconds % 60) return '1 min ' + (seconds % 60) + ' s';
@@ -1234,6 +1234,7 @@
       });
       printViewButtons = catalog.viewButtons;
       hatCard = catalog.hatCard;
+      hornCard = catalog.hornCard;
       refreshPrintMaterial = catalog.refresh;
       instructions = catalog.assembly;
     } else {
@@ -1375,7 +1376,7 @@
       grid.append(printCard(item, 'print/'));
     }
     if (printProfiles) {
-      grid.append(hatCard);
+      grid.append(hatCard, hornCard);
       for (const item of badgeItems) grid.append(printCard(item, 'print-badges/'));
     }
     refreshPrintMaterial?.();

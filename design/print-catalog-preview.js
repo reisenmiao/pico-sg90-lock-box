@@ -343,7 +343,7 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
         }
       }
       if (card.board) camera = boardCamera ||= cameraFor(boardCanvas,tag);
-      else camera = regularCamera ||= cameraFor(regularCanvas);
+      else camera = regularCamera ||= cameraFor(regularCanvas,tag);
       chooseView(card.board ? (card.board.singleSided ? 'bare' : 'assembled') : null);
       showDownloads();
     }
@@ -482,6 +482,17 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
         return [colored(data[housing], housing, mini ? 'Spring carrier' : 'Guide housing', [.37,.59,.66]),
           colored(data[slider], slider, 'Slider', [.96,.64,.37])];
       }});
+    },
+    servoHorn({stem, diameter}, route, previewLinks) {
+      const title = 'SG90 servo horn · 21T Ø' + diameter + ' mm';
+      return media({id:stem, title, route, previewLinks,
+        eye:[-.36,-1,1.35], socketEye:[-.36,-1,-1.35], sideLabels:['Show flat face', 'Show socket side'],
+        iconNote:'Trial fit for a 21-tooth shaft measuring Ø' + diameter + ' mm across the tips. Print socket up at 100% and test with the drawer empty.',
+        note:'Print this face down. The retaining rib leaves only 0.30 mm of clearance. Keep this face flat.',
+        read:async () => {
+          const data = await load('pico-horn-meshes', () => picoHornMeshes);
+          return [colored(data[stem], stem, title, blue)];
+        }});
     },
     referenceHats(item, previewLinks) {
       const {key:id, name:title, view:route} = item;
