@@ -291,6 +291,68 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
   grid.append(...tests.map(projectCard), ...boards.map(fabricationCard));
   const hatCard = projectCard(hatSet);
 
+  function servoHornCard() {
+    const card = make('article'), body = make('div'), tag = make('small', 'Drawer part · Optional trial');
+    const title = 'SG90 servo horn', time = make('p'), sizes = make('fieldset');
+    const actions = make('div'), files = make('div');
+    card.className = 'purchase-tile';
+    card.dataset.category = 'parts';
+    card.setAttribute('aria-label', title);
+    body.className = 'purchase-body';
+    tag.className = 'catalog-category';
+    time.className = 'part-print-time';
+    time.setAttribute('aria-live', 'polite');
+    sizes.className = 'latch-choices';
+    sizes.append(make('legend', '21T shaft diameter'));
+    actions.className = 'purchase-actions';
+    files.className = 'catalog-download-buttons';
+    actions.append(make('span', 'Qty 1'), files);
+
+    function links({stem, diameter}) {
+      const stl = downloadLink('Download STL', 'fit-check/' + stem + '.stl');
+      const project = downloadLink('Download 3MF', projectFile({key:stem}));
+      const name = title + ' · 21T Ø' + diameter + ' mm';
+      stl.setAttribute('aria-label', 'Download STL for ' + name);
+      project.setAttribute('aria-label', 'Download ' + material + ' ' + name + ' (3MF)');
+      return [stl, project];
+    }
+    const route = variant => variant.diameter === '4.9' ? 'sg90-horn-49' : 'sg90-horn';
+    const requested = new URLSearchParams(location.search).get('view');
+    let selected = picoHornVariants.find(item => route(item) === requested) || picoHornVariants[0];
+    function update() {
+      const estimate = selected[material];
+      time.textContent = material + ' · ' + printDuration(estimate.seconds) + ' · ' + estimate.grams.toFixed(2) + ' g';
+      files.replaceChildren(...links(selected));
+    }
+    for (const variant of picoHornVariants) {
+      const media = previews.servoHorn(variant, route(variant), () => links(variant));
+      viewButtons.set(route(variant), media.querySelector('button'));
+      const label = make('label'), radio = make('input');
+      radio.type = 'radio';
+      radio.name = 'pico-horn-shaft';
+      radio.value = variant.diameter;
+      radio.checked = selected === variant;
+      if (radio.checked) card.append(media);
+      radio.onchange = () => {
+        selected = variant;
+        card.firstElementChild.replaceWith(media);
+        update();
+      };
+      label.append(radio, 'Ø' + variant.diameter + ' mm');
+      sizes.append(label);
+    }
+    const details = disclosure('Print and fit', 'catalog-card-details');
+    const reference = make('a', 'Servo shaft sizing reference');
+    reference.href = 'https://github.com/mezger/customizable-servo-arm#servo-splines';
+    details.append(make('p', 'Count 21 teeth and measure across the tips. Print one horn at 100% with the flat face down and the socket up.'),
+      make('p', 'Set the servo to 0° and fit the arm pointing inward. The housing rib retains the hub. Leave the flat face clear. Test 0–90° with the drawer empty. If it binds or slips, use the stock arm.'),
+      reference);
+    body.append(tag, make('h3', title), time, sizes, make('small', 'Single arm · 17.5 mm reach · Separate download'), details, actions);
+    card.append(body);
+    return {card, update};
+  }
+  const horn = servoHornCard();
+
   const resources = make('section'), printer = disclosure('Printer setup & plate estimates');
   const assembly = disclosure('Assembly instructions & board files'), latch = disclosure('How the drawer latch clicks');
   resources.className = 'catalog-resources';
@@ -333,6 +395,7 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
 
   function refresh() {
     const times = profiles[material];
+    horn.update();
     kitLabel.textContent = 'Download ' + material + ' projects (3MF ZIP)';
     kit.setAttribute('aria-label', kitLabel.textContent);
     kit.download = 'Pico-Drawer-INDX-8T-' + material + '.zip';
@@ -365,5 +428,5 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
     }
     filterCards();
   }
-  return {assembly, refresh, hatCard, viewButtons};
+  return {assembly, refresh, hatCard, hornCard:horn.card, viewButtons};
 }
