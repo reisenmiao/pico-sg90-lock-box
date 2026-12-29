@@ -496,6 +496,14 @@ function screwInstallPoint(q,p,progress,side=1,stand=20){
     'Fit pin retainer':['Fit side cover','Seat the side cover in the former guard pocket. The headed pins retain themselves.'],
     'Prepare parts':['Prepare parts','Separate the four hinge brackets, pins, guard and M2.5 hardware.']
    };
+   if(CFG.prototypeModel)Object.assign(instructions,{
+    'Insert both hinge pins':['Fit the steel pivots','Slide each Ø3 mm shaft outward from the middle. Both heads face the stopper.'],
+    'Tighten lower hinge screws':['Secure the long hinge','Install M2.5 × 5 mm PH1 screws from inside both shells.'],
+    'Tighten upper hinge screws':['Secure the short hinge','Use M2.5 × 5 mm PH1 screws from inside. Tighten only until seated.'],
+    'Tighten screws':['Secure both pairs of hinges','Use M2.5 × 5 mm PH1 screws from inside both shells.'],
+    'Secure pin retainer':['Secure side cover','Drive two M2.5 × 5 mm PH1 screws from the phone cavity into the tapped stopper.'],
+    'Fit pin retainer':['Fit side cover','Seat the stopper between the two heads after inserting both pins.'],
+   });
    steps=steps.map(s=>instructions[s[0]]||s);
   }
   duration=cadMode()?CAD_ASSEMBLY.CAMERA_SHOTS.at(-1)[0]-(assemblyMode==='hinges'?10:0):steps.length*5;el('assemblySeek').max=duration;rebuildSteps();

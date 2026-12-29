@@ -17,6 +17,8 @@ if(aliases.has(query.get('version'))){
 const version=Object.hasOwn(versions,query.get('version'))?query.get('version'):document.getElementById('productVersion').options[0].value;
 const picker=document.getElementById('productVersion');
 picker.value=version;
+const isPrototype=version==='prototype';
+const isSlideLock=isPrototype || version==='slider15';
 if(version==='timer-mailbox')document.getElementById('model').classList.add('mailbox-workspace');
 const picoBox = version === 'pico-lockbox-pcb';
 const apexProduct = version === 'apex-03-balance';
@@ -30,14 +32,14 @@ if(apexProduct){
 const hierarchyView = version === 'empty' || picoBox;
 if(hierarchyView)document.getElementById('model').classList.add('empty-workspace');
 if(picoBox) document.getElementById('model').classList.add('lockbox-workspace');
-if(version==='slider15'){
+if(isSlideLock){
  document.getElementById('viewer').dataset.poster='window';
  document.getElementById('partViewer').dataset.poster='board';
 }
 picker.onchange=()=>{
  const url=new URL(location.href);
  url.searchParams.set('version',picker.value);
- url.searchParams.delete('opening');
+ for(const key of ['opening','lid','hinge','plate','printList'])url.searchParams.delete(key);
  url.searchParams.delete('part');
  url.searchParams.delete('category');
  if(apexProduct)for (const key of ['leg','charger','thickness','fit','shim','phone','mount']) url.searchParams.delete(key);
@@ -45,7 +47,7 @@ picker.onchange=()=>{
 };
 const englishPage = document.documentElement.lang === 'en';
 document.getElementById('versionSummary').textContent=(englishPage ? 'Loading ' : 'Loading ')+versions[version]+'…';
-const script=document.createElement('script');script.src=apexProduct?'versions/apex-03-balance.js?v=6442cd987bff':'versions/'+(picoBox ? 'pico-lockbox' : version==='slider15' ? 'slider15-m25' : version)+'.js?v=ece4ae924f41';
+const script=document.createElement('script');script.src=isPrototype?'versions/prototype-m25.js':apexProduct?'versions/apex-03-balance.js?v=6442cd987bff':'versions/'+(picoBox ? 'pico-lockbox' : version==='slider15' ? 'slider15-m25' : version)+'.js?v=ece4ae924f41';
 script.onerror=()=>{document.getElementById('versionSummary').textContent=englishPage ? 'Could not load the model. Reload to try again.' : 'Model failed to load. Check the versions folder. ';};
 let rearPrintLoading;
 window.ensureRearPrint=()=>{
@@ -58,19 +60,25 @@ window.ensureRearPrint=()=>{
  return rearPrintLoading;
 };
 script.onload=async()=>{
- if(version==='slider15' && query.get('lid')!=='plain'){
+ if(isSlideLock && query.get('lid')!=='plain'){
   const load=src=>new Promise((resolve,reject)=>{
    const tag=document.createElement('script');
    tag.src=src;tag.onload=resolve;tag.onerror=reject;document.body.appendChild(tag);
   });
   try{
-   await Promise.all([load('slider15-tracks.js?v=2c85a28c4202'),load('versions/slider15-tracks.js?v=15db4e31fe5f')]);
+   if(isPrototype){
+    await Promise.all(['prototype-tracks.js','versions/prototype-tracks.js','prototype-print.js','versions/prototype-print.js'].map(load));
+   }else await Promise.all([load('slider15-tracks.js?v=2c85a28c4202'),load('versions/slider15-tracks.js?v=15db4e31fe5f')]);
    installTestLid(PRODUCT_DATA,window.TEST_LID);
   }catch(error){
    console.warn('Test lid unavailable. Loading plain lid.',error);
   }
  }
- if(version==='slider15'){
+ if(isPrototype){
+  Object.assign(PRODUCT_DATA.config,{title:versions.prototype,prototypeModel:true,
+   alignment:'Hinge walls meet at 180° · Shell exteriors aligned at Z −3 mm'});
+ }
+ if(isSlideLock){
   for(const part of PRODUCT_DATA.parts){
    if(!part.colors && part.color)part.colors=Array(part.faces.length).fill(part.color);
   }
@@ -80,7 +88,7 @@ script.onload=async()=>{
  document.getElementById('versionSummary').textContent=CONFIG.description;
  if(CONFIG.nativePath)document.getElementById('nativeModel').href=CONFIG.nativePath;
  document.getElementById('gearsView').textContent=CONFIG.driveType==='slider'?'Eccentric cam and sliding bolt':'Gear train';
- const viewer=document.createElement('script');viewer.src='viewer.js?v=a8b1d9197fe3';
+ const viewer=document.createElement('script');viewer.src='viewer.js?v=proto-list1';
  viewer.onload=()=>{
   if(CONFIG.viewerOnly){
    const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=10a058007af2':hierarchyView?'main-view.js?v=ece4ae924f41':'mailbox-view.js?v=b64a59151d82';
@@ -88,7 +96,7 @@ script.onload=async()=>{
    document.body.appendChild(mailbox);return;
   }
   const opening = Number(query.get('opening'));
-  if (version === 'top-display' && opening > 0 && opening <= CONFIG.openingMax) {
+  if ((isPrototype || version === 'top-display') && opening > 0 && opening <= CONFIG.openingMax) {
    const hinge = document.getElementById('hinge');
    hinge.value = String(opening);
    hinge.dispatchEvent(new Event('input'));
@@ -101,11 +109,11 @@ script.onload=async()=>{
      requestAnimationFrame(()=>document.getElementById('detailTitle').scrollIntoView({block:'start'}));
    }
   }
-  const assembly=document.createElement('script');assembly.src='assembly.js?v=74d2004b0116';assembly.onload=()=>{const motor=document.createElement('script');motor.async=false;motor.src='motor-assembly.js?v=51d5ffbffb66';document.body.appendChild(motor);
+  const assembly=document.createElement('script');assembly.src='assembly.js?v=proto-list1';assembly.onload=()=>{const motor=document.createElement('script');motor.async=false;motor.src='motor-assembly.js?v=51d5ffbffb66';document.body.appendChild(motor);
    if(CONFIG.directMounts){
     const sequence=document.createElement('script');
     sequence.async=false;
-    sequence.src='slider15-process.js?v=0b3ecdea25a0';
+    sequence.src=isPrototype?'prototype-process.js':'slider15-process.js?v=0b3ecdea25a0';
     document.body.appendChild(sequence);
    }
    const guide=document.createElement('script');guide.async=false;guide.src='manufacturing.js?v=e7bed62b9e2d';guide.onload=()=>{window.ensureProcessAssets?.();};guide.onerror=()=>{document.getElementById('craftTitle').textContent='Process guide could not load — check manufacturing.js';};document.body.appendChild(guide);};document.body.appendChild(assembly);};
@@ -128,10 +136,10 @@ async function loadModel() {
    document.body.appendChild(dependency);
   })));
  }
- if(version==='slider15' && location.protocol!=='file:' && 'DecompressionStream' in window){
+ if(isSlideLock && location.protocol!=='file:' && 'DecompressionStream' in window){
   // The local static server sends gzip files as bytes. Some hosts decode them automatically.
   try{
-   const response=await fetch('versions/slider15-m25.json.gz');
+   const response=await fetch(isPrototype?'versions/prototype-m25.json.gz':'versions/slider15-m25.json.gz');
    if(!response.ok)throw Error(response.statusText);
    const bytes=new Uint8Array(await response.arrayBuffer());
    const stream=new Blob([bytes]).stream();

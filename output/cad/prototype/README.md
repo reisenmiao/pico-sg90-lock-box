@@ -1,0 +1,30 @@
+# Prototype · SlideLock 15 E-Paper
+
+Print one of each STL at 100% in millimeters. Test physical fit before committing to the full case.
+
+## Case
+
+- [ ] 1 × [Base](test-lid/SlideLock15-base.stl)
+- [ ] 1 × [E-paper lid](test-lid/SlideLock15-test-lid.stl)
+
+## Hinges
+
+- [ ] 1 × [Long hinge · base](printed-hinges/LowerHingeBracket.stl)
+- [ ] 1 × [Long hinge · lid](printed-hinges/LidHingeBracket1.stl)
+- [ ] 1 × [Short hinge · base](printed-hinges/UpperHingeBracket.stl)
+- [ ] 1 × [Short hinge · lid](printed-hinges/LidHingeBracket2.stl)
+- [ ] 1 × [Cylindrical pin stopper](printed-hinges/HingePinGuard.stl)
+
+## Display and drive
+
+- [ ] 1 × [Display tray](test-lid/DisplayTray.stl)
+- [ ] 1 × [Motor cradle](test-lid/MotorCradle.stl)
+- [ ] 1 × [Lower slider guide](test-lid/SliderGuide1.stl)
+- [ ] 1 × [Upper slider guide](test-lid/SliderGuide2.stl)
+
+## Hinge hardware and tests
+
+Use ten M2.5 × 5 mm PH1 screws from inside. Fit two Ø3 mm steel pins with 48 mm and 26 mm shafts. Face both heads toward the cylindrical stopper.
+Print the stopper upright with support under the raised foot. The optional nine-piece test plate includes both trial pins. Use steel pins for service.
+
+[Hinge installation](hinge-test/README.md) · [Display and drive](test-lid/README.md)

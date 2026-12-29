@@ -1,0 +1,19 @@
+window.prototypePrintParts = {
+  "Case": {
+    "Base": "test-lid/SlideLock15-base",
+    "E-paper lid": "test-lid/SlideLock15-test-lid"
+  },
+  "Hinges": {
+    "Long hinge · base": "printed-hinges/LowerHingeBracket",
+    "Long hinge · lid": "printed-hinges/LidHingeBracket1",
+    "Short hinge · base": "printed-hinges/UpperHingeBracket",
+    "Short hinge · lid": "printed-hinges/LidHingeBracket2",
+    "Cylindrical pin stopper": "printed-hinges/HingePinGuard"
+  },
+  "Display and drive": {
+    "Display tray": "test-lid/DisplayTray",
+    "Motor cradle": "test-lid/MotorCradle",
+    "Lower slider guide": "test-lid/SliderGuide1",
+    "Upper slider guide": "test-lid/SliderGuide2"
+  }
+};

@@ -611,11 +611,12 @@ if(productView && CFG.directMounts){
  const picker=document.createElement('select');
  picker.setAttribute('aria-label','Assembly focus');
  const overview=CFG.tracks?`Waveshare 2.9″ · 5 open nut tracks · ${CFG.trackPitch} mm spacing`:'27 M2.5 screws · tapped mounts';
- const hingeInfo='Ø3 mm barrels · 3 mm lid screws · 4 mm base screws';
+ const hingeInfo=CFG.prototypeModel?'Ø3 mm single-head pin · Ø3.30 mm bore · M2.5 × 5 mm screws':'Ø3 mm barrels · 3 mm lid screws · 4 mm base screws';
  const groups=[
   ['Full assembly',null,overview],
   ['Long hinge',/^(LowerHinge|LowerPinA|LidHinge(Bracket|Screw)1)/,hingeInfo,-1.32,.42],
   ['Short hinge',/^(UpperHinge|UpperPinA|LidHinge(Bracket|Screw)2)/,hingeInfo,-1.32,.42],
+  ...(CFG.prototypeModel?[['Pins + stopper',/PinA$|HingeGuard|HingePinGuard|HingeBracket/,'Both heads face the center stopper · 0.35 mm travel',1.38,.36]]:[]),
   ['All fasteners',/Screw|PinA|TestNut|TopNut|BoardStud|DisplayTrackNut/,CFG.tracks?'M2 display screws · M2.5 mounts · 2 smooth pivot pins':'M2.5 screws · 2 smooth pivot pins'],
   ['Latch receiver',/^LockKeeper/,'2 × M2.5 × 4 mm · tapped latch receiver',-1.2,.25]
  ];
