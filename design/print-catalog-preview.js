@@ -414,6 +414,9 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
     return holder;
   }
   return {
+    printFile(id, title, read, eye, previewLinks) {
+      return media({id, title, read, eye, previewLinks});
+    },
     part(id, title, read, eye) { return media({id, title, read, eye, live:true}); },
     plate(id, title, parts, eye, flip) {
       return media({id, title, eye, socketEye:flip?.eye, sideLabels:flip?.labels,

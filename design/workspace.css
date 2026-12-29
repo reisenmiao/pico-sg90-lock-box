@@ -1051,3 +1051,10 @@ body[data-deck-font="script"] {--deck-font:"Segoe Script","Snell Roundhand","Bru
 #trackEditor button,#trackEditor select{font-size:13px;padding:5px 9px}
 
 #trackEditor .mount-sliders{display:flex;flex-wrap:wrap;gap:8px 26px;padding-top:6px;border-top:1px solid #d5e2dc}
+
+#workspace-model.show-prototype-prints > :not(#lockbox-print-list) {display:none!important}
+.show-prototype-prints #lockbox-print-list {flex:1}
+.show-prototype-prints .purchase-actions label {display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
+.show-prototype-prints .purchase-actions input {width:16px;height:16px;accent-color:#28573f}
+.show-prototype-prints .catalog-count {font-size:13px;color:var(--catalog-muted)}
+.show-prototype-prints .purchase-tile[hidden] {display:none}

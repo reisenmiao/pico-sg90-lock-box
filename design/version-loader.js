@@ -67,7 +67,8 @@ script.onload=async()=>{
   });
   try{
    if(isPrototype){
-    await Promise.all(['prototype-tracks.js','versions/prototype-tracks.js','prototype-print.js','versions/prototype-print.js'].map(load));
+    await Promise.all(['prototype-tracks.js','versions/prototype-tracks.js','versions/prototype-print.js',
+      'prototype-print.js?v=catalog1','print-catalog.js?v=12e0b8326c79','print-catalog-preview.js?v=catalog1'].map(load));
    }else await Promise.all([load('slider15-tracks.js?v=2c85a28c4202'),load('versions/slider15-tracks.js?v=15db4e31fe5f')]);
    installTestLid(PRODUCT_DATA,window.TEST_LID);
   }catch(error){
