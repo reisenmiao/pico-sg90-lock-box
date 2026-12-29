@@ -486,8 +486,8 @@ function createPrintCatalogPreview(make, setViewLink, revision) {
           colored(data[slider], slider, 'Slider', [.96,.64,.37])];
       }});
     },
-    servoHorn({stem, diameter}, route, previewLinks) {
-      const title = 'SG90 servo horn · 21T Ø' + diameter + ' mm';
+    servoHorn({stem, diameter}, name, route, previewLinks) {
+      const title = name + ' · 21T Ø' + diameter + ' mm';
       return media({id:stem, title, route, previewLinks,
         eye:[-.36,-1,1.35], socketEye:[-.36,-1,-1.35], sideLabels:['Show flat face', 'Show socket side'],
         iconNote:'Trial fit for a 21-tooth shaft measuring Ø' + diameter + ' mm across the tips. Print socket up at 100% and test with the drawer empty.',

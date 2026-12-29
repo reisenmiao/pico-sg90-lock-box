@@ -291,9 +291,10 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
   grid.append(...tests.map(projectCard), ...boards.map(fabricationCard));
   const hatCard = projectCard(hatSet);
 
-  function servoHornCard() {
+  function servoHornCard(shape, title, description) {
+    const variants = picoHornVariants.filter(item => item.shape === shape);
     const card = make('article'), body = make('div'), tag = make('small', 'Drawer part · Optional trial');
-    const title = 'SG90 servo horn', time = make('p'), sizes = make('fieldset');
+    const time = make('p'), sizes = make('fieldset');
     const actions = make('div'), files = make('div');
     card.className = 'purchase-tile';
     card.dataset.category = 'parts';
@@ -316,20 +317,21 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
       project.setAttribute('aria-label', 'Download ' + material + ' ' + name + ' (3MF)');
       return [stl, project];
     }
-    const route = variant => variant.diameter === '4.9' ? 'sg90-horn-49' : 'sg90-horn';
+    const base = shape === 'arm' ? 'sg90-horn' : 'sg90-horn-' + shape;
+    const route = variant => base + (variant.diameter === '4.9' ? '-49' : '');
     const requested = new URLSearchParams(location.search).get('view');
-    let selected = picoHornVariants.find(item => route(item) === requested) || picoHornVariants[0];
+    let selected = variants.find(item => route(item) === requested) || variants[0];
     function update() {
       const estimate = selected[material];
       time.textContent = material + ' · ' + printDuration(estimate.seconds) + ' · ' + estimate.grams.toFixed(2) + ' g';
       files.replaceChildren(...links(selected));
     }
-    for (const variant of picoHornVariants) {
-      const media = previews.servoHorn(variant, route(variant), () => links(variant));
+    for (const variant of variants) {
+      const media = previews.servoHorn(variant, title, route(variant), () => links(variant));
       viewButtons.set(route(variant), media.querySelector('button'));
       const label = make('label'), radio = make('input');
       radio.type = 'radio';
-      radio.name = 'pico-horn-shaft';
+      radio.name = base + '-shaft';
       radio.value = variant.diameter;
       radio.checked = selected === variant;
       if (radio.checked) card.append(media);
@@ -344,14 +346,20 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
     const details = disclosure('Print and fit', 'catalog-card-details');
     const reference = make('a', 'Servo shaft sizing reference');
     reference.href = 'https://github.com/mezger/customizable-servo-arm#servo-splines';
-    details.append(make('p', 'Count 21 teeth and measure across the tips. Print one horn at 100% with the flat face down and the socket up.'),
-      make('p', 'Set the servo to 0° and fit the arm pointing inward. The housing rib retains the hub. Leave the flat face clear. Test 0–90° with the drawer empty. If it binds or slips, use the stock arm.'),
+    details.append(make('p', 'Choose one horn. Count 21 teeth and measure across the tips. Print at 100% with the flat face down and the socket up.'),
+      make('p', 'At 0°, point the long end toward the centre of the shell. Keep the flat face clear for the retaining rib. Check that the empty drawer slides freely. Close it before testing the 90° stop. Use the stock arm if the fit binds or slips.'),
       reference);
-    body.append(tag, make('h3', title), time, sizes, make('small', 'Single arm · 17.5 mm reach · Separate download'), details, actions);
+    body.append(tag, make('h3', title), time, make('p', description), sizes,
+      make('small', '17.5 mm reach · Separate download'), details, actions);
     card.append(body);
     return {card, update};
   }
-  const horn = servoHornCard();
+  const horns = [
+    servoHornCard('arm', 'SG90 servo horn', 'Single arm with five linkage holes, as shown in the assembly.'),
+    servoHornCard('round', 'SG90 round latch horn', 'Ø9 mm circular tip on a 5 mm neck. The offset head swings clear when unlocked.'),
+    servoHornCard('oval', 'SG90 oval latch cam', '21 × 10.5 mm oval with an offset shaft and a continuous curved edge.'),
+    servoHornCard('paddle', 'SG90 flat latch paddle', '7.5 mm wide with a straight end and rounded 1.6 mm corners.')
+  ];
 
   const resources = make('section'), printer = disclosure('Printer setup & plate estimates');
   const assembly = disclosure('Assembly instructions & board files'), latch = disclosure('How the drawer latch clicks');
@@ -395,7 +403,7 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
 
   function refresh() {
     const times = profiles[material];
-    horn.update();
+    for (const horn of horns) horn.update();
     kitLabel.textContent = 'Download ' + material + ' projects (3MF ZIP)';
     kit.setAttribute('aria-label', kitLabel.textContent);
     kit.download = 'Pico-Drawer-INDX-8T-' + material + '.zip';
@@ -428,5 +436,5 @@ function createPrintCatalog({make, list, grid, previews, directory, fabricationB
     }
     filterCards();
   }
-  return {assembly, refresh, hatCard, hornCard:horn.card, viewButtons};
+  return {assembly, refresh, hatCard, hornCards:horns.map(horn => horn.card), viewButtons};
 }

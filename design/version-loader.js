@@ -92,7 +92,7 @@ script.onload=async()=>{
  const viewer=document.createElement('script');viewer.src='viewer.js?v=proto-list1';
  viewer.onload=()=>{
   if(CONFIG.viewerOnly){
-   const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=10a058007af2':hierarchyView?'main-view.js?v=78e8d22b3716':'mailbox-view.js?v=b64a59151d82';
+   const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=10a058007af2':hierarchyView?'main-view.js?v=34caa12a8e2d':'mailbox-view.js?v=b64a59151d82';
    mailbox.onerror=()=>{document.querySelector('.viewerPanel h2').textContent=englishPage ? 'Could not load the 3D viewer.' : 'Mailbox viewer failed to load';};
    document.body.appendChild(mailbox);return;
   }
@@ -125,8 +125,8 @@ async function loadModel() {
  if (picoBox || apexProduct) {
   const dependencies = apexProduct ? ['print-catalog.js?v=0f28753982a1', 'print-catalog-preview.js?v=a66d19ce6235', 'apex-print.js?v=a5ca116a5f0b'] : ['empty', version + '-mechanics', version + '-legend', version + '-electronics',
     'button-window', 'surface-defaults', 'surface-design', 'pico-latch-tip', 'pico-spring-inspection', 'pico-print-times', 'pico-horn-variants']
-    .map(file => 'versions/' + file + '.js?v=ece4ae924f41');
-  if(picoBox) dependencies.push('print-catalog.js?v=12e0b8326c79', 'print-catalog-preview.js?v=9b635c06d6b3');
+    .map(file => file === 'pico-horn-variants' ? 'versions/pico-horn-variants.js?v=ae7ecd6068ec' : 'versions/' + file + '.js?v=ece4ae924f41');
+  if(picoBox) dependencies.push('print-catalog.js?v=312b64eac5f2', 'print-catalog-preview.js?v=c8baccaaf7cf');
   // Fetch in parallel while preserving execution order for the shared CAD globals.
   await Promise.all(dependencies.map(src => new Promise((resolve,reject) => {
    const dependency = document.createElement('script');
