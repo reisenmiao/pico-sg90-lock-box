@@ -119,6 +119,16 @@ button,input,select,textarea{font-family:inherit}button:focus-visible,select:foc
 @media(max-width:1100px){#workspace-model{overflow:auto}.viewports{flex:none;grid-template-columns:minmax(0,1fr)}.viewerPanel .viewport{flex:none;height:clamp(300px,48dvh,520px)}.viewerPanel .toolbar{min-height:0;margin-bottom:8px}.controls{flex-shrink:0}}
 @media(max-width:760px){header{flex-wrap:wrap;padding:10px 14px;gap:8px}header h1{font-size:20px}header a{font-size:11px;padding:7px 9px}main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}aside{height:auto;padding:8px 12px;border-right:0}#directoryToggle{min-height:36px}.middle{padding:10px 12px;overflow:hidden}.workspace-tabs button{padding:7px 3px}.viewerPanel .viewport{height:350px}.cad-viewcube{transform:none;right:6px;top:6px}.cube-directions button{min-height:30px}#workspace-process{overflow:auto}#rearPrintPanel,#craftPanel{flex:none}.assembly-stage,.rear-stage{flex:none;min-height:330px}#craftCanvas{flex:none;height:330px}.sliders{grid-template-columns:1fr}.purchase-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}}
 @media(max-height:600px) and (min-width:1101px){#workspace-model{overflow:auto}.viewports{flex:none}.viewerPanel .viewport{flex:none;height:320px}}
+/* Keep the controls above the wide, centered edge of the display assembly. */
+@media(max-width:1260px){
+ .cad-viewcube.lid-frame{display:flex;align-items:center;gap:6px;top:5px;right:5px;width:max-content;max-width:calc(100% - 10px)}
+ .cad-viewcube.lid-frame svg{width:64px;height:60px}
+ .cad-viewcube.lid-frame .cube-directions{margin-top:0}
+}
+@media(min-width:620px) and (max-width:1260px){
+ .cad-viewcube.lid-frame svg{width:44px;height:40px}
+ .cad-viewcube.lid-frame .cube-directions{grid-template-columns:repeat(6,44px)}
+}
 
 .electronics-labels{position:absolute;inset:0;pointer-events:none;z-index:2}.electronics-labels svg{width:100%;height:100%;display:block}.electronics-labels select{position:absolute;top:10px;left:8px;width:min(210px,calc(100% - 145px));font-size:11px;padding:5px;border:1px solid #cbd8ce;border-radius:5px;color:#315e49;background:#fff;pointer-events:auto}
 

@@ -500,7 +500,8 @@ class ModelView{
   if(p.track && this.usesPlacementDraft)v=[v[0],v[1]+p.trackY-p.y,v[2]];
   if(this.pressedCap===p)v=[v[0],v[1],v[2]-.65];
   if(this.usesPlacementDraft && p.layoutOffset)v=[v[0]+p.layoutOffset[0],v[1]+p.layoutOffset[1],v[2]];
-  const q=this.kind==='trial'?drivePoint(v,p,s):['isolated','window','board','print'].includes(this.kind)?v:['lock','electronics','gears'].includes(this.kind)?world(v,p,0,s):world(v,p,a,s);
+  // Inspect the lid in its own coordinates without moving the actual hinge.
+  const q=this.lidFrame||this.kind==='trial'?drivePoint(v,p,s):['isolated','window','board','print'].includes(this.kind)?v:['lock','electronics','gears'].includes(this.kind)?world(v,p,0,s):world(v,p,a,s);
   if(p.mountOffset && this.kind==='full' && this.usesPlacementDraft)q[1]+=p.mountOffset;
   return this.kind==='electronics'&&CFG.orientationRevision==='InwardFaces-v1'?[-q[0],q[1],-q[2]]:q;
  }
@@ -508,7 +509,7 @@ class ModelView{
  fit(resetZoom=true){
   if(resetZoom)this.zoom=1;
   const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
-  const poses=this.kind==='full'&&!this.closedFraming?[0,45,90,135,180]:[0];
+  const poses=this.kind==='full'&&!this.closedFraming&&!this.lidFrame?[0,45,90,135,180]:[0];
   const parts=this.framingParts || this.visible();
   for(const a of poses)for(const s of [0,STROKE])for(const p of parts)for(const v of fitVertices(p)){
    const q=this.project(this.point(v,p,a,s));
@@ -627,8 +628,9 @@ if(productView && CFG.directMounts){
   ['All fasteners',/Screw|PinA|TestNut|TopNut|BoardStud|DisplayTrackNut/,CFG.tracks?'M2 display screws · M2.5 mounts · 2 smooth pivot pins':'M2.5 screws · 2 smooth pivot pins'],
   ['Latch receiver',/^LockKeeper/,'2 × M2.5 × 4 mm · tapped latch receiver',-1.2,.25]
  ];
+ const displayMountParts=/^(Display|LidShellFit|BoardStud|TopNut|MotorSaddle|LockGuideTrack|ElectronicsPerfboard)/;
  if(CFG.tracks)groups.push(
-  ['Display and mounts',/^(Display|LidShellFit|BoardStud|TopNut|MotorSaddle|LockGuideTrack|ElectronicsPerfboard)/,'12 M2.5 top nuts · 4 tray · 4 board · 4 drive'],
+  ['Display and mounts',displayMountParts,'12 M2.5 top nuts · 4 tray · 4 board · 4 drive'],
   ['E-paper module',/^Display(?!Tray|Screw|Track)/,'Waveshare 12956 · 296 × 128 · Clock and lock preview',0,Math.PI/2],
   ['Display tray',displayTrayParts,'4 × M2 × 6 mm for the display · 4 × M2.5 × 8 mm for the tray',-.42,.84]
  );
@@ -638,10 +640,14 @@ if(productView && CFG.directMounts){
  function focus(){
   const [,pattern,summary,yaw=-.10,tilt=1.34,grip]=groups[Number(picker.value)];
   productView.focusParts=pattern?PARTS.filter(p=>pattern.test(p.name)):null;
-  info.textContent=summary;
+  productView.lidFrame=CFG.prototypeModel && pattern===displayMountParts;
+  productView.navigation.host.classList.toggle('lid-frame',productView.lidFrame);
+  info.textContent=productView.lidFrame?'Camera follows lid · '+summary:summary;
   productView.yaw=yaw;productView.tilt=tilt;
   if(gripViews.length){
    const url=new URL(location.href);
+   if(productView.lidFrame)url.searchParams.set('focus','display');
+   else if(url.searchParams.get('focus')==='display')url.searchParams.delete('focus');
    if(grip){
     const canvas=productView.canvas;
     if(grip!=='ports' && (canvas.clientWidth ? canvas.clientWidth>canvas.clientHeight : innerWidth>innerHeight))productView.yaw-=Math.PI/2;
@@ -660,7 +666,8 @@ if(productView && CFG.directMounts){
    link.download='DisplayTray.stl';link.textContent='Tray STL';
    info.append(' · ',link);
   }
-  productView.fit();
+  if(productView.lidFrame)setCadView(productView,CAD_VIEWS.front.direction);
+  else productView.fit();
  }
  info.textContent=overview;
  picker.onchange=focus;
@@ -674,9 +681,12 @@ if(productView && CFG.directMounts){
  }
  $('modelViewMode').addEventListener('click',()=>{if(picker.selectedIndex){picker.selectedIndex=0;focus();}});
  $('partsInspectorMode').addEventListener('click',()=>{if(picker.selectedIndex){picker.selectedIndex=0;focus();}});
- const initialGrip=new URLSearchParams(location.search).get('grip');
- const initialView=gripViews.find(group=>group[5]===initialGrip);
+ const query=new URLSearchParams(location.search);
+ const initialView=CFG.prototypeModel && query.get('focus')==='display'
+  ? groups.find(group=>group[1]===displayMountParts)
+  : gripViews.find(group=>group[5]===query.get('grip'));
  if(initialView){
+  if(initialView[1]===displayMountParts)shellTransparent=true;
   picker.selectedIndex=groups.indexOf(initialView);
   requestAnimationFrame(focus);
  }
