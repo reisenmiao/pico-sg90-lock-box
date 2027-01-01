@@ -120,6 +120,7 @@
       if(/^Display(Flex|EndSeal)/.test(name))return {kind:'Reference',material:'Factory panel connection supplied with the display'};
     }
     if(version==='slider15' && /^BoardStud/.test(name))return {kind:'Buy',material:'Low-head M2.5 stud · 15 mm below head'};
+    if(window.CONFIG?.prototypeModel && /^DisplayStrip(Left|Right)$/.test(name))return {kind:'Fabricate',material:'PETG filament · tap two Ø1.6 mm pilots M2 × 0.4 per strip'};
     if(version==='slider15' && name==='DisplayTray')return {kind:'Fabricate',material:'PETG filament · tap four Ø1.6 mm pilots for M2'};
     if(version==='slider15' && /^DisplayScrew/.test(name))return {kind:'Buy',material:'M2 × 6 mm stainless steel low button-head screw · Ø3.8 × 1.1 mm head'};
     if(version==='slider15' && /^DisplayTrackScrew/.test(name))return {kind:'Buy',material:'M2.5 × 8 mm stainless steel countersunk screw'};

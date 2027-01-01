@@ -1,6 +1,6 @@
 """Generate the test lid with three long and two short nut tracks."""
 from revise import *
-from epaper import display_seat,display_parts,display_tray,panel_z,tray_axes,track_axes,track_pitch
+from epaper import display_seat,display_parts,display_strips,panel_z,strip_axes,strip_names,track_axes,track_pitch
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopTools import TopTools_FormatVersion
@@ -167,11 +167,11 @@ def build():
   update(n,unify.Shape())
  unify=ShapeUpgrade_UnifySameDomain(roof,True,True,False)
  unify.Build()
- setpart(lid,unify.Shape(),'Upper shell · masked e-paper window',f'Five open tracks on {track_pitch:g} mm centers. The tray fits from below. Keep hardware clear of the exposed cell and motor.')
- display_tray(setpart,nut,nut_z)
+ setpart(lid,unify.Shape(),'Upper shell · masked e-paper window',f'Five open tracks on {track_pitch:g} mm centers. Both display strips fit from below. Keep hardware clear of the exposed cell and motor.')
+ display_strips(setpart,nut,nut_z)
  display_parts(setpart)
  for i,(x,lo,hi) in enumerate(rails,1):
-  if x==motor_x or x in tray_axes:continue  # These pairs secure the motor and display.
+  if x==motor_x or x in strip_axes:continue  # These pairs secure the motor and display.
   # On the left track, park the samples between the two installed studs.
   a,b=(-9,64) if x in (rails[0][0],guide_x) else (lo,hi)
   for j,y in enumerate(drive_rows if x==center_x else (2,35),1):
@@ -184,7 +184,7 @@ def export():
   assert BRepCheck_Analyzer(S[n]).IsValid() and len(list(each(S[n])))==1,n
  print_stl(slot(box(-6,-6,24.8,6,36,top),0,0,30),folder/'M25-track-sample.stl')
  print_stl(S[lid],folder/'SlideLock15-test-lid.stl')
- for n in ('SliderGuide1','SliderGuide2','DisplayTray','MotorCradle'):
+ for n in ('SliderGuide1','SliderGuide2',*strip_names,'MotorCradle'):
   print_stl(S[n],folder/(n+'.stl'))
  with zipfile.ZipFile(root/'SlideLock15-M25.FCStd') as src:
   doc=ET.fromstring(src.read('Document.xml'))

@@ -40,7 +40,7 @@ function mountPrototypePrint(toolbar, anchor) {
   function download(file, text, cls) {
     const a = make('a', text, cls);
     a.download = file.split('/').pop();
-    a.href = root + file + '?v=access2';
+    a.href = root + file + '?v=strips1';
     return a;
   }
   const launch = make('button', 'Print List');
@@ -61,7 +61,8 @@ function mountPrototypePrint(toolbar, anchor) {
   const total = Object.values(window.prototypePrintParts).reduce((n,g)=>n+Object.keys(g).length,0);
   const fullKit = download('Prototype-STLs.zip',total+' build parts · ZIP','catalog-kit-download');
   kits.append(download('Phone-access-kit.zip','Base + TPU · ZIP','catalog-kit-download'),
-    download('Phone-grip-TPU.zip','TPU only · ZIP','catalog-kit-download'), fullKit,
+    download('Phone-grip-TPU.zip','TPU only · ZIP','catalog-kit-download'),
+    download('Display-strips.zip','Display strips · ZIP','catalog-kit-download'), fullKit,
     download('hinge-test.zip','Hinge tests + pins · ZIP','catalog-kit-download'));
   header.append(intro, kits);
   const bar = make('div', '', 'catalog-browsebar');
@@ -94,18 +95,20 @@ function mountPrototypePrint(toolbar, anchor) {
       'Nut track sample':'test-lid/M25-track-sample'
     }
   };
+  const stripHint = 'PETG · 0.20 mm layers · 3 walls · no supports. Print with countersinks down. Tap both Ø1.6 mm pilots M2 × 0.4 for the M2 × 6 mm display screws.';
   const hints = {
     'Camera-grip':'TPU 95A · 0.20 mm layers · 1.60 g. Print lips down. Fit the longer arm on the power button side. The center gap clears the earpiece.',
     'USB-grip':'TPU 95A · 0.20 mm layers · 0.91 g. Print lips down with a 3 mm outer brim. Trim the brim and align the audio notches. USB-C opening 13 × 7 mm.',
     'Back-pad':'TPU 95A · 1.62 g. Print flat in two 0.25 mm layers including the first. Keep the camera opening clear.',
     'SlideLock15-vented-base':'Rigid PETG · 0.20 mm layers · supports on. Clear the audio vents and tab seats. Reuse the hinges, latch receiver and lid.',
-    'SlideLock15-test-lid':'Pair with the recessed display tray. Keep the five nut tracks clear.',
+    'SlideLock15-test-lid':'Secure each display strip with two M2.5 × 8 mm countersunk screws and two nuts. Keep all five tracks clear.',
     LowerHingeBracket:'Long base leaf. Keep the bore upright and check the five-knuckle joint.',
     UpperHingeBracket:'Short base leaf. Match with the short lid leaf.',
     LidHingeBracket1:'Tap both pilots M2.5 × 0.45. Install from inside with two M2.5 × 5 mm screws.',
     LidHingeBracket2:'Check the two stacked screw seats before fitting the short hinge.',
     HingePinGuard:'Support the raised mounting foot. Fit between the pin heads with two M2.5 × 5 mm screws.',
-    DisplayTray:'Check the Waveshare 2.9″ module and ribbon clearance before fastening.',
+    DisplayStripLeft:stripHint+' Mount at X −17.25 mm, Y −6 and 69 mm.',
+    DisplayStripRight:stripHint+' Mount at X 34.5 mm, Y −6 and 62 mm.',
     MotorCradle:'Check the motor fit and cable exit with the battery disconnected.',
     SliderGuide1:'Lower guide at Y −64 mm. Check that the bolt slides freely.',
     SliderGuide2:'Upper guide at Y −46 mm. Check the steel guide plate alignment.',
@@ -161,7 +164,8 @@ function mountPrototypePrint(toolbar, anchor) {
         make('h3',title), size, make('p',hints[name]), actions);
       const eye = group === 'Phone grip' ? [.25,-1,1.3] :
         group === 'Hinges' || name.endsWith('-pin') ? [.6,-1,.3] : [1,-.38,1.3];
-      const media = previews.printFile(id, title, () => readPrototypeSTL(root+file+'?v=access2',id,title,colors[group],size),
+      const color = name.startsWith('DisplayStrip') ? [1,.26,.045] : colors[group];
+      const media = previews.printFile(id, title, () => readPrototypeSTL(root+file+'?v=strips1',id,title,color,size),
         eye, () => [link()]);
       card.append(media, body);
       grid.append(card);

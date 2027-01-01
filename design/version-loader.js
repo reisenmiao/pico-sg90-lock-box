@@ -67,8 +67,8 @@ script.onload=async()=>{
   });
   try{
    if(isPrototype){
-    await Promise.all(['prototype-tracks.js?v=access2','versions/prototype-tracks.js','versions/prototype-print.js?v=access2',
-      'versions/prototype-tpu.js?v=access2','prototype-print.js?v=access2','print-catalog.js?v=12e0b8326c79','print-catalog-preview.js?v=catalog1'].map(load));
+    await Promise.all(['prototype-tracks.js?v=strips1','versions/prototype-tracks.js?v=strips1','versions/prototype-print.js?v=strips1',
+      'versions/prototype-tpu.js?v=access2','prototype-print.js?v=strips1','print-catalog.js?v=12e0b8326c79','print-catalog-preview.js?v=catalog1'].map(load));
    }else await Promise.all([load('slider15-tracks.js?v=2c85a28c4202'),load('versions/slider15-tracks.js?v=15db4e31fe5f')]);
    installTestLid(PRODUCT_DATA,window.TEST_LID);
   }catch(error){
@@ -89,7 +89,7 @@ script.onload=async()=>{
  document.getElementById('versionSummary').textContent=CONFIG.description;
  if(CONFIG.nativePath)document.getElementById('nativeModel').href=CONFIG.nativePath;
  document.getElementById('gearsView').textContent=CONFIG.driveType==='slider'?'Eccentric cam and sliding bolt':'Gear train';
- const viewer=document.createElement('script');viewer.src=isPrototype?'viewer.js?v=lidfront1':'viewer.js?v=proto-list1';
+ const viewer=document.createElement('script');viewer.src=isPrototype?'viewer.js?v=strips1':'viewer.js?v=proto-list1';
  viewer.onload=()=>{
   if(CONFIG.viewerOnly){
    const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=10a058007af2':hierarchyView?'main-view.js?v=34caa12a8e2d':'mailbox-view.js?v=b64a59151d82';
@@ -114,7 +114,7 @@ script.onload=async()=>{
    if(CONFIG.directMounts){
     const sequence=document.createElement('script');
     sequence.async=false;
-    sequence.src=isPrototype?'prototype-process.js?v=access2':'slider15-process.js?v=0b3ecdea25a0';
+    sequence.src=isPrototype?'prototype-process.js?v=strips1':'slider15-process.js?v=0b3ecdea25a0';
     document.body.appendChild(sequence);
    }
    const guide=document.createElement('script');guide.async=false;guide.src='manufacturing.js?v=e7bed62b9e2d';guide.onload=()=>{window.ensureProcessAssets?.();};guide.onerror=()=>{document.getElementById('craftTitle').textContent='Process guide could not load — check manufacturing.js';};document.body.appendChild(guide);};document.body.appendChild(assembly);};

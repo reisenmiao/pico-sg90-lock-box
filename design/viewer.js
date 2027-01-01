@@ -22,7 +22,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function save(){drafts[selected.name]=$('prompt').value;try{localStorage.setItem(storageKey,JSON.stringify(drafts));storageOK=true;}catch(e){storageOK=false;}$('saveStatus').textContent=storageOK?'Draft saved in this browser':'Browser storage unavailable — download your drafts';}
 function download(name,text,type='text/plain'){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 const treeOpen=new Map();
-const displayTrayParts=/^Display(Tray|Screw|TrackScrew|TrackNut)/;
+const displaySupportParts=/^Display(Tray|Strip|Screw|TrackScrew|TrackNut)/;
 function partCategory(p){
  const n=p.name;
  if(p.track)return 'Adjustable mounts';
@@ -53,7 +53,7 @@ function assemblyName(p){
 function electronicsPath(p){
  const n=p.name;
  if(CFG.layoutRevision==='InvertedPerf29'){
-  if(CFG.tracks&&displayTrayParts.test(n))return 'Display tray and fasteners';
+  if(CFG.tracks&&displaySupportParts.test(n))return CFG.prototypeModel?'Display strips and fasteners':'Display tray and fasteners';
   if(n.startsWith('Display'))return CFG.tracks?'Waveshare 12956 · 2.9″ black and white/portrait':'2.9″ three-color e-paper display/portrait';
   if(n.startsWith('Battery'))return 'EEMB Battery and mounting';
   if(n==='ElectronicsPerfboard')return 'Perfboard and mounting';
@@ -629,10 +629,13 @@ if(productView && CFG.directMounts){
   ['Latch receiver',/^LockKeeper/,'2 × M2.5 × 4 mm · tapped latch receiver',-1.2,.25]
  ];
  const displayMountParts=/^(Display|LidShellFit|BoardStud|TopNut|MotorSaddle|LockGuideTrack|ElectronicsPerfboard)/;
+ const lidViews=new Map(CFG.prototypeModel && CFG.tracks ? [[displayMountParts,'display'],[displaySupportParts,'strips']] : []);
  if(CFG.tracks)groups.push(
-  ['Display and mounts',displayMountParts,'12 M2.5 top nuts · 4 tray · 4 board · 4 drive'],
-  ['E-paper module',/^Display(?!Tray|Screw|Track)/,'Waveshare 12956 · 296 × 128 · Clock and lock preview',0,Math.PI/2],
-  ['Display tray',displayTrayParts,'4 × M2 × 6 mm for the display · 4 × M2.5 × 8 mm for the tray',-.42,.84]
+  ['Display and mounts',displayMountParts,CFG.prototypeModel?'12 M2.5 top nuts · 4 display · 4 board · 4 drive':'12 M2.5 top nuts · 4 tray · 4 board · 4 drive'],
+  ['E-paper module',/^Display(?!Tray|Strip|Screw|Track)/,'Waveshare 12956 · 296 × 128 · Clock and lock preview',0,Math.PI/2],
+  CFG.prototypeModel
+   ? ['Display strips',displaySupportParts,'2 PETG pads · 4 × M2 × 6 mm for the PCB · 4 × M2.5 × 8 mm for the lid',-.18,.72]
+   : ['Display tray',displaySupportParts,'4 × M2 × 6 mm for the display · 4 × M2.5 × 8 mm for the tray',-.42,.84]
  );
  for(const [i,[label]] of groups.entries())picker.add(new Option(label,i));
  const info=document.createElement('span');
@@ -640,17 +643,20 @@ if(productView && CFG.directMounts){
  function focus(){
   const [,pattern,summary,yaw=-.10,tilt=1.34,grip]=groups[Number(picker.value)];
   productView.focusParts=pattern?PARTS.filter(p=>pattern.test(p.name)):null;
-  productView.lidFrame=CFG.prototypeModel && pattern===displayMountParts;
+  const lidView=lidViews.get(pattern);
+  productView.lidFrame=!!lidView;
   productView.navigation.host.classList.toggle('lid-frame',productView.lidFrame);
   info.textContent=productView.lidFrame?'Camera follows lid · '+summary:summary;
   productView.yaw=yaw;productView.tilt=tilt;
   if(gripViews.length){
    const url=new URL(location.href);
-   if(productView.lidFrame)url.searchParams.set('focus','display');
-   else if(url.searchParams.get('focus')==='display')url.searchParams.delete('focus');
+   if(lidView)url.searchParams.set('focus',lidView);
+   else if(['display','strips'].includes(url.searchParams.get('focus')))url.searchParams.delete('focus');
+   if(lidView==='strips')appendDisplayStripDownloads(info);
+   const canvas=productView.canvas;
+   const landscape=canvas.clientWidth ? canvas.clientWidth>canvas.clientHeight : innerWidth>innerHeight;
+   if(landscape && (lidView==='strips' || (grip && grip!=='ports')))productView.yaw-=Math.PI/2;
    if(grip){
-    const canvas=productView.canvas;
-    if(grip!=='ports' && (canvas.clientWidth ? canvas.clientWidth>canvas.clientHeight : innerWidth>innerHeight))productView.yaw-=Math.PI/2;
     url.searchParams.set('grip',grip);
     const link=document.createElement('a');
     link.download=grip==='only'?'Phone-grip-TPU.zip':'Phone-access-kit.zip';
@@ -660,13 +666,13 @@ if(productView && CFG.directMounts){
    }else url.searchParams.delete('grip');
    history.replaceState(null,'',url);
   }
-  if(pattern===displayTrayParts){
+  if(pattern===displaySupportParts && !CFG.prototypeModel){
    const link=document.createElement('a');
    link.href='../output/cad/slider15/test-lid/DisplayTray.stl';
    link.download='DisplayTray.stl';link.textContent='Tray STL';
    info.append(' · ',link);
   }
-  if(productView.lidFrame)setCadView(productView,CAD_VIEWS.front.direction);
+  if(lidView==='display')setCadView(productView,CAD_VIEWS.front.direction);
   else productView.fit();
  }
  info.textContent=overview;
@@ -682,9 +688,8 @@ if(productView && CFG.directMounts){
  $('modelViewMode').addEventListener('click',()=>{if(picker.selectedIndex){picker.selectedIndex=0;focus();}});
  $('partsInspectorMode').addEventListener('click',()=>{if(picker.selectedIndex){picker.selectedIndex=0;focus();}});
  const query=new URLSearchParams(location.search);
- const initialView=CFG.prototypeModel && query.get('focus')==='display'
-  ? groups.find(group=>group[1]===displayMountParts)
-  : gripViews.find(group=>group[5]===query.get('grip'));
+ const initialView=groups.find(group=>lidViews.get(group[1])===query.get('focus'))
+  || gripViews.find(group=>group[5]===query.get('grip'));
  if(initialView){
   if(initialView[1]===displayMountParts)shellTransparent=true;
   picker.selectedIndex=groups.indexOf(initialView);
@@ -797,7 +802,9 @@ function view(m){window.closePlacementEditor?.();clearFitStudy();
    partView.kind=m;
    for(const id of ['isolate','lockview','gearsView','electronicsView'])$(id).classList.toggle('active',board&&id==='electronicsView');
    $('detailTitle').textContent=board?'Perfboard layout':CFG.tracks?'Waveshare 12956 · lid exterior':'Lid window';
-   $('detailHint').textContent=CFG.tracks?(board?'Components face the lid · Solder joints face the phone':'Only the active area shows through the lid. Rotate to inspect the tray, M2 screws and concealed SPI cable.'):
+   $('detailHint').textContent=CFG.tracks?(board?'Components face the lid · Solder joints face the phone':CFG.prototypeModel?
+    'Rotate to inspect the two PETG strips, four M2 display screws and open SPI cable path.':
+    'Only the active area shows through the lid. Rotate to inspect the tray, M2 screws and concealed SPI cable.'):
     board?'Components face the window and solder joints face the phone · Secured at all four corners':'Clearance on each side of the active area: 0.50 mm · Window installs from inside the lid';
    partView.reset();
    return;

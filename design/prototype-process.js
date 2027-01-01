@@ -171,19 +171,19 @@
         return move(drivePoint(v,p,STROKE),0,0,dz);
       }
     },{
-      title:'Fit the display to the tray',kit:'Waveshare 12956 · PETG tray · 4 × M2 × 6 mm low button heads · SPI cable',
-      action:'Tap the four corner holes M2 × 0.4. Seat the PCB on the four pads, ribbon at the top. Start all four M2 screws and tighten gently. Slide the plug in through the channel at the lock end.',
-      check:'Only the PCB corners should bear on the tray. Check the glass, ribbon fold and plug for clearance. Leave the eight leads free to route inside.',
+      title:'Fit the display to the strips',kit:'Waveshare 12956 · Left and right PETG strips · 4 × M2 × 6 mm low button heads · SPI cable',
+      action:'Tap both Ø1.6 mm pilots on each strip M2 × 0.4. With the ribbon at the top, rest the PCB corners on the strips. Start all four M2 screws through the PCB and tighten gently. Connect the SPI plug.',
+      check:'Keep pressure off the glass. Check that the ribbon and plug clear both strips. Route the leads between the strips, clear of the screw tips.',
       filter:/^Display(?!Track)/,camera:[-.5,.82],
       pose(v,p,t){
-        if(p.name==='DisplayTray')return v;
+        if(p.name.startsWith('DisplayStrip'))return v;
         if(/^DisplaySPI(Plug|Cable)/.test(p.name))return move(v,0,-17*away(t,.72,.98),0);
         const dz=12*away(t,0,.38)+(p.name.startsWith('DisplayScrew')?8*away(t,.4,.7):0);
         return move(v,0,0,dz);
       }
     },{
-      title:'Mount the tray on the tracks',kit:'4 × M2.5 × 8 mm countersunk screws · 4 M2.5 nuts',
-      action:'Lift the loaded tray into the lid from inside. Pass the countersunk screws through its ears into the inner left and right slots. Start the four nuts from above.',
+      title:'Mount the strips on the tracks',kit:'4 × M2.5 × 8 mm countersunk screws · 4 M2.5 nuts',
+      action:'Lift the assembly into the lid from inside. Pass two screws through each strip. Use the left track at X −17.25 mm (Y −6 and 69 mm) and the right track at X 34.5 mm (Y −6 and 62 mm). Start the four nuts from above.',
       check:'Center the active area in the window, hold the screw heads and tighten the nuts evenly. Check that the screen is clear of the lid and the cable stays inside.',
       filter:/^(LidShellFit|Display)/,frame:/^Display/,camera:[-.38,-.88],
       pose(v,p,t){

@@ -1,6 +1,6 @@
 """Reopen the delivered assembly and check component and tool clearances."""
 from tracks import *
-from epaper import active,mask_z,holes,ears,face_z
+from epaper import active,mask_z,holes,ears,face_z,taper
 from itertools import combinations
 with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
  assert src.testzip() is None
@@ -63,7 +63,7 @@ with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
   stock=box(motor_x-3,y-3,14,motor_x+3,y+3,24.8)
   support=cut(stock,cyl((motor_x,y,13),Z,1.401,13))
   assert vol(cut(support,assembly['MotorCradle']))<.001,'Missing cradle stock around stud'
- # The board, tray and guide studs all follow one right-hand track.
+ # The board, right display strip and guide studs share the right track.
  for n in ('TopNut2','TopNut4','DisplayTrackNut3','DisplayTrackNut4','TopNut7','TopNut8'):
   assert abs((b[n][0]+b[n][3])/2-34.5)<.001,n
  for j,y in enumerate(drive_rows,1):
@@ -86,32 +86,45 @@ with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
  assert vol(cut(mask,assembly[lid]))<.001,'Visible PCB, ribbon or margin'
  hood=box(-.45,-29.5,24.8,20.45,-17.35,top)
  assert vol(cut(hood,assembly[lid]))<.001,'Missing cable cover'
+ assert 'DisplayTray' not in assembly
+ strip_volume=sum(vol(assembly[n]) for n in strip_names)
+ print('PETG display strips:',round(strip_volume,2),'mm³')
+ assert strip_volume<6968.48/2, 'Strips should use less than half the previous tray volume'
  for i,(x,y) in enumerate(holes,1):
+  rail=strip_names[(i-1)//2]
   n=f'DisplayScrew{i}'
   assert b[n]==[round(x-1.9,3),round(y-1.9,3),18.64,round(x+1.9,3),round(y+1.9,3),25.74],b[n]
   assert vol(cut(cyl((x,y,18.65),Z,.799,5.98),assembly[n]))<.001
-  test('M2 pilot','tray',cyl((x,y,17),Z,.799,7),assembly['DisplayTray'])
+  test('M2 pilot',rail,cyl((x,y,17),Z,.799,7),assembly[rail])
+  assert abs(b[rail][2]-19.8)<.001 and abs(b[rail][5]-24.8)<.001
+  thread=cut(cyl((x,y,19.8),Z,1.4,3.2),cyl((x,y,19.79),Z,.801,3.3))
+  assert vol(cut(thread,assembly[rail]))<.001,'Incomplete M2 tapping depth'
   land=cut(cyl((x,y,22.55),Z,2.2,.45),cyl((x,y,22.5),Z,.801,.6))
-  assert vol(cut(land,assembly['DisplayTray']))<.001,'Unsupported PCB corner'
+  assert vol(cut(land,assembly[rail]))<.001,'Unsupported PCB corner'
   assert mask_z-b[n][5]>=.4
   for m in ('DisplayGlass','DisplayEndSeal','DisplayFlex'):
    test('M2 driver',m,cyl((x,y,24.64),Z,2,10),assembly[m])
  for i,(x,y) in enumerate(ears,1):
+  rail=strip_names[(i-1)//2]
   n=f'DisplayTrackScrew{i}'
   nutname=f'DisplayTrackNut{i}'
   assert b[n][2]==21 and b[n][5]==29
+  # The head fits exactly. Advancing another 0.1 mm must hit the seat.
+  plug=taper(x,y,21.1,2.4,1.6,.8)
+  test('M2.5 head',rail,plug,assembly[rail])
+  assert vol(common(taper(x,y,21.2,2.4,1.6,.8),assembly[rail]))>.5,'Loose countersink'
   assert vol(cut(cyl((x,y,21.98),Z,1.249,7.01),assembly[n]))<.001
   bb=b[nutname]
   assert abs((bb[0]+bb[3])/2-x)<.001 and abs((bb[1]+bb[4])/2-y)<.001
   for dx in (-2.5,2.5):
    seat=box(x+dx-.5,y-2,24.7,x+dx+.5,y+2,24.8)
-   assert vol(cut(seat,assembly['DisplayTray']))<.001,'Unsupported tray ear'
+   assert vol(cut(seat,assembly[rail]))<.001,'Unsupported strip foot'
    assert vol(cut(box(x+dx-.5,y-2,24.8,x+dx+.5,y+2,24.9),assembly[lid]))<.001
   for m,q in assembly.items():
    if m in (n,nutname):continue
    socket=cyl((x,y,nut_z),Z,3.8,10)
-   if overlap(b[m],bounds(socket)):test('tray nut socket',m,socket,q)
-  test('tray driver','tray',cyl((x,y,12),Z,2,9),assembly['DisplayTray'])
+   if overlap(b[m],bounds(socket)):test('strip nut socket',m,socket,q)
+  test('strip driver',rail,cyl((x,y,12),Z,2,9),assembly[rail])
  print('Active area clear. Mask, cable cover, M2 corner supports and M2.5 track mounts verified.')
  def move(n,dy=0,dz=0):
   tr=gp_Trsf();tr.SetTranslation(gp_Vec(0,dy,dz))
@@ -119,18 +132,18 @@ with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
  # Settle the board onto its lands, then feed the cable endwise.
  for dz in (.1,.5,1,2,4,6,9):
   for n in assembly:
-   if n.startswith('Display') and not n.startswith(('DisplayTray','DisplayTrack','DisplaySPIPlug','DisplaySPICable')) and b[n][2]+dz<24.8:
-    test('seat '+n,'tray',move(n,dz=dz),assembly['DisplayTray'])
+   if n.startswith('Display') and not n.startswith(('DisplayStrip','DisplayTrack','DisplaySPIPlug','DisplaySPICable')) and b[n][2]+dz<24.8:
+    for rail in strip_names:test('seat '+n,rail,move(n,dz=dz),assembly[rail])
  for dy in (-16,-12,-8,-6.2,-4,-2,-1,-.2):
   for n in ('DisplaySPIPlug','DisplaySPICable'):
-   for m in ('DisplayTray','DisplaySPIConnector','DisplayEPaper29','DisplayBackReserve'):
+   for m in (*strip_names,'DisplaySPIConnector','DisplayEPaper29','DisplayBackReserve'):
     test('feed '+n,m,move(n,dy=dy),assembly[m])
- # Lift the assembled tray from inside, then add the track nuts.
+ # Lift both strips and the display from inside, then add the track nuts.
  for dz in (-12,-8,-4,-3,-2,-1,-.5,-.1):
   for n in assembly:
    if n.startswith('Display') and not n.startswith('DisplayTrackNut'):
     test('lift '+n,lid,move(n,dz=dz),assembly[lid])
- print('Board, plug and inside tray insertion checked.')
+ print('Board, plug and both mounting strips checked for insertion.')
  print('Checking fitted solids')
  for n,m in combinations(assembly,2):
   if not ({n,m}&checks) or not overlap(b[n],b[m]):continue

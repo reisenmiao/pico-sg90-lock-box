@@ -6,8 +6,8 @@ function installTestLid(data,model){
  config.tracks=true;
  config.trackPitch=model.trackPitch;
  config.displayModule='Waveshare12956';
- config.nativePath='../output/cad/prototype/phone-grip/SlideLock15-TPU.FCStd?v=access2';
- config.description='iPhone 17 Pro · TPU grips · Waveshare 12956 · 5 open tracks · 12 installed M2.5 nuts';
+ config.nativePath='../output/cad/prototype/phone-grip/SlideLock15-TPU.FCStd?v=strips1';
+ config.description='iPhone 17 Pro · TPU grips · Waveshare 12956 · 2 PETG display strips · 5 open tracks · 12 installed M2.5 nuts';
  data.missing=data.missing.map(row=>row[0]==='Physical dimensions'?
   [row[0],'Verify the display corner holes, screw heads, glass clearance, active area alignment, ribbon fold and SPI plug against your module.']:row);
  const notice=document.querySelector('.motion-controls + .notice');
@@ -138,12 +138,26 @@ function drawPaperFace(view,part,status,w,h,scale){
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  view.bindProjectedBuffer();
 }
+function appendDisplayStripDownloads(host){
+ const pair=document.createElement('a');
+ pair.download='Display-strips.zip';
+ pair.href='../output/cad/prototype/Display-strips.zip?v=strips1';
+ pair.textContent='Both strips ZIP';
+ host.append(' · ',pair);
+ for(const side of ['Left','Right']){
+  const link=document.createElement('a');
+  link.download='DisplayStrip'+side+'.stl';
+  link.href='../output/cad/prototype/test-lid/'+link.download+'?v=strips1';
+  link.textContent=side+' strip STL';
+  host.append(' · ',link);
+ }
+}
 function mountTrackControls(toolbar,focusPicker,view,summary){
  const root='../output/cad/prototype/test-lid/';
  const variant=document.createElement('a');
  const url=new URL(location.href);
  url.searchParams.set('lid',CFG.tracks?'plain':'tracks');
- for(const key of ['view','grip','printList'])url.searchParams.delete(key);
+ for(const key of ['view','grip','printList','focus'])url.searchParams.delete(key);
  url.hash='model';
  variant.href=url;variant.textContent=CFG.tracks?'Plain lid':'Test lid';
  toolbar.insertBefore(variant,summary);
@@ -165,10 +179,11 @@ function mountTrackControls(toolbar,focusPicker,view,summary){
  <label>A <input type="range" aria-label="Nut A position in millimeters"><output></output></label>
  <label>B <input type="range" aria-label="Nut B position in millimeters"><output></output></label>
  <strong></strong><button>Reset all</button>
- <div class="mount-sliders"><label>Display tray <input aria-label="Display tray offset in millimeters" type="range" min="-0.2" max="0.2" step="0.05" value="0"><output>0 mm</output></label>
- <label>Board <input aria-label="Board offset in millimeters" type="range" min="-0.5" max="0.5" step="0.1" value="0"><output>0 mm</output></label>
+ <div class="mount-sliders"><label>Display strips <input aria-label="Display strips offset in millimeters" type="range" min="-0.2" max="0.2" step="0.05" value="0"><output>0 mm</output></label>
+ <label>Board <input aria-label="Board offset in millimeters" type="range" min="-0.5" max="0.3" step="0.1" value="0"><output>0 mm</output></label>
  <label>Motor + lock <input aria-label="Drive offset in millimeters" type="range" min="-3" max="3" step="0.25" value="0"><output>0 mm</output></label></div>
- <div>A and B move loose nuts. Reset offsets before closing. Keep tools clear of the battery and motor. <a download href="${root}SlideLock15-test-lid.stl">Lid STL</a> · <a download href="${root}DisplayTray.stl">Tray STL</a> · <a download href="${root}MotorCradle.stl">Motor cradle STL</a> · <a download href="${root}M25-track-sample.stl">Track sample</a> · <a download href="${root}../hinge-test.zip">Hinge test kit</a> · <a download href="${root}../SlideLock15-vented-base.stl">Base STL</a></div>`;
+ <div>A and B move loose nuts. Reset offsets before closing. Keep tools clear of the battery and motor. <a download href="${root}SlideLock15-test-lid.stl">Lid STL</a><span class="strip-downloads"></span> · <a download href="${root}MotorCradle.stl">Motor cradle STL</a> · <a download href="${root}M25-track-sample.stl">Track sample</a> · <a download href="${root}../hinge-test.zip">Hinge test kit</a> · <a download href="${root}../SlideLock15-vented-base.stl">Base STL</a></div>`;
+ appendDisplayStripDownloads(panel.querySelector('.strip-downloads'));
  toolbar.append(panel);
  const track=panel.querySelector('select');
  const sliders=[...panel.querySelectorAll(':scope > label input')];

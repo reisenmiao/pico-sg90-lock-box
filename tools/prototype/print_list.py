@@ -19,11 +19,37 @@ groups = {
         'Cylindrical pin stopper': 'printed-hinges/HingePinGuard',
     },
     'Display and drive': {
-        'Display tray': 'test-lid/DisplayTray', 'Motor cradle': 'test-lid/MotorCradle',
+        'Left display strip': 'test-lid/DisplayStripLeft',
+        'Right display strip': 'test-lid/DisplayStripRight',
+        'Motor cradle': 'test-lid/MotorCradle',
         'Lower slider guide': 'test-lid/SliderGuide1', 'Upper slider guide': 'test-lid/SliderGuide2',
     },
 }
 lines = ['# Prototype · SlideLock 15 E-Paper', '', 'Print one of each STL at 100% in millimeters. Test physical fit before committing to the full case.']
+strip_guide = """# SlideLock 15 · display mounting pads
+
+Print one left and one right pad for the tracked prototype lid. Reuse the lid and hardware.
+Use PETG at 100% scale, 0.4 mm nozzle, 0.20 mm layers, 3 perimeters, 15% infill.
+Lay each part flat as supplied, countersinks on the bed. The test slice used no supports.
+
+1. Clear the two Ø1.6 mm pilots on each strip and tap M2 × 0.4. Test thread fit gently.
+2. With the module facing up and SPI socket toward you, place the wider strip under
+   the left edge of the PCB. The short strip goes on the right. Feet point outward.
+3. Use four M2 × 6 mm low button heads (Ø3.8 × 1.1 mm) through the PCB. Keep wire
+   and solder joints clear of the 1.16 mm projecting tips. Plug in the cable between the strips.
+4. Fit the module inside the lid before the perfboard. Fasten the feet from inside
+   with four M2.5 × 8 mm 90° countersunk screws and sliding M2.5 nuts outside.
+   Left track X −17.25, Y −6 and 69 mm. Right track X 34.5, Y −6 and 62 mm.
+5. Center the image and tighten gently. Check the glass for clearance and the ribbon
+   for pinching. The PCB hole pitch is 33 × 84.5 mm. Check your module before assembly.
+
+Dry-fit first. Printed strength and real module fit still need testing.
+"""
+with ZipFile(root/'Display-strips.zip', 'w', ZIP_DEFLATED) as kit:
+    for side in ('Left','Right'):
+        pad = root/(groups['Display and drive'][side+' display strip']+'.stl')
+        kit.write(pad, pad.name)
+    kit.writestr('README.md',strip_guide)
 with ZipFile(root/'Phone-grip-TPU.zip', 'w', ZIP_DEFLATED) as kit, \
         ZipFile(root/'Phone-access-kit.zip', 'w', ZIP_DEFLATED) as upgrade:
     for path in groups['Phone grip'].values():
@@ -41,7 +67,9 @@ with ZipFile(root/'Prototype-STLs.zip', 'w', ZIP_DEFLATED) as kit:
             filename = path+'.stl'
             kit.write(root/filename,filename)
             lines.append(f'- [ ] 1 × [{label}]({filename})')
-    lines.extend(['', '## Bare iPhone 17 Pro', '',
+    lines.extend(['', '## Display mounting pads', '',
+        'Reuse the tracked lid. Fit the display with four M2 × 6 mm screws and the pads with four M2.5 × 8 mm countersunk screws and sliding nuts. See the [installation guide](test-lid/README.md).',
+        '', '## Bare iPhone 17 Pro', '',
         'Use TPU 95A for both grips and the back pad. Use rigid PETG with supports for the vented base.',
         'The new lower shell opens the button recesses and both banks of sound ports. Reuse the lid, hinges and latch.',
         'Print the grips lip down as supplied. Add a 3 mm outer brim to the USB-C grip.',

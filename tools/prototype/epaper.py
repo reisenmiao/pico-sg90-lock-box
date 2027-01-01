@@ -1,4 +1,4 @@
-"""Recessed Waveshare 12956, inside tray and covered SPI cable, in mm.
+"""Recessed Waveshare 12956 and two independent display strips, in mm.
 
 The panel, connector and cable are fit envelopes. Check the real module
 against the seat, M2 holes and mask before printing the complete lid.
@@ -17,9 +17,10 @@ holes=[(x,y) for x in (-6.5,26.5) for y in (-14.5,70)]
 # The outer axes coincide with the fixed 69 mm perfboard hole span.
 track_pitch=69/4
 track_axes=tuple(i*track_pitch for i in range(-2,3))
-tray_axes=(track_axes[1],track_axes[4])
-tray_rows=(2,35)
-ears=[(x,y) for x in tray_axes for y in tray_rows]
+strip_axes=(track_axes[1],track_axes[4])
+strip_names=('DisplayStripLeft','DisplayStripRight')
+# Above the charger relief on the left, below the board stud on the right.
+ears=[(x,y) for x,rows in zip(strip_axes,((-6,69),(-6,62))) for y in rows]
 steel=[.64,.67,.70]
 
 def simplify(shape):
@@ -53,49 +54,58 @@ def display_seat(roof):
 def taper(x,y,z,r,R,h):
  return BRepPrimAPI_MakeCone(gp_Ax2(P(x,y,z),gp_Dir(*Z)),r,R,h).Shape()
 
-def display_tray(setpart,nut,nut_z):
- # Leave the driver components and ribbon socket in the open center.
- # Only the four corner lands touch the board.
- tray=rounded(-9,-17.3,18,29,72.8,4.55,2)
- tray=cut(tray,box(-3.7,-18,17,23.7,68.1,24))
- tray=cut(tray,box(0,68,21.5,20,74,24))
- # U-shaped cable guard. The shell closes its top, and the mouth toward
- # the lock stays open for endwise plug insertion with the tray removed.
- tray=join(tray,box(-4.5,-17.3,18,-.65,-7.55,22.55))
- tray=join(tray,box(20.65,-17.3,18,24.5,-7.55,22.55))
- tray=join(tray,box(-2.8,-27,16.4,22.8,-7.55,17.6))
- for a,b in [(-2.8,-.65),(20.65,22.8)]:
-  tray=join(tray,box(a,-27,17.5,b,-7.55,22.55))
+def display_strip(side):
+ # Broad face on the bed. The two 1 mm ribs meet at the central tie.
+ # No bridge under the connector, ribbon or driver components.
+ x=holes[2*side][0]
+ bottom,web=19.8,22.55
+ strip=box(x-1.7,-14.5,bottom,x+1.7,70,web)
+ for _,y in holes[2*side:2*side+2]:
+  strip=join(strip,cyl((x,y,bottom),Z,2.4,pcb_z-bottom))
+ for a,b in ((-1,26),(30,57)):
+  slot=box(x-.7,a,19,x+.7,b,23)
+  for y in (a,b):slot=join(slot,cyl((x,y,19),Z,.7,4))
+  strip=cut(strip,slot)
+ for sx,y in ears[2*side:2*side+2]:
+  # A wide round foot carries the M2.5 clamp load onto both sides of
+  # the 3 mm lid slot. Step down 0.45 mm clear of the PCB underside.
+  lo,hi=sorted((x,sx))
+  arm=box(lo,y-2.45,bottom,hi,y+2.45,web)
+  foot=cyl((sx,y,bottom),Z,3.8,24.8-bottom)
+  if side==0:
+   foot=join(foot,box(sx,y-2.45,bottom,-9.65,y+2.45,24.8))
+  strip=join(strip,join(arm,foot))
+  # The head sits in a short cylindrical recess followed by a 90° cone.
+  strip=cut(strip,cyl((sx,y,19),Z,2.65,1.9))
+  strip=cut(strip,taper(sx,y,20.9,2.6,1.4,1.2))
+  strip=cut(strip,cyl((sx,y,22),Z,1.4,3))
+ for _,y in holes[2*side:2*side+2]:
+  strip=cut(strip,cyl((x,y,19),Z,.8,5))
+ return simplify(strip)
+
+def display_strips(setpart,nut,nut_z):
+ for side,name in enumerate(strip_names):
+  label=('Left','Right')[side]
+  setpart(name,display_strip(side),label+' display strip',
+          'PETG. Tap the two Ø1.6 mm pilots M2 × 0.4. Fit the rounded feet to the sliding tracks with M2.5 × 8 mm countersunk screws.',[1,.26,.045])
  # M2 x 6, 1.6 mm tap drills. Threads use their pilot diameter in the
  # engaged section only. The 2 mm smooth shank passes through the PCB.
  seat=panel_z+.04
  for i,(x,y) in enumerate(holes,1):
-  tray=join(tray,cyl((x,y,22.45),Z,2.25,pcb_z-22.45))
-  tray=cut(tray,cyl((x,y,17),Z,.8,7))
   screw=cyl((x,y,seat-6),Z,.8,6)
   screw=join(screw,cyl((x,y,pcb_z),Z,1,seat-pcb_z))
   screw=join(screw,cyl((x,y,seat),Z,1.9,.45))
   screw=join(screw,taper(x,y,seat+.45,1.9,1.12,.65))
   screw=cut(screw,hexagon((x,y,seat+.35),Z,1.3,1))
   setpart('DisplayScrew'+str(i),simplify(screw),f'M2 × 6 mm display screw {i}',
-          'Low button head, Ø3.8 × 1.1 mm. Seat against the PCB corner before fitting the tray inside the lid.',steel)
- # Join the stepped ears below the PCB plane. Their outer faces bear on
- # the lid underside at Z24.8, without squeezing the display glass.
+          'Low button head, Ø3.8 × 1.1 mm. Attach the PCB corner to the strip before fitting it inside the lid.',steel)
  for i,(x,y) in enumerate(ears,1):
-  a,b=(x-3.45,-6) if x<0 else (26,x+3.45)
-  ear=rounded(a,y-4,21,b,y+4,3.8,1.6)
-  ear=cut(ear,box(-9.65,y-5,22.55,29.65,y+5,25))
-  tray=join(tray,ear)
-  tray=cut(tray,cyl((x,y,20),Z,1.4,6))
-  tray=cut(tray,taper(x,y,20.9,2.6,1.4,1.2))
   screw=join(cyl((x,y,21),Z,1.25,8),taper(x,y,21,2.5,1.25,1.25))
   screw=cut(screw,hexagon((x,y,20.9),Z,1.5,1.05))
-  setpart('DisplayTrackScrew'+str(i),simplify(screw),f'M2.5 × 8 mm tray screw {i}',
-          'Fit from inside through the countersunk ear and existing lid slot. Overall length includes the flat head.',steel)
-  setpart('DisplayTrackNut'+str(i),nut(x,y,nut_z),f'Tray · M2.5 track nut {i}',
+  setpart('DisplayTrackScrew'+str(i),simplify(screw),f'M2.5 × 8 mm strip screw {i}',
+          'Fit from inside through the countersunk foot and existing lid slot. Overall length includes the flat head.',steel)
+  setpart('DisplayTrackNut'+str(i),nut(x,y,nut_z),f'Display strip · M2.5 track nut {i}',
           'Hold the screw from inside. Start the nut in the outer groove and center the image before tightening.',[.93,.62,.16])
- setpart('DisplayTray',simplify(tray),'E-paper tray · covered cable exit',
-         'Tap the four Ø1.6 mm pilots M2 × 0.4. Four countersunk ears use the existing M2.5 nut tracks. The plug slides into the channel from the lock end.',[.18,.42,.49])
 
 def display_parts(setpart):
  def module(name,s,title,role,color):
@@ -106,12 +116,12 @@ def display_parts(setpart):
   pcb=join(pcb,cyl((x,y,panel_z),Z,1.85,.04))
   pcb=cut(pcb,cyl((x,y,22.9),Z,1,2))
  module('EPaper29',pcb,'Waveshare 12956 · 2.9″ SPI module',
-        '89.5 × 38 mm driver board. Fasten the four corners to the tray with M2 × 6 mm low button heads.',[.025,.20,.43])
+        '89.5 × 38 mm driver board. Fasten both strips at the four corners with M2 × 6 mm low button heads.',[.025,.20,.43])
  glass=box(-8.35,-11.75,panel_z,28.35,67.25,face_z)
  x,y,u,v=active
  pixels=box(x,y,face_z-.04,u,v,face_z)
  module('Glass',cut(glass,pixels),'E-paper glass · 79 × 36.7 × 1.05 mm',
-        'Face outward. The tray supports the board at the corners. Keep pressure off the glass.',[.68,.73,.68])
+        'Face outward. The strips support the board at the corners. Keep pressure off the glass.',[.68,.73,.68])
  module('Active',pixels,'Black and white · 296 × 128 pixels',
         '66.89 × 29.05 mm active area in portrait. The viewer simulates the lock state.',[.94,.945,.91])
  module('EndSeal',box(-8.15,61.1,face_z,28.15,67.25,face_z+.05),
@@ -137,6 +147,6 @@ def display_parts(setpart):
  for i in range(8):
   x=3+2*i
   plug=cut(plug,box(x-.4,-23,19.75,x+.4,-11,20.55))
- module('SPIPlug',plug,'8-wire SPI cable plug','Insert through the tray channel before installing the tray and perfboard.',[.81,.82,.77])
- module('SPICable',box(2.4,-29.5,19.55,17.6,-22.6,20.8),'SPI cable · covered exit',
+ module('SPIPlug',plug,'8-wire SPI cable plug','Insert between the two strips before installing the module and perfboard.',[.81,.82,.77])
+ module('SPICable',box(2.4,-29.5,19.55,17.6,-22.6,20.8),'SPI cable · open underside',
         'Envelope of the first section of the eight leads. Route the remaining cable inside, clear of the drive.',[.24,.27,.29])

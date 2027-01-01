@@ -5,8 +5,9 @@ with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
  shapes={n.split('.')[0]:read(src.read(n)) for n in src.namelist() if n.endswith('.Shape.brp')}
 b={n:bounds(q) for n,q in shapes.items()}
 for group,pattern,positions in [
- ('tray',r'^Display',[-.2,.2]),
- ('board',r'^(BoardStud|TopNut[1-4]|Electronics(?!Hall))',[-.5,.5]),
+ ('display strips',r'^Display',[-.2,.2]),
+ # The upper hinge screw is 0.45 mm from the charger at nominal position.
+ ('board',r'^(BoardStud|TopNut[1-4]|Electronics(?!Hall))',[-.5,.3]),
  ('drive',r'^(TopNut[5-8]|Motor|DriveCam|LockSlider|LockHead|LockGuideTrack|SliderGuide|Cam|PositionSensor|ElectronicsHall)',[-3,-2,-1,1,2,3])]:
  names={n for n in shapes if re.match(pattern,n)}
  for dy in positions:
