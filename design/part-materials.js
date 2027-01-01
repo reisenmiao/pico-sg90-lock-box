@@ -117,6 +117,7 @@
     if(version==='slider15' && (part?.purchasedModule || window.CONFIG?.displayModule)==='Waveshare12956'){
       if(name==='DisplayEPaper29')return {kind:'Buy',material:'Waveshare 12956 · 2.9″ black-and-white e-paper module with driver PCB'};
       if(/^DisplaySPI/.test(name))return {kind:'Reference',material:'Eight-pin SPI connector and cable supplied with the display'};
+      if(/^DisplayDriver/.test(name))return {kind:'Reference',material:'Surface-mount components supplied on the e-paper driver board'};
       if(/^Display(Flex|EndSeal)/.test(name))return {kind:'Reference',material:'Factory panel connection supplied with the display'};
     }
     if(version==='slider15' && /^BoardStud/.test(name))return {kind:'Buy',material:'Low-head M2.5 stud · 15 mm below head'};

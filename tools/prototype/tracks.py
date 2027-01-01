@@ -46,10 +46,16 @@ def print_stl(shape,path):
  bad=sum(1 for (a,b),v in edges.items() if a==b or v!=1 or edges[b,a]!=1)
  print(path,len(edges),'edge errors',bad)
  assert bad==0
-def web_mesh(s):
+def web_mesh(s,solid_colors=None):
  BRepMesh_IncrementalMesh(s,.025,False,.18,True)
  vertices=[];faces=[];index={};colors=[]
- for f in each(s,TopAbs_FACE):
+ def faces_with_colors():
+  if solid_colors:
+   for component,rgb in zip(each(s),solid_colors,strict=True):
+    for f in each(component,TopAbs_FACE):yield f,rgb
+  else:
+   for f in each(s,TopAbs_FACE):yield f,None
+ for f,rgb in faces_with_colors():
   loc=TopLoc_Location()
   t=BRep_Tool.Triangulation_s(TopoDS.Face(f),loc)
   ids=[None]
@@ -63,7 +69,7 @@ def web_mesh(s):
    if len(set(face))<3:continue
    faces.append(face)
    heights=[vertices[j][2] for j in face]
-   colors.append([.19,.40,.43] if max(heights)<24 else [.115,.205,.24] if min(heights)<27.49 else [.231,.278,.322])
+   colors.append(rgb or ([.19,.40,.43] if max(heights)<24 else [.115,.205,.24] if min(heights)<27.49 else [.231,.278,.322]))
  return dict(vertices=vertices,faces=faces,colors=colors,bounds=bounds(s))
 roof_mounts={'MountScrew1':(24.8,-63.5),'MountScrew2':(5.8,-46.5),
              'MountScrew3':(32.2,-60.6),'MountScrew4':(30.4,-42),
@@ -79,7 +85,7 @@ def blank_roof(shape):
 mounts=[('Board',x,y) for y in (-16.5,71.5) for x in (rails[0][0],guide_x)]+[
  (kind,x,y) for kind,x in [('Motor',motor_x),('Guide',guide_x)] for y in drive_rows]
 folder=root/'test-lid'
-omit=set(roof_mounts)|{'ClearWindow'}|{name for name in S if name.startswith(('DisplayEdgeClip','DisplayClipScrew','PerfMountScrew'))}
+omit=set(roof_mounts)|{'ClearWindow','DisplayBackReserve'}|{name for name in S if name.startswith(('DisplayEdgeClip','DisplayClipScrew','PerfMountScrew'))}
 def build():
  from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
  extras={}
@@ -180,8 +186,10 @@ def build():
 def export():
  extras=build()
  folder.mkdir(exist_ok=True)
- for n in extras:
-  assert BRepCheck_Analyzer(S[n]).IsValid() and len(list(each(S[n])))==1,n
+ for n,meta in extras.items():
+  # A purchased component group may have distinct bodies and metal contacts.
+  count=len(meta['solid_colors']) if 'solid_colors' in meta else 1
+  assert count and BRepCheck_Analyzer(S[n]).IsValid() and len(list(each(S[n])))==count,n
  print_stl(slot(box(-6,-6,24.8,6,36,top),0,0,30),folder/'M25-track-sample.stl')
  print_stl(S[lid],folder/'SlideLock15-test-lid.stl')
  for n in ('SliderGuide1','SliderGuide2',*strip_names,'MotorCradle'):
@@ -207,10 +215,11 @@ def export():
    BRepTools.Write_s(S[n],buf,False,False,TopTools_FormatVersion.TopTools_FormatVersion_VERSION_1)
    files[fn]=buf.getvalue()
    assert abs(vol(read(files[fn]))-vol(S[n]))<.01
-   mesh=web_mesh(S[n])
+   palette=meta.pop('solid_colors',None)
+   mesh=web_mesh(S[n],palette)
    if n=='DisplayEPaper29':
-    mesh['colors']=[[.83,.72,.44] if max(mesh['vertices'][i][2] for i in f)>panel_z+.01 else meta['color'] for f in mesh['faces']]
-   elif n!=lid:del mesh['colors']
+    mesh['colors']=[[.79,.81,.82] if max(mesh['vertices'][i][2] for i in f)>panel_z+.01 else meta['color'] for f in mesh['faces']]
+   elif n!=lid and not palette:del mesh['colors']
    meta.update(mesh)
   for group in [objs,records]:group.set('Count',str(len(group)))
   ET.indent(doc)

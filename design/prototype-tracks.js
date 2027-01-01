@@ -6,7 +6,7 @@ function installTestLid(data,model){
  config.tracks=true;
  config.trackPitch=model.trackPitch;
  config.displayModule='Waveshare12956';
- config.nativePath='../output/cad/prototype/phone-grip/SlideLock15-TPU.FCStd?v=strips1';
+ config.nativePath='../output/cad/prototype/phone-grip/SlideLock15-TPU.FCStd?v=epd2';
  config.description='iPhone 17 Pro · TPU grips · Waveshare 12956 · 2 PETG display strips · 5 open tracks · 12 installed M2.5 nuts';
  data.missing=data.missing.map(row=>row[0]==='Physical dimensions'?
   [row[0],'Verify the display corner holes, screw heads, glass clearance, active area alignment, ribbon fold and SPI plug against your module.']:row);
@@ -107,35 +107,102 @@ function paperFrame(now,status){
  return frame;
 }
 
-// Keep the pixels on the moving glass with the same depth test as the CAD.
+// Rear artwork is visual only. Match the PCB's CAD axes (+Y right, +X up).
+// The purchased module has several revisions. Only use the print on the
+// physical module to identify its wiring and factory jumper settings.
+function paperSilkscreen(){
+ const canvas=document.createElement('canvas');
+ canvas.width=2048;canvas.height=1024;
+ const c=canvas.getContext('2d');
+ c.scale(canvas.width/89.5,canvas.height/38);
+ c.translate(17,29);
+ const white='#f0f5f2',trace='#0b3466';
+ function line(points,width=.13,color=white){
+  c.strokeStyle=color;c.lineWidth=width;
+  c.beginPath();for(const [y,x] of points)c.lineTo(y,-x);c.stroke();
+ }
+ function frame(y,x,w,h,width=.14){
+  c.lineWidth=width;c.strokeStyle=white;c.strokeRect(y-w/2,-x-h/2,w,h);
+ }
+ function label(text,y,x,size){
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle=white;
+  c.font='bold '+(size*40)+'px Arial, sans-serif';
+  c.save();c.scale(.025,.025);c.fillText(text,40*y,-40*x);c.restore();
+ }
+ for(const x of [-6.5,26.5])for(const y of [-14.5,70]){
+  c.beginPath();c.arc(y,-x,1.48,0,Math.PI*2);c.strokeStyle='#d5d9d8';c.lineWidth=.85;c.stroke();
+ }
+ // Keep the open solder mask visible across the middle of the module.
+ for(let i=0;i<2;i++){
+  const d=i*.48;
+  line([[-7.6,7.16-d],[-6.83+d,7.16-d],[-6.05+d,6.38-d],[-.7+d,6.38-d],[10.52+d,17.6-d],[29.5,17.6-d],[32,15.1-d]],.17,trace);
+ }
+ for(const [i,pin] of ['BUSY','RST','DC','CS','CLK','DIN','GND','VCC'].entries()){
+  label(pin,-4.3,17-2*i,1.23);
+ }
+ label('Waveshare',14.3,12.25,2.18);
+ label('2.9inch  e-Paper',13.5,5.25,3.05);
+ label('BS',33.42,16.98,1.38);frame(33.45,14.7,6.13,1.82);
+ label('0',29.32,14.7,1.23);label('1',37.55,14.7,1.23);
+ frame(34,7.3,12,6.9);
+ line([[31,3.85],[31,10.75]]);
+ for(const x of [6.15,8.45])line([[28,x],[40,x]]);
+ for(const [i,text] of ['Interface','3-wire SPI','4-wire SPI'].entries()){
+  label(['BS','1','0'][i],29.5,9.58-i*2.3,1.35);
+  label(text,35.5,9.58-i*2.3,1.35);
+ }
+ frame(45.6,16.2,4.4,4.42);
+ for(const x of [11.8,8.5,5.2])frame(46,x,6.24,2.28);
+ for(const [y,count] of [[53,6],[57.65,8]]){
+  frame(y,4.35+(count-1)*.905,3.56,count*1.81);
+  for(let i=1;i<count;i++)line([[y-1.78,3.445+i*1.81],[y+1.78,3.445+i*1.81]],.10);
+ }
+ return canvas;
+}
+
+// Project either side onto its own surface. The same depth test used by
+// the moving glass also hides ink behind sockets, hardware and the shell.
 function drawPaperFace(view,part,status,w,h,scale){
- const gl=view.gl,[x0,y0,,x1,y1,z]=part.bounds;
- const project=(x,y)=>view.project(view.point([x,y,z],part));
- const a=project(x0,y1),b=project(x1,y1),c=project(x0,y0);
+ const rear=part.name==='DisplayEPaper29';
+ const gl=view.gl,[x0,y0,z0,x1,y1,z1]=part.bounds;
+ const project=(x,y)=>view.project(view.point([x,y,rear?z0:z1],part));
+ const a=rear?project(x1,y0):project(x0,y1),b=project(x1,y1),c=project(x0,y0);
  if((b[0]-a[0])*(c[1]-a[1])>=(b[1]-a[1])*(c[0]-a[0]))return;
- if(!view.paper){
-  const program=cadProgram(gl,
+ const side=rear?'paperInk':'paper';
+ if(!view[side]){
+  view.paperProgram ||= cadProgram(gl,
    'attribute vec3 position,color;varying vec2 uv;void main(){gl_Position=vec4(position,1.);uv=color.xy;}',
    'precision mediump float;varying vec2 uv;uniform sampler2D ink;void main(){gl_FragColor=texture2D(ink,uv);}');
-  view.paper={program,texture:gl.createTexture()};
-  gl.bindTexture(gl.TEXTURE_2D,view.paper.texture);
+  view[side]={texture:gl.createTexture()};
+  gl.bindTexture(gl.TEXTURE_2D,view[side].texture);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,rear?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,rear?gl.LINEAR:gl.NEAREST);
  }
- const p=view.paper,now=new Date(),key=status+Math.floor(now.getTime()/60000);
- gl.useProgram(p.program);
+ const p=view[side],now=new Date(),key=rear?'ink':status+Math.floor(now.getTime()/60000);
+ gl.useProgram(view.paperProgram);
  gl.bindTexture(gl.TEXTURE_2D,p.texture);
  if(p.key!==key){
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,paperFrame(now,status));
+  // Filter fine lettering in premultiplied space when zoomed out.
+  if(rear)gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,rear?paperSilkscreen():paperFrame(now,status));
+  if(rear){
+   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+   gl.generateMipmap(gl.TEXTURE_2D);
+  }
   p.key=key;
  }
  const vertex=([x,y,depth],u,v)=>[(x-view.center[0])*scale*2/w,(y-view.center[1])*scale*2/h,
   -(depth-view.center[2])/1200-.00002,u,v,0];
- const quad=[...vertex(a,0,0),...vertex(b,1,0),...vertex(c,0,1),...vertex(project(x1,y0),1,1)];
+ const quad=[...vertex(a,0,0),...vertex(b,1,0),...vertex(c,0,1),...vertex(rear?project(x0,y1):project(x1,y0),1,1)];
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(quad),gl.DYNAMIC_DRAW);
+ if(rear){
+  gl.depthMask(false);gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ }
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ if(rear){gl.disable(gl.BLEND);gl.depthMask(true);}
  view.bindProjectedBuffer();
 }
 function appendDisplayStripDownloads(host){

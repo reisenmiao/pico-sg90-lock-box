@@ -67,7 +67,7 @@ script.onload=async()=>{
   });
   try{
    if(isPrototype){
-    await Promise.all(['prototype-tracks.js?v=strips1','versions/prototype-tracks.js?v=strips1','versions/prototype-print.js?v=strips1',
+    await Promise.all(['prototype-tracks.js?v=epd2','versions/prototype-tracks.js?v=epd2','versions/prototype-print.js?v=strips1',
       'versions/prototype-tpu.js?v=access2','prototype-print.js?v=strips1','print-catalog.js?v=12e0b8326c79','print-catalog-preview.js?v=catalog1'].map(load));
    }else await Promise.all([load('slider15-tracks.js?v=2c85a28c4202'),load('versions/slider15-tracks.js?v=15db4e31fe5f')]);
    installTestLid(PRODUCT_DATA,window.TEST_LID);
@@ -89,7 +89,7 @@ script.onload=async()=>{
  document.getElementById('versionSummary').textContent=CONFIG.description;
  if(CONFIG.nativePath)document.getElementById('nativeModel').href=CONFIG.nativePath;
  document.getElementById('gearsView').textContent=CONFIG.driveType==='slider'?'Eccentric cam and sliding bolt':'Gear train';
- const viewer=document.createElement('script');viewer.src=isPrototype?'viewer.js?v=strips1':'viewer.js?v=proto-list1';
+ const viewer=document.createElement('script');viewer.src=isPrototype?'viewer.js?v=epd2':'viewer.js?v=proto-list1';
  viewer.onload=()=>{
   if(CONFIG.viewerOnly){
    const mailbox=document.createElement('script');mailbox.src=apexProduct?'apex-view.js?v=10a058007af2':hierarchyView?'main-view.js?v=34caa12a8e2d':'mailbox-view.js?v=b64a59151d82';

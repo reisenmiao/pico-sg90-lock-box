@@ -516,7 +516,11 @@ class ModelView{
    for(let i=0;i<3;i++){min[i]=Math.min(min[i],q[i]);max[i]=Math.max(max[i],q[i]);}
   }
   this.center=min.map((v,i)=>(v+max[i])/2);
-  this.baseScale=.78*Math.min(this.canvas.clientWidth/Math.max(1,max[0]-min[0]),this.canvas.clientHeight/Math.max(1,max[1]-min[1]));
+  // On narrow screens the view cube becomes a row above the module.
+  const cube=this.navigation?.host;
+  const inset=this.focusPaper && cube && getComputedStyle(cube).display==='flex' ? cube.offsetTop+cube.offsetHeight : 0;
+  this.baseScale=.78*Math.min(this.canvas.clientWidth/Math.max(1,max[0]-min[0]),Math.max(1,this.canvas.clientHeight-inset)/Math.max(1,max[1]-min[1]));
+  if(inset && this.baseScale)this.center[1]+=inset/(2*this.baseScale*this.zoom);
   this.draw();
  }
  reset(){if(portraitLayout&&['window','board','full'].includes(this.kind)){this.yaw=-.10;this.tilt=1.34;this.fit();return;}this.yaw=['lock','gears'].includes(this.kind)?-.35:-.45;this.tilt=['lock','gears'].includes(this.kind)?1.05:.85;this.fit();}
@@ -533,6 +537,7 @@ class ModelView{
  const gl=this.gl,c=this.canvas,w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||!h)return;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}gl.viewport(0,0,c.width,c.height);if(this.transparentBackground)gl.clearColor(0,0,0,0);else gl.clearColor(.902,.922,.886,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const verts=[],translucent=[],selectionEdges=[],scale=this.baseScale*this.zoom;gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(this.opacityUniform,1);
  let remaining=this.visible(), retainedTriangles=0;
  const paper=CFG.tracks&&this.usesPlacementDraft&&remaining.find(p=>p.name==='DisplayActive');
+ const paperBoard=CFG.prototypeModel&&CFG.tracks&&remaining.find(p=>p.name==='DisplayEPaper29');
  if(this.retainOpaqueGeometry){
   const solid=[], overlay=[];
   for(const part of remaining){
@@ -586,6 +591,7 @@ class ModelView{
  }
  this.lastDraw={opaqueTriangles:retainedTriangles+verts.length/18,transparentTriangles:translucent.length};
  if(paper)drawPaperFace(this,paper,angle>.01?'Lid open':bolt<.001?'Locked':bolt>.999?'Unlocked':'Moving',w,h,scale);
+ if(paperBoard)drawPaperFace(this,paperBoard,null,w,h,scale);
  if(translucent.length){
    translucent.sort((a,b)=>a.depth-b.depth);const glass=new Float32Array(translucent.length*18);translucent.forEach((t,i)=>glass.set(t.data,i*18));
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(this.opacityUniform,this.previewOpacity??shellOpacity);
@@ -629,10 +635,15 @@ if(productView && CFG.directMounts){
   ['Latch receiver',/^LockKeeper/,'2 × M2.5 × 4 mm · tapped latch receiver',-1.2,.25]
  ];
  const displayMountParts=/^(Display|LidShellFit|BoardStud|TopNut|MotorSaddle|LockGuideTrack|ElectronicsPerfboard)/;
- const lidViews=new Map(CFG.prototypeModel && CFG.tracks ? [[displayMountParts,'display'],[displaySupportParts,'strips']] : []);
+ const moduleParts=/^Display(?!Tray|Strip|Screw|Track)/;
+ const rearParts=/^Display(?!Tray|Strip|Screw|Track|SPIPlug|SPICable)/;
+ const lidViews=new Map(CFG.prototypeModel && CFG.tracks ? [
+  [displayMountParts,'display'],[displaySupportParts,'strips'],[moduleParts,'epaper'],[rearParts,'epaper-back']
+ ] : []);
  if(CFG.tracks)groups.push(
   ['Display and mounts',displayMountParts,CFG.prototypeModel?'12 M2.5 top nuts · 4 display · 4 board · 4 drive':'12 M2.5 top nuts · 4 tray · 4 board · 4 drive'],
-  ['E-paper module',/^Display(?!Tray|Strip|Screw|Track)/,'Waveshare 12956 · 296 × 128 · Clock and lock preview',0,Math.PI/2],
+  ['E-paper module',moduleParts,'Waveshare 12956 · 296 × 128 · Clock and lock preview',0,Math.PI/2],
+  ...(CFG.prototypeModel?[['E-paper rear PCB',rearParts,'Cable unplugged · Approximate component positions',-1.92,-2.21]]:[]),
   CFG.prototypeModel
    ? ['Display strips',displaySupportParts,'2 PETG pads · 4 × M2 × 6 mm for the PCB · 4 × M2.5 × 8 mm for the lid',-.18,.72]
    : ['Display tray',displaySupportParts,'4 × M2 × 6 mm for the display · 4 × M2.5 × 8 mm for the tray',-.42,.84]
@@ -644,6 +655,7 @@ if(productView && CFG.directMounts){
   const [,pattern,summary,yaw=-.10,tilt=1.34,grip]=groups[Number(picker.value)];
   productView.focusParts=pattern?PARTS.filter(p=>pattern.test(p.name)):null;
   const lidView=lidViews.get(pattern);
+  productView.focusPaper=lidView==='epaper'||lidView==='epaper-back';
   productView.lidFrame=!!lidView;
   productView.navigation.host.classList.toggle('lid-frame',productView.lidFrame);
   info.textContent=productView.lidFrame?'Camera follows lid · '+summary:summary;
@@ -651,11 +663,28 @@ if(productView && CFG.directMounts){
   if(gripViews.length){
    const url=new URL(location.href);
    if(lidView)url.searchParams.set('focus',lidView);
-   else if(['display','strips'].includes(url.searchParams.get('focus')))url.searchParams.delete('focus');
+   else if([...lidViews.values()].includes(url.searchParams.get('focus')))url.searchParams.delete('focus');
    if(lidView==='strips')appendDisplayStripDownloads(info);
+   if(productView.focusPaper){
+    const rear=lidView==='epaper-back';
+    const flip=document.createElement('a');
+    const target=new URL(url);
+    target.searchParams.delete('grip');
+    target.searchParams.set('focus',rear?'epaper':'epaper-back');
+    flip.href=target;
+    flip.textContent=rear?'Show display':'Show rear PCB';
+    flip.onclick=e=>{
+     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+     e.preventDefault();
+     picker.selectedIndex=groups.findIndex(group=>group[1]===(rear?moduleParts:rearParts));
+     focus();
+    };
+    info.append(' · ',flip);
+   }
    const canvas=productView.canvas;
    const landscape=canvas.clientWidth ? canvas.clientWidth>canvas.clientHeight : innerWidth>innerHeight;
    if(landscape && (lidView==='strips' || (grip && grip!=='ports')))productView.yaw-=Math.PI/2;
+   if(!landscape && lidView==='epaper-back')productView.yaw=-.14;
    if(grip){
     url.searchParams.set('grip',grip);
     const link=document.createElement('a');

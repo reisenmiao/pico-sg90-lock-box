@@ -86,7 +86,23 @@ with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
  assert vol(cut(mask,assembly[lid]))<.001,'Visible PCB, ribbon or margin'
  hood=box(-.45,-29.5,24.8,20.45,-17.35,top)
  assert vol(cut(hood,assembly[lid]))<.001,'Missing cable cover'
- assert 'DisplayTray' not in assembly
+ assert not {'DisplayTray','DisplayBackReserve'}.intersection(assembly)
+ # Keep the original 70 × 26 × 4.4 mm driver clearance as a gauge only.
+ # Verify the same physical module is supplied in CAD and the viewer.
+ web=Path('design/versions/prototype-tracks.js').read_text(encoding='utf-8')
+ updates=json.loads(web.split('=',1)[1].strip().rstrip(';'))['updates']
+ module={n for n,p in updates.items() if p.get('purchasedModule')=='Waveshare12956'}
+ assert module=={n for n in assembly if n.startswith('Display') and not n.startswith(('DisplayScrew','DisplayTrack','DisplayStrip'))}
+ keepout=box(-3,-7,18.6,23,63,23)
+ zone=bounds(keepout)
+ rear_volume=0
+ for n,s in assembly.items():
+  if not overlap(b[n],zone):continue
+  if n in module:
+   rear_volume+=sum(vol(common(keepout,q)) for q in each(s) if overlap(bounds(q),zone))
+  else:test('driver clearance',n,keepout,s)
+ assert 0<rear_volume<.1*vol(keepout),'Rear components missing or oversized'
+ print('Display rear components:',round(rear_volume,2),'mm³ inside the driver clearance')
  strip_volume=sum(vol(assembly[n]) for n in strip_names)
  print('PETG display strips:',round(strip_volume,2),'mm³')
  assert strip_volume<6968.48/2, 'Strips should use less than half the previous tray volume'
@@ -134,10 +150,14 @@ with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
   for n in assembly:
    if n.startswith('Display') and not n.startswith(('DisplayStrip','DisplayTrack','DisplaySPIPlug','DisplaySPICable')) and b[n][2]+dz<24.8:
     for rail in strip_names:test('seat '+n,rail,move(n,dz=dz),assembly[rail])
+ cable={'DisplaySPIPlug','DisplaySPICable'}
+ fixed=sorted(module-cable)
  for dy in (-16,-12,-8,-6.2,-4,-2,-1,-.2):
-  for n in ('DisplaySPIPlug','DisplaySPICable'):
-   for m in (*strip_names,'DisplaySPIConnector','DisplayEPaper29','DisplayBackReserve'):
-    test('feed '+n,m,move(n,dy=dy),assembly[m])
+  for n in sorted(cable):
+   lead=move(n,dy=dy)
+   bb=bounds(lead)
+   for m in (*strip_names,*fixed):
+    if overlap(bb,b[m]):test('feed '+n,m,lead,assembly[m])
  # Lift both strips and the display from inside, then add the track nuts.
  for dz in (-12,-8,-4,-3,-2,-1,-.5,-.1):
   for n in assembly:
