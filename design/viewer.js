@@ -28,6 +28,7 @@ function partCategory(p){
  if(p.track)return 'Adjustable mounts';
  if(/^(TopNut|BoardStud)/.test(n))return 'Fasteners';
  if(n==='ElectronicsCarrier')return 'Shell and supports';
+ if(/^TPU/.test(n))return 'Phone grip';
  if(/PhoneReference/.test(n))return 'Phone reference';
  if(/Ear|PinA|Hinge/.test(n))return 'Hinges and pins';
  if(/^Display(Header|HATHeader)/.test(n)&&CFG.wiringRevision)return 'Electronics and power';
@@ -612,8 +613,13 @@ if(productView && CFG.directMounts){
  picker.setAttribute('aria-label','Assembly focus');
  const overview=CFG.tracks?`Waveshare 2.9″ · 5 open nut tracks · ${CFG.trackPitch} mm spacing`:'27 M2.5 screws · tapped mounts';
  const hingeInfo=CFG.prototypeModel?'Ø3 mm single-head pin · Ø3.30 mm bore · M2.5 × 5 mm screws':'Ø3 mm barrels · 3 mm lid screws · 4 mm base screws';
+ const gripViews=CFG.prototypeModel && CFG.tracks ? [
+  ['Phone + grip',/^(RearShellFit|PhoneReference|TPU|LockKeeper)/,'Bare iPhone 17 Pro · Four TPU retaining lips',-.10,1.14,'1'],
+  ['TPU grip only',/^TPU/,'TPU 95A · Two end grips and a 0.50 mm pad',-.16,.92,'only']
+ ]:[];
  const groups=[
   ['Full assembly',null,overview],
+  ...gripViews,
   ['Long hinge',/^(LowerHinge|LowerPinA|LidHinge(Bracket|Screw)1)/,hingeInfo,-1.32,.42],
   ['Short hinge',/^(UpperHinge|UpperPinA|LidHinge(Bracket|Screw)2)/,hingeInfo,-1.32,.42],
   ...(CFG.prototypeModel?[['Pins + stopper',/PinA$|HingeGuard|HingePinGuard|HingeBracket/,'Both heads face the center stopper · 0.35 mm travel',1.38,.36]]:[]),
@@ -629,10 +635,23 @@ if(productView && CFG.directMounts){
  const info=document.createElement('span');
  info.className='joint-summary';
  function focus(){
-  const [,pattern,summary,yaw=-.10,tilt=1.34]=groups[Number(picker.value)];
+  const [,pattern,summary,yaw=-.10,tilt=1.34,grip]=groups[Number(picker.value)];
   productView.focusParts=pattern?PARTS.filter(p=>pattern.test(p.name)):null;
   info.textContent=summary;
   productView.yaw=yaw;productView.tilt=tilt;
+  if(gripViews.length){
+   const url=new URL(location.href);
+   if(grip){
+    const canvas=productView.canvas;
+    if(canvas.clientWidth ? canvas.clientWidth>canvas.clientHeight : innerWidth>innerHeight)productView.yaw-=Math.PI/2;
+    url.searchParams.set('grip',grip);
+    const link=document.createElement('a');
+    link.href='../output/cad/prototype/Phone-grip-TPU.zip';
+    link.download='Phone-grip-TPU.zip';link.textContent='TPU kit · ZIP';
+    info.append(' · ',link);
+   }else url.searchParams.delete('grip');
+   history.replaceState(null,'',url);
+  }
   if(pattern===displayTrayParts){
    const link=document.createElement('a');
    link.href='../output/cad/slider15/test-lid/DisplayTray.stl';
@@ -653,6 +672,12 @@ if(productView && CFG.directMounts){
  }
  $('modelViewMode').addEventListener('click',()=>{if(picker.selectedIndex){picker.selectedIndex=0;focus();}});
  $('partsInspectorMode').addEventListener('click',()=>{if(picker.selectedIndex){picker.selectedIndex=0;focus();}});
+ const initialGrip=new URLSearchParams(location.search).get('grip');
+ const initialView=gripViews.find(group=>group[5]===initialGrip);
+ if(initialView){
+  picker.selectedIndex=groups.indexOf(initialView);
+  requestAnimationFrame(focus);
+ }
 }
 if(productView)productView.usesPlacementDraft=partView.usesPlacementDraft=portraitLayout;
 // Ink follows the original cap and LCD faces through the lid's hinge transform.

@@ -3,6 +3,11 @@ window.prototypePrintParts = {
     "Base": "test-lid/SlideLock15-base",
     "E-paper lid": "test-lid/SlideLock15-test-lid"
   },
+  "Phone grip": {
+    "Camera-end grip": "phone-grip/Camera-grip",
+    "USB-C end grip": "phone-grip/USB-grip",
+    "Back pad": "phone-grip/Back-pad"
+  },
   "Hinges": {
     "Long hinge · base": "printed-hinges/LowerHingeBracket",
     "Long hinge · lid": "printed-hinges/LidHingeBracket1",

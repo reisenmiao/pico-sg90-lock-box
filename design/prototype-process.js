@@ -145,7 +145,7 @@
       title:'Check full travel',kit:'180° opening · 8 mm bolt travel',
       action:'With the box empty, retract the bolt, close the lid, engage the latch and unlock it again. Open slowly while watching both hinges.',
       check:'Stop for binding, cracks or loose screws. The motion preview cannot establish printed hinge life.',
-      filter:/^(?!PhoneReference|TestNut)/,camera:[-.32,.91],
+      filter:/^(?!PhoneReference|TPU|TestNut)/,camera:[-.32,.91],
       pose(v,p,t){
         const angle=180*(away(t,0,.33)+smooth(t,.67,1));
         return world(v,p,angle,STROKE*(1-smooth(t,.33,.48)+smooth(t,.52,.67)));
@@ -197,6 +197,17 @@
       check:'Fit both adhesive strips on solid lid material. Leave the slots clear and keep tools away from the exposed cell. Center the ports and check the wiring.',
       filter:/^(LidShellFit|Battery|Electronics|BoardStud|TopNut[1-4])/,camera:[-.32,-.88],pose:fitStuds
     });
+    steps.push({
+      title:'Fit the phone grips',kit:'Bare iPhone 17 Pro · TPU 95A · two end grips and a 0.50 mm pad',
+      action:'Flex the long grip into the side openings and the short grip into the USB-C opening. Lay the pad flat with its rounder corners toward USB-C. Seat the phone under the USB-C lips first, then peel the camera lips back gently to slip the phone in.',
+      check:'Check all four lips and the side buttons over a padded surface. Close the lid gently with the bolt retracted. Stop if anything binds.',
+      filter:/^(RearShellFit|LockKeeper|TPU)/,camera:[-.12,.87],landscape:true,
+      pose(v,p,t){
+        if(p.name==='TPUBackPad')return move(v,0,0,24*away(t,.56,.98));
+        if(p.name.startsWith('TPU'))return move(v,0,0,14*away(t,.06,.52));
+        return v;
+      }
+    });
     steps.unshift({
       title:'Test the sliding nuts',kit:'M2.5 hex nuts · 5 mm across flats · 2 mm thick',
       action:'With the empty lid face up, slide an M2.5 nut along each of the five open tracks. Align the center pair with the two rows of drive nuts.',
@@ -225,6 +236,7 @@
   }
   function reset(){
     [view.yaw,view.tilt]=steps[step].camera;
+    if(steps[step].landscape && view.canvas.clientWidth>view.canvas.clientHeight)view.yaw-=Math.PI/2;
     view.fit();
   }
   function choose(i){

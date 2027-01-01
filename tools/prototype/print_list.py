@@ -6,6 +6,11 @@ from zipfile import ZipFile, ZIP_DEFLATED
 root = Path('output/cad/prototype')
 groups = {
     'Case': {'Base': 'test-lid/SlideLock15-base', 'E-paper lid': 'test-lid/SlideLock15-test-lid'},
+    'Phone grip': {
+        'Camera-end grip': 'phone-grip/Camera-grip',
+        'USB-C end grip': 'phone-grip/USB-grip',
+        'Back pad': 'phone-grip/Back-pad',
+    },
     'Hinges': {
         'Long hinge · base': 'printed-hinges/LowerHingeBracket',
         'Long hinge · lid': 'printed-hinges/LidHingeBracket1',
@@ -19,6 +24,11 @@ groups = {
     },
 }
 lines = ['# Prototype · SlideLock 15 E-Paper', '', 'Print one of each STL at 100% in millimeters. Test physical fit before committing to the full case.']
+with ZipFile(root/'Phone-grip-TPU.zip', 'w', ZIP_DEFLATED) as kit:
+    for path in groups['Phone grip'].values():
+        file = root/(path+'.stl')
+        kit.write(file, file.name)
+    kit.write(root/'phone-grip/README.md', 'README.md')
 with ZipFile(root/'Prototype-STLs.zip', 'w', ZIP_DEFLATED) as kit:
     for group, parts in groups.items():
         lines.extend(['', '## '+group, ''])
@@ -26,11 +36,15 @@ with ZipFile(root/'Prototype-STLs.zip', 'w', ZIP_DEFLATED) as kit:
             filename = path+'.stl'
             kit.write(root/filename,filename)
             lines.append(f'- [ ] 1 × [{label}]({filename})')
-    lines.extend(['', '## Hinge hardware and tests', '',
+    lines.extend(['', '## Bare iPhone 17 Pro', '',
+        'Use TPU 95A for all three phone grip files. The original base and lid stay unchanged.',
+        'Print the grips lip down as supplied. Add a 3 mm outer brim to the USB-C grip.',
+        'Print the 0.50 mm pad flat in two 0.25 mm layers. See the [fit guide](phone-grip/README.md).',
+        '', '## Hinge hardware and tests', '',
         'Use ten M2.5 × 5 mm PH1 screws from inside. Fit two Ø3 mm steel pins with 48 mm and 26 mm shafts. Face both heads toward the cylindrical stopper.',
         'Print the stopper upright with support under the raised foot. The optional nine-piece test plate includes both trial pins. Use steel pins for service.',
         '', '[Hinge installation](hinge-test/README.md) · [Display and drive](test-lid/README.md)'])
     (root/'README.md').write_text('\n'.join(lines)+'\n')
-    for doc in ['README.md','hinge-test/README.md','test-lid/README.md']:
+    for doc in ['README.md','hinge-test/README.md','test-lid/README.md','phone-grip/README.md']:
         kit.write(root/doc,doc)
 Path('design/versions/prototype-print.js').write_text('window.prototypePrintParts = '+json.dumps(groups,ensure_ascii=False,indent=2)+';\n')

@@ -7,6 +7,12 @@ Print one of each STL at 100% in millimeters. Test physical fit before committin
 - [ ] 1 × [Base](test-lid/SlideLock15-base.stl)
 - [ ] 1 × [E-paper lid](test-lid/SlideLock15-test-lid.stl)
 
+## Phone grip
+
+- [ ] 1 × [Camera-end grip](phone-grip/Camera-grip.stl)
+- [ ] 1 × [USB-C end grip](phone-grip/USB-grip.stl)
+- [ ] 1 × [Back pad](phone-grip/Back-pad.stl)
+
 ## Hinges
 
 - [ ] 1 × [Long hinge · base](printed-hinges/LowerHingeBracket.stl)
@@ -21,6 +27,12 @@ Print one of each STL at 100% in millimeters. Test physical fit before committin
 - [ ] 1 × [Motor cradle](test-lid/MotorCradle.stl)
 - [ ] 1 × [Lower slider guide](test-lid/SliderGuide1.stl)
 - [ ] 1 × [Upper slider guide](test-lid/SliderGuide2.stl)
+
+## Bare iPhone 17 Pro
+
+Use TPU 95A for all three phone grip files. The original base and lid stay unchanged.
+Print the grips lip down as supplied. Add a 3 mm outer brim to the USB-C grip.
+Print the 0.50 mm pad flat in two 0.25 mm layers. See the [fit guide](phone-grip/README.md).
 
 ## Hinge hardware and tests
 

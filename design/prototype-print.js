@@ -56,9 +56,12 @@ function mountPrototypePrint(toolbar, anchor) {
   const shell = make('div', '', 'catalog-shell');
   const header = make('div', '', 'catalog-header');
   const intro = make('div');
-  intro.append(make('h2','Print List'), make('p','Prototype · SlideLock 15  /  Print one of each build part at 100% in mm.'));
+  intro.append(make('h2','Print List'), make('p','SlideLock 15 · Print at 100% in mm. For an existing case, print only the three phone grip parts in TPU 95A.'));
   const kits = make('div', '', 'catalog-settings');
-  kits.append(download('Prototype-STLs.zip','11 build parts · ZIP','catalog-kit-download'),
+  const total = Object.values(window.prototypePrintParts).reduce((n,g)=>n+Object.keys(g).length,0);
+  const fullKit = download('Prototype-STLs.zip',total+' build parts · ZIP','catalog-kit-download');
+  fullKit.href += '?v=grip1';
+  kits.append(download('Phone-grip-TPU.zip','TPU grip · ZIP','catalog-kit-download'), fullKit,
     download('hinge-test.zip','Hinge tests + pins · ZIP','catalog-kit-download'));
   header.append(intro, kits);
   const bar = make('div', '', 'catalog-browsebar');
@@ -72,7 +75,12 @@ function mountPrototypePrint(toolbar, anchor) {
   const hardware = make('details', '', 'catalog-resources');
   hardware.append(make('summary','Hinge hardware and fit checks'),
     make('p','Use ten M2.5 × 5 mm PH1 screws from inside. Fit Ø3 mm steel pins with 48 mm and 26 mm shafts. Both heads face the cylindrical stopper. Test fit before printing the full case.'));
-  shell.append(header, bar, grid, hardware);
+  const fitting = make('details', '', 'catalog-resources');
+  fitting.append(make('summary','Fitting the bare iPhone 17 Pro · TPU 95A'),
+    make('p','Seat the long grip at the camera end with its tabs in the side openings. Seat the short grip in the USB-C opening. Lay the pad flat with its rounder corners toward USB-C.'),
+    make('p','Slide the USB-C end under the two lips first. Gently peel back the camera lips and lower the phone. Check that all four lips hold the edges and that the side buttons release. Stop if the lid needs force.'),
+    make('p','Estimated for all three pieces with a 0.4 mm nozzle and no supports on a Prusa CORE One · 25 min · 4.39 g. Test the fit over a padded surface before use.'));
+  shell.append(header, bar, grid, fitting, hardware);
   list.append(shell);
 
   const groups = {...window.prototypePrintParts,
@@ -86,6 +94,9 @@ function mountPrototypePrint(toolbar, anchor) {
     }
   };
   const hints = {
+    'Camera-grip':'TPU 95A · 0.20 mm layers · 1.62 g. Print with the screen lips down. The longer arm goes on the power button side.',
+    'USB-grip':'TPU 95A · 0.20 mm layers · 1.14 g. Print lips down with a 3 mm outer brim. Trim the brim before fitting. Leaves 12.4 × 7 mm for the plug.',
+    'Back-pad':'TPU 95A · 1.63 g. Print flat in two 0.25 mm layers including the first. Keep the camera opening clear.',
     'SlideLock15-base':'Fit the hinge leaves before installing electronics. Drive the screws from inside.',
     'SlideLock15-test-lid':'Pair with the recessed display tray. Keep the five nut tracks clear.',
     LowerHingeBracket:'Long base leaf. Keep the bore upright and check the five-knuckle joint.',
@@ -104,7 +115,7 @@ function mountPrototypePrint(toolbar, anchor) {
     'Short-pin':'Ø3 × 26 mm shaft. Print head down for testing. Use steel for service.',
     'M25-track-sample':'Check that a loose M2.5 nut slides freely before printing the lid.'
   };
-  const colors = {'Case':[.29,.38,.43], Hinges:[.09,.45,.51],
+  const colors = {'Case':[.29,.38,.43], 'Phone grip':[.04,.69,.58], Hinges:[.09,.45,.51],
     'Display and drive':[.84,.36,.1], 'Fit tests':[.21,.46,.39]};
   const previews = createPrintCatalogPreview(make, () => {}, '');
   const key = 'prototype.print.v1';
@@ -112,8 +123,9 @@ function mountPrototypePrint(toolbar, anchor) {
   let done = [];
   try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
   function update() {
+    const visible = boxes.filter(b => !b.closest('article').hidden);
+    progress.textContent = visible.length ? visible.filter(b => b.checked).length+' of '+visible.length+' printed' : 'Optional tests';
     const checked = boxes.filter(b => b.checked).map(b => b.value);
-    progress.textContent = checked.length+' of '+boxes.length+' printed';
     try { localStorage.setItem(key,JSON.stringify(checked)); } catch {}
   }
   let number = 0;
@@ -146,7 +158,8 @@ function mountPrototypePrint(toolbar, anchor) {
       actions.append(link());
       body.append(make('small',String(++number).padStart(2,'0')+' · '+group,'catalog-category'),
         make('h3',title), size, make('p',hints[name]), actions);
-      const eye = group === 'Hinges' || name.endsWith('-pin') ? [.6,-1,.3] : [1,-.38,1.3];
+      const eye = group === 'Phone grip' ? [.25,-1,1.3] :
+        group === 'Hinges' || name.endsWith('-pin') ? [.6,-1,.3] : [1,-.38,1.3];
       const media = previews.printFile(id, title, () => readPrototypeSTL(root+file,id,title,colors[group],size),
         eye, () => [link()]);
       card.append(media, body);
@@ -154,12 +167,15 @@ function mountPrototypePrint(toolbar, anchor) {
     }
   }
   update();
+  let gripFilter;
   for (const group of ['All', ...Object.keys(groups)]) {
     const button = make('button',group);
+    if (group==='Phone grip') gripFilter=button;
     button.setAttribute('aria-pressed',String(group==='All'));
     button.onclick = () => {
       for (const b of nav.children) b.setAttribute('aria-pressed',String(b===button));
       for (const card of grid.children) card.hidden = group!=='All' && card.dataset.category!==group;
+      update();
       list.scrollTop = 0;
     };
     nav.append(button);
@@ -170,6 +186,7 @@ function mountPrototypePrint(toolbar, anchor) {
     const url = new URL(location.href);
     if (open) url.searchParams.set('printList','1');
     else url.searchParams.delete('printList');
+    if (open && url.searchParams.has('grip')) gripFilter.click();
     history.replaceState(null,'',url);
     if (open) back.focus({preventScroll:true});
   }

@@ -17,6 +17,7 @@
   buy('Double-sided acrylic foam mounting tape, 1 mm thick', 'LcdTape BoardTape CarrierTape');
   buy('A2 stainless steel screw', 'LcdScrew CaseScrew ServoScrew PcbScrew LockMountScrew ElectronicsScrew DisplayMountScrew LowerHingeScrew UpperHingeScrew HingeGuardScrew LockKeeperScrew MountScrew CamSetScrew MotorFaceScrew PerfMountScrew DisplayClipScrew');
   reference('Phone fit envelope', 'PhoneGauge PhoneReference_iPhone17Pro depositPhone');
+  make('TPU 95A flexible filament', 'TPUCameraGrip TPUUSBGrip TPUBackPad');
   reference('Maximum overall phone size, including case, buttons and camera bump', 'PhoneGauge', picoDrawer);
   buy('USB power and data cable with a straight Micro-B plug (maximum 9 × 4 mm body) and 3 mm jacket', 'UsbCable', picoDrawer);
   make('PETG filament, matching the shell', 'UsbCableGate', picoDrawer);

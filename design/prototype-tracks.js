@@ -6,14 +6,14 @@ function installTestLid(data,model){
  config.tracks=true;
  config.trackPitch=model.trackPitch;
  config.displayModule='Waveshare12956';
- config.nativePath='../output/cad/prototype/test-lid/SlideLock15-test-lid.FCStd';
- config.description='Waveshare 12956 · M2 display tray · 5 open tracks · 12 installed M2.5 nuts';
+ config.nativePath='../output/cad/prototype/phone-grip/SlideLock15-TPU.FCStd';
+ config.description='iPhone 17 Pro · TPU grips · Waveshare 12956 · 5 open tracks · 12 installed M2.5 nuts';
  data.missing=data.missing.map(row=>row[0]==='Physical dimensions'?
   [row[0],'Verify the display corner holes, screw heads, glass clearance, active area alignment, ribbon fold and SPI plug against your module.']:row);
  const notice=document.querySelector('.motion-controls + .notice');
  if(notice)notice.textContent='The e-paper preview shows local time and the simulated lock state. Hardware fit, display firmware and lock performance still need testing.';
  let id=Math.max(...data.parts.map(p=>Number(p.id)));
- for(const [name,mesh] of Object.entries(model.updates)){
+ for(const [name,mesh] of Object.entries({...model.updates,...window.PROTOTYPE_TPU})){
   let p=data.parts.find(p=>p.name===name);
   if(!p){
    p={name,id:String(++id),group:lid.group};
@@ -102,7 +102,8 @@ function mountTrackControls(toolbar,focusPicker,view,summary){
  const variant=document.createElement('a');
  const url=new URL(location.href);
  url.searchParams.set('lid',CFG.tracks?'plain':'tracks');
- url.searchParams.delete('view');url.hash='model';
+ for(const key of ['view','grip','printList'])url.searchParams.delete(key);
+ url.hash='model';
  variant.href=url;variant.textContent=CFG.tracks?'Plain lid':'Test lid';
  toolbar.insertBefore(variant,summary);
  if(!CFG.tracks)return;
