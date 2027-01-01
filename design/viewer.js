@@ -10,6 +10,8 @@ const fitButtons=new Map();
 const fitDownload='../output/cad/slider15/Slider15-FIT0302-ePaper.FCStd';
 const mechanismNames=new Set(['MotorSaddle','MotorClampScrew1','MotorClampScrew2','MountScrew3','MountScrew4','CamSetScrew','MotorCradle','MotorFaceScrew1','MotorFaceScrew2','MotorBody','MotorGearbox','MotorOutputShaft','DriveCam','EccentricPin','LockHead','LockGuideTrack','LockTrackScrew1','LockTrackScrew2','LockGuideInsert1','LockGuideInsert2','LockSlider','SliderGuide1','SliderGuide2','LockKeeper','LockKeeperScrew1','LockKeeperScrew2','CamMagnet','PositionSensor1','PositionSensor2']);
 if(CFG.layoutRevision==='InvertedPerf29')mechanismNames.add('MotorShim');
+const prototypeDrive=CFG.prototypeModel && CFG.tracks;
+if(prototypeDrive)mechanismNames.add('MotorTailPCB');
 const shellNames=new Set(['RearShellFit','LidShellFit','ElectronicsCarrier','InnerCoverPanel','LockHousing']);
 // Bounding corners conservatively enclose every vertex under our rigid transforms.
 // Camera fitting does not need to walk the full tessellated model on every drag.
@@ -25,6 +27,7 @@ const treeOpen=new Map();
 const displaySupportParts=/^Display(Tray|Strip|Screw|TrackScrew|TrackNut)/;
 function partCategory(p){
  const n=p.name;
+ if(prototypeDrive && /^(MotorTailPCB|PHMotorHarness|ElectronicsMotorPH)$/.test(n))return 'Motor and mount';
  if(p.track)return 'Adjustable mounts';
  if(/^(TopNut|BoardStud)/.test(n))return 'Fasteners';
  if(n==='ElectronicsCarrier')return 'Shell and supports';
@@ -518,12 +521,26 @@ class ModelView{
   this.center=min.map((v,i)=>(v+max[i])/2);
   // On narrow screens the view cube becomes a row above the module.
   const cube=this.navigation?.host;
-  const inset=this.focusPaper && cube && getComputedStyle(cube).display==='flex' ? cube.offsetTop+cube.offsetHeight : 0;
+  const inset=(this.focusPaper||this.driveCamera) && cube && getComputedStyle(cube).display==='flex' ? cube.offsetTop+cube.offsetHeight : 0;
   this.baseScale=.78*Math.min(this.canvas.clientWidth/Math.max(1,max[0]-min[0]),Math.max(1,this.canvas.clientHeight-inset)/Math.max(1,max[1]-min[1]));
   if(inset && this.baseScale)this.center[1]+=inset/(2*this.baseScale*this.zoom);
   this.draw();
  }
- reset(){if(portraitLayout&&['window','board','full'].includes(this.kind)){this.yaw=-.10;this.tilt=1.34;this.fit();return;}this.yaw=['lock','gears'].includes(this.kind)?-.35:-.45;this.tilt=['lock','gears'].includes(this.kind)?1.05:.85;this.fit();}
+ reset(){
+  if(this.driveCamera){
+   [this.yaw,this.tilt]=this.driveCamera;
+  }else if(prototypeDrive && this.kind==='isolated' && selected.name==='MotorTailPCB'){
+   this.yaw=-2.08;this.tilt=.32;
+  }else if(this.focusStrips || (CFG.prototypeModel && this.kind==='isolated' && /^DisplayStrip/.test(selected.name))){
+   this.yaw=0;this.tilt=.85;
+  }else if(portraitLayout&&['window','board','full'].includes(this.kind)){
+   this.yaw=-.10;this.tilt=1.34;
+  }else{
+   this.yaw=['lock','gears'].includes(this.kind)?-.35:-.45;
+   this.tilt=['lock','gears'].includes(this.kind)?1.05:.85;
+  }
+  this.fit();
+ }
  draw(){this.pickMeshes=[];this.navigation?.update();this.labels?.update();this.tag.textContent=!this.gl?'Static preview · WebGL unavailable':this.kind==='window'?(CFG.tracks?'Lid exterior · E-paper opening':'Lid exterior · Clear window'):this.kind==='board'?'Perfboard · Component side':this.studyParts?(this.studyTitle||'Slider15 · FIT0302 / e-Paper'):this.kind==='full'?(shellTransparent?'FULL PRODUCT · TRANSPARENT SHELL':'Complete case · Outline indicates the selected part'):this.kind==='gears'?(SLIDER?'ECCENTRIC CAM · '+LOCK_TRAVEL+' mm SLIDER':'27:1 · THREE-STAGE GEAR DRIVE'):this.kind==='lock'?'LOCK · OPEN SURFACE VIEW':this.kind==='electronics'?'PCB · MOTOR · WIRING ALLOCATIONS':(selected.parts?selected.title+' · '+selected.parts.length+' parts':selected.id+' · '+selected.name);if(!this.gl){
   const poster=portraitLayout&&(this.kind==='board'?'board':['window','full'].includes(this.kind)?'window':'');
   if(this.canvas.dataset){
@@ -637,24 +654,63 @@ if(productView && CFG.directMounts){
  const displayMountParts=/^(Display|LidShellFit|BoardStud|TopNut|MotorSaddle|LockGuideTrack|ElectronicsPerfboard)/;
  const moduleParts=/^Display(?!Tray|Strip|Screw|Track)/;
  const rearParts=/^Display(?!Tray|Strip|Screw|Track|SPIPlug|SPICable)/;
- const lidViews=new Map(CFG.prototypeModel && CFG.tracks ? [
-  [displayMountParts,'display'],[displaySupportParts,'strips'],[moduleParts,'epaper'],[rearParts,'epaper-back']
+ // The two boards and plugs are native lid parts. Reuse those same meshes
+ // in each close-up so the assembly, inspector and downloads stay aligned.
+ const motor=/^Motor(Body|OutputShaft|TailPCB)$/;
+ const phBoard=/^MotorTailPCB$/, phController=/^ElectronicsMotorPH$/;
+ const phFit=/^(MotorBody|MotorOutputShaft|MotorTailPCB|ElectronicsMotorPH|PHMotorHarness)$/;
+ const lidViews=new Map(prototypeDrive ? [
+  [displayMountParts,'display'],[displaySupportParts,'strips'],[moduleParts,'epaper'],[rearParts,'epaper-back'],
+  [motor,'motor'],[phBoard,'motor-pcb'],[phController,'motor-controller'],[phFit,'motor-fit']
  ] : []);
  if(CFG.tracks)groups.push(
   ['Display and mounts',displayMountParts,CFG.prototypeModel?'12 M2.5 top nuts · 4 display · 4 board · 4 drive':'12 M2.5 top nuts · 4 tray · 4 board · 4 drive'],
   ['E-paper module',moduleParts,'Waveshare 12956 · 296 × 128 · Clock and lock preview',0,Math.PI/2],
   ...(CFG.prototypeModel?[['E-paper rear PCB',rearParts,'Cable unplugged · Approximate component positions',-1.92,-2.21]]:[]),
   CFG.prototypeModel
-   ? ['Display strips',displaySupportParts,'2 PETG pads · 4 × M2 × 6 mm for the PCB · 4 × M2.5 × 8 mm for the lid',-.18,.72]
+   ? ['Display strips',displaySupportParts,'2 horizontal PETG strips · 4 × M2 × 6 mm for the PCB · 4 × M2.5 × 8 mm for the lid',0,.85]
    : ['Display tray',displaySupportParts,'4 × M2 × 6 mm for the display · 4 × M2.5 × 8 mm for the tray',-.42,.84]
+ );
+ if(prototypeDrive)groups.push(
+  ['Motor · JST-PH',motor,'FIT0302 · 30:1 · 3 mm D-shaft · 2-pin socket',-2.56,.43],
+  ['Motor tail PCB',phBoard,'8.4 × 24.5 mm · 2 mm pitch · C4 100 nF',-2.08,.32],
+  ['Controller JST PCB',phController,'10 × 13.5 mm · Four posts on the perfboard',-.39,.86],
+  ['Motor + cable',phFit,'FIT0302 · Two JST-PH boards · Removable lead',-.27,1.07]
  );
  for(const [i,[label]] of groups.entries())picker.add(new Option(label,i));
  const info=document.createElement('span');
  info.className='joint-summary';
+ function motorLinks(pattern){
+  function link(label,href){
+   const a=document.createElement('a');
+   a.textContent=label;a.href=href;
+   info.append(' · ',a);
+   return a;
+  }
+  function switchTo(label,part){
+   const next=new URL(location.href);
+   next.searchParams.set('focus',lidViews.get(part));
+   link(label,next).onclick=e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();
+    picker.selectedIndex=groups.findIndex(group=>group[1]===part);focus();
+   };
+  }
+  if(pattern===motor||pattern===phFit)switchTo('Tail PCB',phBoard);
+  if(pattern===phFit)switchTo('Controller PCB',phController);
+  else switchTo('Show cable',phFit);
+  const [label,file]=pattern===phFit ? ['Drive STEP','motor-tail/SlideLock-Motor-Drive.step'] :
+   pattern===phController ? ['Controller ZIP','motor-ph/SlideLock-Motor-PH-R1.zip'] :
+    ['Tail PCB ZIP','motor-tail/SlideLock-Motor-Tail-R1.zip'];
+  link(label,'../output/cad/prototype/'+file+'?v=drive1').download='';
+  link('Wiring','?version=prototype&view=wiring#model');
+ }
  function focus(){
   const [,pattern,summary,yaw=-.10,tilt=1.34,grip]=groups[Number(picker.value)];
   productView.focusParts=pattern?PARTS.filter(p=>pattern.test(p.name)):null;
   const lidView=lidViews.get(pattern);
+  productView.driveCamera=lidView?.startsWith('motor')?[yaw,tilt]:null;
+  productView.focusStrips=lidView==='strips';
   productView.focusPaper=lidView==='epaper'||lidView==='epaper-back';
   productView.lidFrame=!!lidView;
   productView.navigation.host.classList.toggle('lid-frame',productView.lidFrame);
@@ -683,7 +739,7 @@ if(productView && CFG.directMounts){
    }
    const canvas=productView.canvas;
    const landscape=canvas.clientWidth ? canvas.clientWidth>canvas.clientHeight : innerWidth>innerHeight;
-   if(landscape && (lidView==='strips' || (grip && grip!=='ports')))productView.yaw-=Math.PI/2;
+   if(landscape && grip && grip!=='ports')productView.yaw-=Math.PI/2;
    if(!landscape && lidView==='epaper-back')productView.yaw=-.14;
    if(grip){
     url.searchParams.set('grip',grip);
@@ -701,6 +757,7 @@ if(productView && CFG.directMounts){
    link.download='DisplayTray.stl';link.textContent='Tray STL';
    info.append(' · ',link);
   }
+  if(productView.driveCamera)motorLinks(pattern);
   if(lidView==='display')setCadView(productView,CAD_VIEWS.front.direction);
   else productView.fit();
  }
@@ -832,7 +889,7 @@ function view(m){window.closePlacementEditor?.();clearFitStudy();
    for(const id of ['isolate','lockview','gearsView','electronicsView'])$(id).classList.toggle('active',board&&id==='electronicsView');
    $('detailTitle').textContent=board?'Perfboard layout':CFG.tracks?'Waveshare 12956 · lid exterior':'Lid window';
    $('detailHint').textContent=CFG.tracks?(board?'Components face the lid · Solder joints face the phone':CFG.prototypeModel?
-    'Rotate to inspect the two PETG strips, four M2 display screws and open SPI cable path.':
+    'Rotate to inspect the two horizontal PETG strips, four M2 display screws and SPI cable path.':
     'Only the active area shows through the lid. Rotate to inspect the tray, M2 screws and concealed SPI cable.'):
     board?'Components face the window and solder joints face the phone · Secured at all four corners':'Clearance on each side of the active area: 0.50 mm · Window installs from inside the lid';
    partView.reset();

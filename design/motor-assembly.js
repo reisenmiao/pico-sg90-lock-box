@@ -13,6 +13,14 @@
  document.getElementById('craftPanel').before(host);
  const el=id=>document.getElementById(id),steps=['Prepare motor and cradle','Seat motor','Fit motor face screws','Alignment D face into the eccentric cam','Tighten hub set screw','Check cam and bolt travel'];
  const names=new Set(['MotorBody','MotorGearbox','MotorOutputShaft','MotorCradle','MotorFaceScrew1','MotorFaceScrew2','DriveCam','CamSetScrew','EccentricPin','CamMagnet','LockHead','LockGuideTrack','MountScrew3','MountScrew4','LockGuideInsert1','LockGuideInsert2','LockSlider','SliderGuide1','SliderGuide2']);
+ if(CFG.prototypeModel && CFG.tracks){
+  names.add('MotorTailPCB');
+  steps[0]='Slide the JST-PH board over both motor tabs';
+  steps[3]='Align the shaft flat with the cam';
+  const [mount,wiring]=host.querySelectorAll('details p');
+  mount.textContent='Fit the side-entry header and C4 before soldering the board to the FIT0302 tabs. Insulate the joints. Fit the shim, motor and studded saddle. Align the guide plate before tightening the top nuts.';
+  wiring.textContent='Connect the motor to the controller adapter with the two-pin lead after alignment. Check AOUT1 and AOUT2 against the wiring guide. Keep the battery disconnected while checking the 8 mm stroke by hand.';
+ }
  names.add('MotorShim');
  if(CFG.directMounts){
   steps[2]='Bolt the motor saddle to the lid';
@@ -24,7 +32,8 @@
  view.point=(v,p)=>{
   if(fitting)return v;
   const n=p.name,q=drivePoint(v,p,t>=30?ease(30):0);
-  if(['MotorBody','MotorGearbox','MotorOutputShaft'].includes(n))q[KEYHOLE?0:1]+=(KEYHOLE?-22:22)*(1-ease(6));
+  if(['MotorBody','MotorGearbox','MotorOutputShaft','MotorTailPCB'].includes(n))q[KEYHOLE?0:1]+=(KEYHOLE?-22:22)*(1-ease(6));
+  if(n==='MotorTailPCB')q[0]-=7*(1-ease(0));
   if(/^(MotorClampScrew|TopNut)/.test(n))q[2]+=12*(1-ease(12));
   if(n==='MotorSaddle')q[2]-=12*(1-ease(12));
   if(n.startsWith('MotorFaceScrew'))q[KEYHOLE?0:1]+=(KEYHOLE?18:-18)*(1-ease(12));

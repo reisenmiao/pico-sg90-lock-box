@@ -156,6 +156,12 @@
     const fitStuds=(v,p,t)=>move(v,0,0,p.name==='LidShellFit'?0:
       p.name.startsWith('TopNut')?10*away(t,.56,.98):-18*away(t,0,.54));
     steps.splice(5,4,{
+      title:'Fit the motor tail PCB',kit:'FIT0302 · 0.8 mm PCB · S2B-PH-K-S · C4 100 nF (1206)',
+      action:'Check the tab spacing on your motor. Fit the side-entry header and C4 to the PCB, then slide the board over both tabs. Solder with the motor outside the case.',
+      check:'The socket opens toward the controller. Check both joints and insulate the back before bringing the battery near the motor.',
+      filter:/^Motor(Body|OutputShaft|TailPCB)$/,camera:[-2.56,.43],
+      pose:(v,p,t)=>p.name==='MotorTailPCB'?move(v,-10*away(t,.08,.82)):v
+    },{
       title:'Fit the motor saddle',kit:'Studded saddle · wide cradle ears · motor and shim · 2 top nuts',
       action:'Seat the motor and shim. Feed both saddle studs up through the cradle and the short motor slot. Start both nuts from above.',
       check:'Leave enough play to align the motor and guides together. Keep the drive unpowered.',
@@ -171,10 +177,10 @@
         return move(drivePoint(v,p,STROKE),0,0,dz);
       }
     },{
-      title:'Fit the display to the strips',kit:'Waveshare 12956 · Left and right PETG strips · 4 × M2 × 6 mm low button heads · SPI cable',
-      action:'Tap both Ø1.6 mm pilots on each strip M2 × 0.4. With the ribbon at the top, rest the PCB corners on the strips. Start all four M2 screws through the PCB and tighten gently. Connect the SPI plug.',
-      check:'Keep pressure off the glass. Check that the ribbon and plug clear both strips. Route the leads between the strips, clear of the screw tips.',
-      filter:/^Display(?!Track)/,camera:[-.5,.82],
+      title:'Fit the display to the strips',kit:'Waveshare 12956 · Lower and upper PETG strips · 4 × M2 × 6 mm low button heads · SPI cable',
+      action:'Tap both Ø1.6 mm pilots on each strip M2 × 0.4. Lay the strips horizontally under the PCB, lower at the SPI plug and upper at the flex ribbon. Start all four M2 screws through the PCB and tighten gently. Connect the SPI plug.',
+      check:'Keep pressure off the glass. Check that the ribbon and plug clear the strips and that the leads stay clear of the screw tips.',
+      filter:/^Display(?!Track)/,camera:[0,.82],
       pose(v,p,t){
         if(p.name.startsWith('DisplayStrip'))return v;
         if(/^DisplaySPI(Plug|Cable)/.test(p.name))return move(v,0,-17*away(t,.72,.98),0);
@@ -183,18 +189,34 @@
       }
     },{
       title:'Mount the strips on the tracks',kit:'4 × M2.5 × 8 mm countersunk screws · 4 M2.5 nuts',
-      action:'Lift the assembly into the lid from inside. Pass two screws through each strip. Use the left track at X −17.25 mm (Y −6 and 69 mm) and the right track at X 34.5 mm (Y −6 and 62 mm). Start the four nuts from above.',
+      action:'Lift the assembly into the lid from inside. Each strip spans the tracks at X −17.25 and 34.5 mm. Fit the lower screws at Y −6 mm and the upper screws at Y 69 and 62 mm respectively. Start the four nuts from above.',
       check:'Center the active area in the window, hold the screw heads and tighten the nuts evenly. Check that the screen is clear of the lid and the cable stays inside.',
-      filter:/^(LidShellFit|Display)/,frame:/^Display/,camera:[-.38,-.88],
+      filter:/^(LidShellFit|Display)/,frame:/^Display/,camera:[0,-.88],
       pose(v,p,t){
         if(p.name==='LidShellFit')return v;
         if(p.name.startsWith('DisplayTrackNut'))return move(v,0,0,9*away(t,.67,.98));
         return move(v,0,0,-14*away(t,0,.38)-(p.name.startsWith('DisplayTrackScrew')?10*away(t,.4,.65):0));
       }
     },{
+      title:'Fit the controller adapter',kit:'10 × 13.5 mm PCB · S2B-PH-K-S · four Ø0.60 mm posts',
+      action:'Solder the socket to the adapter. Align the posts with the perfboard holes and support the adapter with a temporary 0.8 mm spacer. Solder the posts and remove the spacer.',
+      check:'The socket faces the motor. Wire the two columns separately to DRV8835 AOUT1 and AOUT2. Check continuity and isolation with the power disconnected.',
+      filter:/^(ElectronicsPerfboard|ElectronicsMotorPH)$/,frame:/^ElectronicsMotorPH$/,camera:[-.35,.7],
+      pose:(v,p,t)=>p.name==='ElectronicsMotorPH'?move(v,0,0,6*away(t,.1,.76)):v
+    },{
+      title:'Check the motor cable',kit:'Two PHR-2 plugs · four crimp contacts · 26 AWG pair',
+      action:'Test the cable on the bench before installing the controller. Verify pin order with a meter. Mark both plugs MOTOR, support the boards and seat each plug by its housing.',
+      check:'This view shows the seated connectors. Unplug the cable for alignment. Leave slack for service and keep the wires away from the battery and moving cam.',
+      filter:/^(MotorBody|MotorOutputShaft|MotorTailPCB|ElectronicsMotorPH|PHMotorHarness)$/,camera:[-.27,1.07],
+      pose(v,p,t){
+        // Orbit the entire seated harness, keeping both connector ends rigid.
+        const a=.74*Math.sin(2*Math.PI*smooth(t)),x=v[0]-15,y=v[1]+38;
+        return [15+x*Math.cos(a)-y*Math.sin(a),-38+x*Math.sin(a)+y*Math.cos(a),v[2]];
+      }
+    },{
       title:'Slide and align the board',kit:'4 headed studs · 4 top nuts · board · 2 battery adhesive strips',
-      action:'Leave the battery disconnected. Route the SPI cable. Feed the headed studs through the board and outer slots from inside. Start the four nuts on top.',
-      check:'Fit both adhesive strips on solid lid material. Leave the slots clear and keep tools away from the exposed cell. Center the ports and check the wiring.',
+      action:'Keep USB and the battery disconnected. Move the display cable clear and seat the motor end of the lead. Feed the studs through the board and outer slots from inside. Start the four nuts on top.',
+      check:'Align the ports, connect the controller end and return the display wires to their route. Move the display cable clear before removing the motor plug. Keep the slots open and all solder joints clear of the cell.',
       filter:/^(LidShellFit|Battery|Electronics|BoardStud|TopNut[1-4])/,camera:[-.32,-.88],pose:fitStuds
     });
     steps.push({

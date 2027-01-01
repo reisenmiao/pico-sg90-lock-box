@@ -176,6 +176,11 @@ def build():
  setpart(lid,unify.Shape(),'Upper shell · masked e-paper window',f'Five open tracks on {track_pitch:g} mm centers. Both display strips fit from below. Keep hardware clear of the exposed cell and motor.')
  display_strips(setpart,nut,nut_z)
  display_parts(setpart)
+ # FreeCAD exports one compound per replaceable item. Keep the assembly
+ # positions and per-solid finishes identical in the viewer and STEP.
+ cache=Path(__file__).parent/'__pycache__'
+ for name,meta in json.loads((cache/'drive-parts.json').read_text(encoding='utf-8')).items():
+  setpart(name,read((cache/(name+'.brp')).read_bytes()),**meta)
  for i,(x,lo,hi) in enumerate(rails,1):
   if x==motor_x or x in strip_axes:continue  # These pairs secure the motor and display.
   # On the left track, park the samples between the two installed studs.
@@ -183,17 +188,18 @@ def build():
   for j,y in enumerate(drive_rows if x==center_x else (2,35),1):
    setpart(f'TestNut{i}{j}',nut(x,y,nut_z),f'Optional loose M2.5 nut {i}.{j}','Remove before tilting the shell.',[.93,.62,.16],track=i,x=x,y=y,low=a,high=b)
  return extras
-def export():
+def export(print_parts=True):
  extras=build()
  folder.mkdir(exist_ok=True)
  for n,meta in extras.items():
   # A purchased component group may have distinct bodies and metal contacts.
   count=len(meta['solid_colors']) if 'solid_colors' in meta else 1
   assert count and BRepCheck_Analyzer(S[n]).IsValid() and len(list(each(S[n])))==count,n
- print_stl(slot(box(-6,-6,24.8,6,36,top),0,0,30),folder/'M25-track-sample.stl')
- print_stl(S[lid],folder/'SlideLock15-test-lid.stl')
- for n in ('SliderGuide1','SliderGuide2',*strip_names,'MotorCradle'):
-  print_stl(S[n],folder/(n+'.stl'))
+ if print_parts:
+  print_stl(slot(box(-6,-6,24.8,6,36,top),0,0,30),folder/'M25-track-sample.stl')
+  print_stl(S[lid],folder/'SlideLock15-test-lid.stl')
+  for n in ('SliderGuide1','SliderGuide2',*strip_names,'MotorCradle'):
+   print_stl(S[n],folder/(n+'.stl'))
  with zipfile.ZipFile(root/'SlideLock15-M25.FCStd') as src:
   doc=ET.fromstring(src.read('Document.xml'))
   objs,records=doc.find('Objects'),doc.find('ObjectData')
@@ -217,6 +223,14 @@ def export():
    assert abs(vol(read(files[fn]))-vol(S[n]))<.01
    palette=meta.pop('solid_colors',None)
    mesh=web_mesh(S[n],palette)
+   # Copper paths and printing are viewer details. The CAM files remain
+   # the source of the board artwork and dimensions.
+   art=meta.pop('artwork',None)
+   if art:
+    start=len(mesh['vertices'])
+    mesh['vertices'].extend(art['vertices'])
+    mesh['faces'].extend([[idx+start for idx in tri] for tri in art['faces']])
+    mesh['colors'].extend(art['colors'])
    if n=='DisplayEPaper29':
     mesh['colors']=[[.79,.81,.82] if max(mesh['vertices'][i][2] for i in f)>panel_z+.01 else meta['color'] for f in mesh['faces']]
    elif n!=lid and not palette:del mesh['colors']

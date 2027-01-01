@@ -16,8 +16,8 @@ window.prototypePrintParts = {
     "Cylindrical pin stopper": "printed-hinges/HingePinGuard"
   },
   "Display and drive": {
-    "Left display strip": "test-lid/DisplayStripLeft",
-    "Right display strip": "test-lid/DisplayStripRight",
+    "Lower display strip": "test-lid/DisplayStripLower",
+    "Upper display strip": "test-lid/DisplayStripUpper",
     "Motor cradle": "test-lid/MotorCradle",
     "Lower slider guide": "test-lid/SliderGuide1",
     "Upper slider guide": "test-lid/SliderGuide2"

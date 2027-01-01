@@ -1,0 +1,90 @@
+SLIDELOCK 15    /    MOTOR PH    /    R1
+Controller end of the removable motor harness for the 74 × 94 mm perfboard
+Prototype for bench testing. All dimensions in mm.
+
+Use the existing Pololu 2135 DRV8835 and FIT0302. The adapter carries the
+two switched motor outputs only. Keep both isolated from the supply and
+ground. Never connect the battery, Pico GPIO or display directly to J2.
+Mark the motor plug clearly so it cannot be confused with the battery plug.
+
+COMPONENT SIDE    /    socket opening toward motor, posts at top
+
+   DRV8835 AOUT1     J1.1 ○           ○ J1.3    DRV8835 AOUT2
+                          │           │
+                     J1.2 ○           ○ J1.4
+                            ╲       ╱
+                            1 ○   ○ 2     J2   •   2.00 pitch
+                              ↓   ↓
+                            PHR-2 plug
+                              ↓   ↓
+                    Motor tail J2 pins 1 and 2
+                    1206 C4 across the outputs
+                          FIT0302 tabs
+
+J1 pads 1 and 2 share output 1. Pads 3 and 4 share output 2. The printed
+1 and 2 indicate the two outputs. Only one feed wire per column is needed.
+
+FABRICATION
+Use the Gerbers ZIP for the bare board. Two-layer 1.0 mm FR-4, 1 oz copper,
+plated through holes and solder mask on both sides. Copper routes on top.
+Request finished bores 0.75 ±0.05 for J2 and 0.90 for J1. No slots or vias.
+Ask the fabricator about panelizing a 10 × 13.5 mm board. No panel tabs or
+rails are included. Keep the final boss-side edge flush. STEP is a component
+envelope in assembly coordinates. Use KiCad / CAM for the manufactured PCB.
+
+ASSEMBLY
+1. Unplug USB and the battery. Work outside the case with the cell removed.
+   Solder the side-entry S2B-PH-K-S to J2. The mouth overhangs the short
+   edge by about 0.25. Verify header, plug key and cable access before soldering.
+2. Place the adapter at the motor-facing edge of the perfboard. Seen from
+   above with motor below the board, the adapter's left edge is 58.59 from
+   the left edge of the perfboard. It overlaps the board by 5.09. The four
+   J1 post centers are 59.86 and 67.48 from its left edge and 1.28 and 3.82
+   from its motor-facing edge. Check the actual drilled grid before assembly.
+3. Insert four 0.60 round tinned posts with a temporary 0.80 insulating shim
+   between boards. Solder from the two exposed faces, then remove the shim.
+   Trim posts to within 0.60 above the adapter and 0.45 below the perfboard.
+   Run the two driver leads flat on the solder side. Insulate the joints.
+4. The old Hall wire path crosses the header. Pass the feedback wires over
+   the post area toward the right edge, then around the right of the socket.
+   Stay clear of the board stud and moving cam. See the placement drawing.
+
+CUT-TO-LENGTH CABLES
+Use a PH 2.0 loose-contact kit plus thin-wall stranded wire and an appropriate
+open-barrel crimp tool. FIT0299 includes 2-, 3- and 4-way housings. Buy a PHR-8
+separately for a new display lead. Match contact to housing, wire and crimp die.
+Use the kit contacts in the kit housings. For a separate JST PHR-8, buy
+8 genuine contacts plus 2 spares.
+For genuine JST housings, SPH-002T-P0.5S accepts 24–30 AWG with 0.8–1.5 mm
+insulation diameter. Use 26 AWG, 0.9–1.3 OD for the motor lead.
+Keep the supplied Waveshare lead if suitable. Its side-entry 8-way socket
+is already on the module. Copy the original cable pin order with a meter.
+
+Pair this board with the SlideLock-Motor-Tail board on the bare FIT0302.
+Install C4 once on the motor board. Use two PHR-2 plugs and four contacts.
+Connect pin 1 to 1 and pin 2 to 2. Verify each conductor with a meter.
+The model spans 29.1 and 32.9 mm between plug faces, excluding crimps
+and service slack. Trial-route both leads before trimming the second end.
+Move the display cable clear when seating or withdrawing the motor plug.
+Support the PCB by hand to avoid loading the motor tabs.
+Choose fresh loose contacts to change the length later. If one end will be
+soldered, a pre-crimped lead long enough for the route can also be trimmed
+at the bare end. Keep the battery lead unchanged.
+
+CHECK BEFORE POWER
+With driver and motor disconnected, check continuity down each column and
+isolation across columns. Check the key and lead order. Support the PCB while
+unplugging. Verify low-speed direction and both end stops with the lid open.
+Confirm the wires do not pull taut, rub, or press on the cell during closure.
+
+FIT0467 OPTION
+The pictured PH motor can use a double-ended PH cable electrically. At the
+stock shaft position its unmated upright connector projects about 6 mm beyond
+the outside of the lid. It needs a different enclosure and mechanical trials.
+This adapter keeps the original motor and avoids that interference.
+
+REFERENCES
+https://www.jst-mfg.com/product/pdf/eng/ePH.pdf
+https://www.dfrobot.com/product-836.html
+https://www.dfrobot.com/product-1409.html
+https://www.waveshare.com/wiki/2.9inch_e-Paper_Module_Manual

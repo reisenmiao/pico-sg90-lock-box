@@ -80,6 +80,9 @@
   // SlideLock purchased modules, cut stock, and component keep-outs.
   buy('Brass heat-set threaded insert', 'LowerHingeInsert UpperHingeInsert HingeGuardInsert LockGuideInsert');
   buy('DFRobot FIT0302 metal gearmotor assembly', 'MotorBody');
+  make('0.8 mm FR-4 · JST S2B-PH-K-S header · 1206 100 nF ceramic capacitor', 'MotorTailPCB', slideLock);
+  make('1 mm FR-4 · JST S2B-PH-K-S header · four Ø0.60 mm tinned posts', 'ElectronicsMotorPH', slideLock);
+  make('26 AWG stranded copper pair · two PHR-2 housings · four SPH-002T-P0.5S contacts', 'PHMotorHarness', slideLock);
   reference('Steel D-shaft supplied with the gearmotor', 'MotorOutputShaft');
   make('303 stainless steel bar, machined with the follower pin', 'DriveCam');
   make('Acetal (POM) bar for the sliding carriage', 'LockSlider');
@@ -121,7 +124,7 @@
       if(/^Display(Flex|EndSeal)/.test(name))return {kind:'Reference',material:'Factory panel connection supplied with the display'};
     }
     if(version==='slider15' && /^BoardStud/.test(name))return {kind:'Buy',material:'Low-head M2.5 stud · 15 mm below head'};
-    if(window.CONFIG?.prototypeModel && /^DisplayStrip(Left|Right)$/.test(name))return {kind:'Fabricate',material:'PETG filament · tap two Ø1.6 mm pilots M2 × 0.4 per strip'};
+    if(window.CONFIG?.prototypeModel && /^DisplayStrip(Lower|Upper)$/.test(name))return {kind:'Fabricate',material:'PETG filament · tap two Ø1.6 mm pilots M2 × 0.4 per strip'};
     if(version==='slider15' && name==='DisplayTray')return {kind:'Fabricate',material:'PETG filament · tap four Ø1.6 mm pilots for M2'};
     if(version==='slider15' && /^DisplayScrew/.test(name))return {kind:'Buy',material:'M2 × 6 mm stainless steel low button-head screw · Ø3.8 × 1.1 mm head'};
     if(version==='slider15' && /^DisplayTrackScrew/.test(name))return {kind:'Buy',material:'M2.5 × 8 mm stainless steel countersunk screw'};

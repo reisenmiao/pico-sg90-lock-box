@@ -20,7 +20,7 @@ holes=[(x,y) for x in (-6.5,26.5) for y in (-14.5,70)]
 track_pitch=69/4
 track_axes=tuple(i*track_pitch for i in range(-2,3))
 strip_axes=(track_axes[1],track_axes[4])
-strip_names=('DisplayStripLeft','DisplayStripRight')
+strip_names=('DisplayStripLower','DisplayStripUpper')
 # Above the charger relief on the left, below the board stud on the right.
 ears=[(x,y) for x,rows in zip(strip_axes,((-6,69),(-6,62))) for y in rows]
 steel=[.64,.67,.70]
@@ -56,39 +56,47 @@ def display_seat(roof):
 def taper(x,y,z,r,R,h):
  return BRepPrimAPI_MakeCone(gp_Ax2(P(x,y,z),gp_Dir(*Z)),r,R,h).Shape()
 
-def display_strip(side):
- # Broad face on the bed. The two 1 mm ribs meet at the central tie.
- # No bridge under the connector, ribbon or driver components.
- x=holes[2*side][0]
+def display_strip(row):
+ # One transverse strip per short edge. Keep the hardware numbered by
+ # column so existing lid tracks and the four module holes are unchanged.
+ corners=holes[row::2]
  bottom,web=19.8,22.55
- strip=box(x-1.7,-14.5,bottom,x+1.7,70,web)
- for _,y in holes[2*side:2*side+2]:
-  strip=join(strip,cyl((x,y,bottom),Z,2.4,pcb_z-bottom))
- for a,b in ((-1,26),(30,57)):
-  slot=box(x-.7,a,19,x+.7,b,23)
-  for y in (a,b):slot=join(slot,cyl((x,y,19),Z,.7,4))
+ cy=(-4.4,70)[row]
+ left,right=(p[0] for p in corners)
+ strip=box(left,cy-1.9,bottom,right,cy+1.9,web)
+ if row:
+  # Lower the middle below the flex tail. The short right return
+  # reaches its offset track screw without crossing the board stud.
+  strip=cut(strip,box(0,67,21.4,20,73,23))
+ else:
+  # Leave the plug end open. Two 1.2 mm ribs span the bare PCB.
+  slot=box(0,cy-.7,19,20,cy+.7,23)
+  for x in (0,20):slot=join(slot,cyl((x,cy,19),Z,.7,4))
   strip=cut(strip,slot)
- for sx,y in ears[2*side:2*side+2]:
+ for (x,y),(sx,sy) in zip(corners,ears[row::2]):
+  lo,hi=min(y,cy,sy),max(y,cy,sy)
+  strip=join(strip,box(x-1.7,lo,bottom,x+1.7,hi,web))
+  for end in (lo,hi):strip=join(strip,cyl((x,end,bottom),Z,1.9,web-bottom))
+  strip=join(strip,cyl((x,y,bottom),Z,2.4,pcb_z-bottom))
   # A wide round foot carries the M2.5 clamp load onto both sides of
   # the 3 mm lid slot. Step down 0.45 mm clear of the PCB underside.
   lo,hi=sorted((x,sx))
-  arm=box(lo,y-2.45,bottom,hi,y+2.45,web)
-  foot=cyl((sx,y,bottom),Z,3.8,24.8-bottom)
-  if side==0:
-   foot=join(foot,box(sx,y-2.45,bottom,-9.65,y+2.45,24.8))
+  arm=box(lo,sy-2.45,bottom,hi,sy+2.45,web)
+  foot=cyl((sx,sy,bottom),Z,3.8,24.8-bottom)
+  if sx<left:
+   foot=join(foot,box(sx,sy-2.45,bottom,-9.65,sy+2.45,24.8))
   strip=join(strip,join(arm,foot))
   # The head sits in a short cylindrical recess followed by a 90° cone.
-  strip=cut(strip,cyl((sx,y,19),Z,2.65,1.9))
-  strip=cut(strip,taper(sx,y,20.9,2.6,1.4,1.2))
-  strip=cut(strip,cyl((sx,y,22),Z,1.4,3))
- for _,y in holes[2*side:2*side+2]:
+  strip=cut(strip,cyl((sx,sy,19),Z,2.65,1.9))
+  strip=cut(strip,taper(sx,sy,20.9,2.6,1.4,1.2))
+  strip=cut(strip,cyl((sx,sy,22),Z,1.4,3))
   strip=cut(strip,cyl((x,y,19),Z,.8,5))
  return simplify(strip)
 
 def display_strips(setpart,nut,nut_z):
- for side,name in enumerate(strip_names):
-  label=('Left','Right')[side]
-  setpart(name,display_strip(side),label+' display strip',
+ for row,name in enumerate(strip_names):
+  label=('Lower','Upper')[row]
+  setpart(name,display_strip(row),label+' display strip',
           'PETG. Tap the two Ø1.6 mm pilots M2 × 0.4. Fit the rounded feet to the sliding tracks with M2.5 × 8 mm countersunk screws.',[1,.26,.045])
  # M2 x 6, 1.6 mm tap drills. Threads use their pilot diameter in the
  # engaged section only. The 2 mm smooth shank passes through the PCB.
@@ -182,7 +190,7 @@ def spi_connection(group):
  group('SPIConnector',contacts,'8-pin SPI socket · side entry',
        '2 mm pitch. The cable exits toward the lock. Check the supplied connector before assembly.')
  group('SPIPlug',[(plug,[.87,.86,.81])],'8-wire SPI cable plug',
-       'Insert between the two strips before installing the module and perfboard.')
+       'Insert through the open end of the lower strip before installing the module and perfboard.')
  group('SPICable',wires,'SPI cable · eight leads',
        'First section of the leads. Route clear of the drive. Wire colors are illustrative. Follow the pin labels on your module.')
 

@@ -16,8 +16,19 @@ const routes={
  buy:{machine:'Assembly bench',material:'Purchased component',steps:[['Specify','Select a compatible supplier part using the required dimensions and electrical/mechanical ratings.'],['Receive','Check the actual component against its datasheet and inspect for damage.'],['Install','Fit the component using the intended mounting and connection method.'],['Verify','Check clearance, orientation and relevant functional behavior in the assembly.']],note:'Purchase and assembly guide: this component is not proposed for in-house fabrication.'},
  reference:{machine:'Inspection bench',material:'Reference envelope only',steps:[['Identify','This object represents a purchased device or an internal component envelope.'],['Compare','Compare with a real supplier drawing or device.'],['Fit','Check space, access and interface clearance in the enclosure.'],['Review','Replace nominal geometry when the actual component is selected.']],note:'Reference geometry only; no fabrication process is implied.'}
 };
+routes.motorPCB={
+ machine:'PCB fabrication and hand soldering',material:'Two-layer FR-4 · plated through holes',
+ steps:[
+  ['Check','Open the board file and compare the hole pattern to the actual motor tabs or perfboard grid. Check the header orientation.'],
+  ['Fabricate','Use the matching Gerber and drill files. Specify 0.8 mm for the motor board and 1 mm for the controller adapter.'],
+  ['Populate','Solder one side-entry JST-PH header per board. Fit C4 on the motor board and the four mounting posts on the controller adapter.'],
+  ['Test','With the driver disconnected, check that each pin reaches its intended terminal and that the two paths are isolated before fitting the motor.']
+ ],
+ note:'Find both board packages under Wiring. Keep solder clear of the battery and support each board while plugging in the lead.'
+};
 function routeFor(p){const n=p.name,slider=CONFIG.driveType==='slider';
  if(CONFIG.layoutRevision==='InvertedPerf29'){
+  if(CONFIG.prototypeModel && CONFIG.tracks && /^(MotorTailPCB|ElectronicsMotorPH)$/.test(n))return 'motorPCB';
   if(CONFIG.directMounts && /Screw|TestNut|TopNut|DisplayTrackNut|BoardStud/.test(n))return 'buy';
   if(n==='ClearWindow')return 'polycarbonate';
   if(n.startsWith('BatteryMountPad')||n==='BatteryPlugReserve')return 'reference';
@@ -117,8 +128,8 @@ function draw(){if(!ctx)return;const stage=Math.min(3,Math.floor(time/5)),u=(tim
  text(key==='print'?'Layer deposition':key==='gear'?'Supplier process selection':'Symbolic tool motion',102,340,13);
  }else if(key==='turn'){
  rect(60,175,75,110,'#678779');rect(135,198,20,65,'#315b49');rect(155,220,155,23,'#b9c1bd');for(let i=0;i<4;i++)line(150,205+i*13,165,205+i*13,'#e1e6df',2);line(moving?x:250,175,moving?x:250,220,'#d5a85e',10);text('Chuck / bar / turning tool',82,340,13);
- }else if(key==='pcb'){
- rect(100,245,235,35,'#345e48');for(let i=0;i<6;i++)rect(120+i*32,250,19,12,'#adc9a5');rect(x,135,22,65,'#78958a');line(x+11,200,x+11,246,'#c89c53',4);text(stage<2?'PCB supplier':'SMT placement / reflow',83,340,13);
+ }else if(key==='pcb'||key==='motorPCB'){
+ rect(100,245,235,35,'#345e48');for(let i=0;i<6;i++)rect(120+i*32,250,19,12,'#adc9a5');rect(x,135,22,65,'#78958a');line(x+11,200,x+11,246,'#c89c53',4);text(stage<2?'PCB supplier':key==='motorPCB'?'Hand soldering / inspection':'SMT placement / reflow',83,340,13);
  }else if(key==='wire'){
  line(100,245,330,245,'#c4523e',7);line(180,175,210,240,'#779387',10);line(240,175,210,240,'#779387',10);rect(310,235,22,20,'#c5b275');text('Cut / strip / terminate',96,340,13);
  }else{

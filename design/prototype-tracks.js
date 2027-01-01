@@ -6,13 +6,39 @@ function installTestLid(data,model){
  config.tracks=true;
  config.trackPitch=model.trackPitch;
  config.displayModule='Waveshare12956';
- config.nativePath='../output/cad/prototype/phone-grip/SlideLock15-TPU.FCStd?v=epd2';
- config.description='iPhone 17 Pro · TPU grips · Waveshare 12956 · 2 PETG display strips · 5 open tracks · 12 installed M2.5 nuts';
+ config.nativePath='../output/cad/prototype/phone-grip/SlideLock15-TPU.FCStd?v=drive1';
+ config.description='iPhone 17 Pro · TPU grips · Waveshare 12956 · 2 horizontal PETG strips · FIT0302 with JST-PH · 5 tracks · 12 M2.5 nuts';
  data.missing=data.missing.map(row=>row[0]==='Physical dimensions'?
   [row[0],'Verify the display corner holes, screw heads, glass clearance, active area alignment, ribbon fold and SPI plug against your module.']:row);
  const notice=document.querySelector('.motion-controls + .notice');
  if(notice)notice.textContent='The e-paper preview shows local time and the simulated lock state. Hardware fit, display firmware and lock performance still need testing.';
  let id=Math.max(...data.parts.map(p=>Number(p.id)));
+ const motorDetails={
+  MotorBody:{
+   status:'Purchased · FIT0302',
+   interfaces:'The shaft flat locates the cam. The saddle holds the motor by its body. The rear tabs pass through the tail PCB.',
+   design:'Compare the gearbox, rear cap and tabs with your production sample.',
+   checks:'Confirm the shaft turns freely and the motor cannot slide in the cradle.'
+  },
+  MotorTailPCB:{
+   status:'Motor end · custom PCB',
+   interfaces:'The two holes fit over the motor tabs. The side-entry socket faces the controller. C4 bridges the motor terminals.',
+   design:'Check the tab pitch and orientation on the bare FIT0302 before ordering the board.',
+   checks:'Insulate the solder side. Verify the joints and board edges remain clear of the battery.'
+  },
+  ElectronicsMotorPH:{
+   status:'Controller end · custom PCB',
+   interfaces:'Four tinned posts link the adapter to the perfboard. Connect DRV8835 AOUT1 and AOUT2 to separate columns.',
+   design:'Check the perfboard grid and socket overhang before soldering.',
+   checks:'Verify each column independently and route the Hall wires clear of the connector.'
+  },
+  PHMotorHarness:{
+   status:'Removable motor cable',
+   interfaces:'Each end uses a two-position PHR-2 plug. Mark both ends MOTOR to distinguish them from battery connectors.',
+   design:'Cut both wires to the measured route with enough slack to unplug them.',
+   checks:'Test continuity end to end. Inspect the crimps, connector seating and clearance to the moving cam.'
+  }
+ };
  for(const [name,mesh] of Object.entries({...model.updates,...window.PROTOTYPE_TPU})){
   let p=data.parts.find(p=>p.name===name);
   if(!p){
@@ -21,7 +47,7 @@ function installTestLid(data,model){
   }
   const b=mesh.bounds;
   Object.assign(p,mesh,{dimensions:[0,1,2].map(k=>(b[k+3]-b[k]).toFixed(2)).join(' × ')+' mm',
-   prompt:mesh.role,interfaces:mesh.role,design:mesh.role,checks:'Verify fit on a physical prototype.'});
+   prompt:mesh.role,interfaces:mesh.role,design:mesh.role,checks:'Verify fit on a physical prototype.',...motorDetails[name]});
   if(p.track)p.trackY=p.y;
  }
  const phone=data.parts.find(p=>p.name==='PhoneReference_iPhone17Pro');
@@ -208,14 +234,14 @@ function drawPaperFace(view,part,status,w,h,scale){
 function appendDisplayStripDownloads(host){
  const pair=document.createElement('a');
  pair.download='Display-strips.zip';
- pair.href='../output/cad/prototype/Display-strips.zip?v=strips1';
+ pair.href='../output/cad/prototype/Display-strips.zip?v=cross1';
  pair.textContent='Both strips ZIP';
  host.append(' · ',pair);
- for(const side of ['Left','Right']){
+ for(const end of ['Lower','Upper']){
   const link=document.createElement('a');
-  link.download='DisplayStrip'+side+'.stl';
-  link.href='../output/cad/prototype/test-lid/'+link.download+'?v=strips1';
-  link.textContent=side+' strip STL';
+  link.download='DisplayStrip'+end+'.stl';
+  link.href='../output/cad/prototype/test-lid/'+link.download+'?v=cross1';
+  link.textContent=end+' strip STL';
   host.append(' · ',link);
  }
 }
@@ -249,7 +275,7 @@ function mountTrackControls(toolbar,focusPicker,view,summary){
  <div class="mount-sliders"><label>Display strips <input aria-label="Display strips offset in millimeters" type="range" min="-0.2" max="0.2" step="0.05" value="0"><output>0 mm</output></label>
  <label>Board <input aria-label="Board offset in millimeters" type="range" min="-0.5" max="0.3" step="0.1" value="0"><output>0 mm</output></label>
  <label>Motor + lock <input aria-label="Drive offset in millimeters" type="range" min="-3" max="3" step="0.25" value="0"><output>0 mm</output></label></div>
- <div>A and B move loose nuts. Reset offsets before closing. Keep tools clear of the battery and motor. <a download href="${root}SlideLock15-test-lid.stl">Lid STL</a><span class="strip-downloads"></span> · <a download href="${root}MotorCradle.stl">Motor cradle STL</a> · <a download href="${root}M25-track-sample.stl">Track sample</a> · <a download href="${root}../hinge-test.zip">Hinge test kit</a> · <a download href="${root}../SlideLock15-vented-base.stl">Base STL</a></div>`;
+ <div>A and B move loose nuts. Unplug the motor lead before adjusting either board. The lead is hidden here. Reset offsets before closing. Keep tools clear of the battery and motor. <a download href="${root}SlideLock15-test-lid.stl">Lid STL</a><span class="strip-downloads"></span> · <a download href="${root}MotorCradle.stl">Motor cradle STL</a> · <a download href="${root}M25-track-sample.stl">Track sample</a> · <a download href="${root}../hinge-test.zip">Hinge test kit</a> · <a download href="${root}../SlideLock15-vented-base.stl">Base STL</a></div>`;
  appendDisplayStripDownloads(panel.querySelector('.strip-downloads'));
  toolbar.append(panel);
  const track=panel.querySelector('select');
@@ -288,7 +314,8 @@ function mountTrackControls(toolbar,focusPicker,view,summary){
   toggle.setAttribute('aria-expanded',String(open));
   if(open){
    if(focusPicker.selectedIndex){focusPicker.selectedIndex=0;focusPicker.onchange();}
-   view.focusParts=PARTS.filter(p=>p.group==="FrontCover");
+   // The two boards move on separate track groups. Show them unplugged.
+   view.focusParts=PARTS.filter(p=>p.group==='FrontCover' && p.name!=='PHMotorHarness');
    playing=false;angle=0;time=0;state();
    view.yaw=0;view.tilt=Math.PI/2;view.fit();
    sync();

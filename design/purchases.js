@@ -35,6 +35,8 @@
   if(window.CONFIG?.displayModule!==monoDisplay.key)return baseCartRows;
   return baseCartRows.map(r=>{
    if(r.key==='Waveshare29B')return monoDisplay;
+   if(CONFIG.prototypeModel && CONFIG.tracks && r.key==='DFRobotFIT0302')
+    return {...r,note:'Choose the bare terminal version. Check tab spacing before fitting the JST-PH tail PCB. Retain the 0.65 mm shim and studded saddle. Leave the two faceplate holes unused.'};
    if(r.key==='BerryPerf')return {...r,note:r.note.replace('toward the window','toward the lid')};
    return r;
   });
@@ -42,13 +44,18 @@
  window.sliderCartPart=key=>perfboardCart().find(r=>r.key===key);
  const makeWorkshop=()=>[
   CONFIG.prototypeModel && CONFIG.tracks
-   ? ['Display strips','Print one left and one right PETG strip. Tap the two Ø1.6 mm pilots on each strip M2 × 0.4. Fit four M2 × 6 mm low button-head screws (Ø3.8 × 1.1 mm heads) through the PCB. Attach both strips to the lid with four M2.5 × 8 mm countersunk screws.']
+   ? ['Display strips','Print two horizontal PETG strips, one lower (SPI plug) and one upper (flex ribbon). Tap the two Ø1.6 mm pilots on each strip M2 × 0.4. Fit four M2 × 6 mm low button-head screws (Ø3.8 × 1.1 mm heads) through the PCB. Attach both strips to the lid with four M2.5 × 8 mm countersunk screws.']
    : CONFIG.tracks?['Display tray','Print one PETG tray and tap the four Ø1.6 mm pilot holes for M2. Fasten the display with four M2 × 6 mm low button-head screws (Ø3.8 × 1.1 mm heads). Use four M2.5 × 8 mm countersunk screws through the ears to mount the tray inside the lid.']:['Clear window','Cut one 32.66 × 70.50 mm window from 0.60 mm clear polycarbonate. Use thin perimeter adhesive and removable insulating tape for the battery.'],
   ['Fasteners and insulation',CONFIG.tracks?`12 M2.5 hex nuts (4 ${CONFIG.prototypeModel?'for the two strips':'tray'}, 4 board, 4 drive), 4 low-head M2.5 board studs with 15 mm shanks and two custom studded plates. Use nuts 5 mm across flats and 2 mm thick. Retain the hinge, latch, cover and cam fasteners.`:'27 M2.5 screws. Countersunk lengths: 3 mm (4), 4 mm (8), 6 mm (2), 15 mm (4). Also use eight 6 mm low-head screws and one 2 mm flat-point set screw. Include two smooth Ø1.4 mm steel pivot pins. Check screw lengths in the model. Include a 0.65 mm shim, insulating sheet, short wires and solder.'],
   ...(CONFIG.tracks ? [['Optional spacing tests','Use four additional loose M2.5 nuts in the grooves. Remove them before turning the lid over.']] : []),
   CONFIG.tracks?['Drive mounts','Use the studded saddle and the offset guide plate with the two matching pocketed guides.']:['Lock and enclosure','Reuse the SlideLock 15 enclosure, hinges, hardware, bolt, bracket, cam and set screw. Make the new lid and four display clips from the model.'],
+  ...(CONFIG.prototypeModel && CONFIG.tracks ? [
+   ['Motor PCBs','Make one 0.8 mm motor tail PCB and one 1 mm controller adapter. Fit one S2B-PH-K-S side-entry header to each. Use four Ø0.60 mm tinned posts for the adapter. Fit C4 from the filtering list on the motor PCB (100 nF ceramic, 1206 surface mount).'],
+   ['Removable motor lead','Use two PHR-2 housings, four SPH-002T-P0.5S contacts and two flexible 26 AWG wires. Label the plugs MOTOR and check pin order before connecting the driver.']
+  ] : []),
   ['Magnet','Bond one Ø1.5 × 1.0 mm axially magnetized neodymium magnet into the cam. Check the trigger and release positions on the bench.'],
-  ...slider15WireSupplies
+  ...slider15WireSupplies.map(([title,text])=>[title,CONFIG.prototypeModel && CONFIG.tracks && title==='Wire and connectors'?
+   'Use 26 AWG stranded copper up to 1.3 mm overall for the removable motor lead. Use thin-wall wire up to 1 mm for the other runs. Keep the supplied display and battery cables. Verify connector pin order before applying power.':text])
  ];
  function showPerfboardCart(){
   const cartRows=perfboardCart(),displayUnpriced=cartRows.includes(monoDisplay);

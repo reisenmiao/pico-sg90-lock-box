@@ -40,7 +40,7 @@ function mountPrototypePrint(toolbar, anchor) {
   function download(file, text, cls) {
     const a = make('a', text, cls);
     a.download = file.split('/').pop();
-    a.href = root + file + '?v=strips1';
+    a.href = root + file + (file.startsWith('motor-') ? '?v=drive2' : '?v=cross1');
     return a;
   }
   const launch = make('button', 'Print List');
@@ -56,13 +56,18 @@ function mountPrototypePrint(toolbar, anchor) {
   const shell = make('div', '', 'catalog-shell');
   const header = make('div', '', 'catalog-header');
   const intro = make('div');
-  intro.append(make('h2','Print List'), make('p','SlideLock 15 · Use the vented base for audio and side access. The TPU grips alone fit the original base but its solid wall blocks the audio ports.'));
+  const defaultHint = 'SlideLock 15 · Use the vented base for audio and side access. The TPU grips alone fit the original base but its solid wall blocks the audio ports.';
+  const hint = make('p',defaultHint);
+  intro.append(make('h2','Print List'), hint);
   const kits = make('div', '', 'catalog-settings');
   const total = Object.values(window.prototypePrintParts).reduce((n,g)=>n+Object.keys(g).length,0);
-  const fullKit = download('Prototype-STLs.zip',total+' build parts · ZIP','catalog-kit-download');
+  const fullKit = download('Prototype-STLs.zip',total+' STL parts · ZIP','catalog-kit-download');
+  const motorKit = 'motor-tail/SlideLock-Motor-JST.zip';
+  const motorGroup = 'Motor & PCBs';
   kits.append(download('Phone-access-kit.zip','Base + TPU · ZIP','catalog-kit-download'),
     download('Phone-grip-TPU.zip','TPU only · ZIP','catalog-kit-download'),
-    download('Display-strips.zip','Display strips · ZIP','catalog-kit-download'), fullKit,
+    download('Display-strips.zip','Display strips · ZIP','catalog-kit-download'),
+    download(motorKit,'Motor + PCBs · ZIP','catalog-kit-download'), fullKit,
     download('hinge-test.zip','Hinge tests + pins · ZIP','catalog-kit-download'));
   header.append(intro, kits);
   const bar = make('div', '', 'catalog-browsebar');
@@ -107,9 +112,9 @@ function mountPrototypePrint(toolbar, anchor) {
     LidHingeBracket1:'Tap both pilots M2.5 × 0.45. Install from inside with two M2.5 × 5 mm screws.',
     LidHingeBracket2:'Check the two stacked screw seats before fitting the short hinge.',
     HingePinGuard:'Support the raised mounting foot. Fit between the pin heads with two M2.5 × 5 mm screws.',
-    DisplayStripLeft:stripHint+' Mount at X −17.25 mm, Y −6 and 69 mm.',
-    DisplayStripRight:stripHint+' Mount at X 34.5 mm, Y −6 and 62 mm.',
-    MotorCradle:'Check the motor fit and cable exit with the battery disconnected.',
+    DisplayStripLower:stripHint+' Fit across the SPI plug end. Align both feet at Y −6 mm.',
+    DisplayStripUpper:stripHint+' Fit across the flex ribbon end. Align the left foot at Y 69 mm and the right at Y 62 mm.',
+    MotorCradle:'Print one cradle for the FIT0302. Disconnect the battery and dry-fit the motor with the terminal board and cable in place.',
     SliderGuide1:'Lower guide at Y −64 mm. Check that the bolt slides freely.',
     SliderGuide2:'Upper guide at Y −46 mm. Check the steel guide plate alignment.',
     'Short-plate':'Five pieces including the short trial pin. Start here for a small fit check.',
@@ -122,6 +127,58 @@ function mountPrototypePrint(toolbar, anchor) {
   const colors = {'Case':[.29,.38,.43], 'Phone grip':[.04,.69,.58], Hinges:[.09,.45,.51],
     'Display and drive':[.84,.36,.1], 'Fit tests':[.21,.46,.39]};
   const previews = createPrintCatalogPreview(make, () => {}, '');
+  // Use the fitted CAD meshes for purchased parts and fabricated boards.
+  // Only the existing cradle contributes to printed-part progress.
+  function driveCard({id, title, type, spec, note, parts, eye, links, more}) {
+    const card = make('article', '', 'purchase-tile');
+    card.dataset.category = motorGroup;
+    const body = make('div', '', 'purchase-body');
+    const actions = make('div', '', 'purchase-actions');
+    const buttons = make('div', '', 'catalog-download-buttons');
+    const downloads = () => links.map(([file, label]) => {
+      const link = download(file, label);
+      link.setAttribute('aria-label', title + ' · ' + label);
+      return link;
+    });
+    buttons.append(...downloads());
+    actions.append(buttons);
+    const files = make('div', '', 'catalog-files');
+    for (const [file, label] of more) files.append(download(file, label));
+    body.append(make('small',type,'catalog-category'), make('h3',title),
+      make('small',spec), make('p',note), files, actions);
+    const media = previews.printFile('prototype-'+id, title,
+      async () => window.PARTS.filter(part => parts.includes(part.name)), eye, downloads);
+    card.append(media, body);
+    grid.append(card);
+  }
+  function addDrive() {
+    driveCard({
+      id:'drive', title:'FIT0302 motor and cable', type:'Purchased motor · Assembly',
+      spec:'30:1 gearmotor · 2-pin JST-PH · 2.0 mm pitch',
+      note:'Connect the two boards with a straight-through 26 AWG pair and two PHR-2 plugs. Move the display cable clear before unplugging the motor.',
+      parts:['MotorBody','MotorOutputShaft','MotorTailPCB','ElectronicsMotorPH','PHMotorHarness'],
+      eye:[.32,-.95,1.88],
+      links:[['motor-tail/SlideLock-Motor-Drive.step','Drive STEP'],[motorKit,'Full motor kit']],
+      more:[['motor-tail/Assembly.txt','Assembly guide'],['motor-tail/SlideLock-Motor-Drive.png','Wiring preview']]
+    });
+    for (const tail of [true,false]) {
+      const folder = tail ? 'motor-tail/' : 'motor-ph/';
+      const stem = folder + (tail ? 'SlideLock-Motor-Tail' : 'SlideLock-Motor-PH');
+      driveCard({
+        id:tail ? 'tail-pcb' : 'controller-pcb',
+        title:tail ? 'Motor terminal PCB' : 'Controller JST PCB',
+        type:'Fabricate · 2-layer FR-4',
+        spec:tail ? '8.4 × 24.5 × 0.8 mm' : '10 × 13.5 × 1.0 mm',
+        note:tail ? 'Check the 8 mm tab spacing on your bare motor. Fit the side-entry JST-PH socket and one 100 nF capacitor before soldering the board to the tabs.' :
+          'Mount on four posts at the edge of the perfboard. Connect the two columns to the DRV8835 motor outputs AOUT1 and AOUT2.',
+        parts:[tail ? 'MotorTailPCB' : 'ElectronicsMotorPH'],
+        eye:tail ? [1,.23,.36] : [-.4,-1,1.45],
+        links:[[stem+'-Gerbers.zip','Gerbers + drill'],[stem+'-R1.zip','PCB kit ZIP']],
+        more:[[stem+'.kicad_pcb','KiCad'],[stem+'.step','STEP'],[folder+'BOM.csv','Parts list'],
+          tail ? [folder+'Assembly.txt','Assembly guide'] : [stem+'-Placement.svg','Placement']]
+      });
+    }
+  }
   const key = 'prototype.print.v1';
   const boxes = [];
   let done = [];
@@ -136,9 +193,11 @@ function mountPrototypePrint(toolbar, anchor) {
   for (const [group, entries] of Object.entries(groups)) {
     for (const [title, path] of Object.entries(entries)) {
       const file = path + '.stl', name = path.split('/').pop();
+      if (name==='MotorCradle') addDrive();
       const id = 'prototype-' + name;
       const card = make('article', '', 'purchase-tile');
       card.dataset.category = group;
+      if (name==='MotorCradle') card.dataset.drive = 'true';
       const body = make('div', '', 'purchase-body');
       const actions = make('div', '', 'purchase-actions');
       const size = make('small');
@@ -162,24 +221,36 @@ function mountPrototypePrint(toolbar, anchor) {
       actions.append(link());
       body.append(make('small',String(++number).padStart(2,'0')+' · '+group,'catalog-category'),
         make('h3',title), size, make('p',hints[name]), actions);
-      const eye = group === 'Phone grip' ? [.25,-1,1.3] :
+      const strip = name.startsWith('DisplayStrip');
+      const eye = strip ? [0,-1,1.3] : group === 'Phone grip' ? [.25,-1,1.3] :
         group === 'Hinges' || name.endsWith('-pin') ? [.6,-1,.3] : [1,-.38,1.3];
-      const color = name.startsWith('DisplayStrip') ? [1,.26,.045] : colors[group];
-      const media = previews.printFile(id, title, () => readPrototypeSTL(root+file+'?v=strips1',id,title,color,size),
+      const color = strip ? [1,.26,.045] : colors[group];
+      const media = previews.printFile(id, title, () => readPrototypeSTL(root+file+'?v=cross1',id,title,color,size),
         eye, () => [link()]);
       card.append(media, body);
       grid.append(card);
     }
   }
   update();
-  let gripFilter;
-  for (const group of ['All', ...Object.keys(groups)]) {
+  let gripFilter, motorFilter;
+  for (const group of ['All', ...Object.keys(window.prototypePrintParts), motorGroup, 'Fit tests']) {
     const button = make('button',group);
     if (group==='Phone grip') gripFilter=button;
+    if (group===motorGroup) motorFilter=button;
     button.setAttribute('aria-pressed',String(group==='All'));
     button.onclick = () => {
       for (const b of nav.children) b.setAttribute('aria-pressed',String(b===button));
-      for (const card of grid.children) card.hidden = group!=='All' && card.dataset.category!==group;
+      hint.textContent = group===motorGroup
+        ? 'SlideLock 15 · Print the cradle, source the bare FIT0302 and order the two PCBs separately. Check the fit and wiring on the bench before closing the case.'
+        : defaultHint;
+      for (const card of grid.children) {
+        const cradle = group===motorGroup && card.dataset.drive;
+        card.hidden = group!=='All' && card.dataset.category!==group && !cradle;
+      }
+      const url = new URL(location.href);
+      url.searchParams.set('printList',group===motorGroup ? 'motor' : '1');
+      if (group!=='Phone grip') url.searchParams.delete('grip');
+      history.replaceState(null,'',url);
       update();
       list.scrollTop = 0;
     };
@@ -189,7 +260,7 @@ function mountPrototypePrint(toolbar, anchor) {
     list.hidden = !open;
     workspace.classList.toggle('show-prototype-prints', open);
     const url = new URL(location.href);
-    if (open) url.searchParams.set('printList','1');
+    if (open) url.searchParams.set('printList',motorFilter.getAttribute('aria-pressed')==='true' ? 'motor' : '1');
     else url.searchParams.delete('printList');
     if (open && url.searchParams.has('grip')) gripFilter.click();
     history.replaceState(null,'',url);
@@ -200,5 +271,7 @@ function mountPrototypePrint(toolbar, anchor) {
   for (const id of ['partsInspectorMode','modelViewMode']) {
     document.getElementById(id).addEventListener('click', () => { if (!list.hidden) show(false); });
   }
-  if (new URLSearchParams(location.search).get('printList')==='1') show(true);
+  const initial = new URLSearchParams(location.search).get('printList');
+  if (initial==='motor') motorFilter.click();
+  if (initial==='1' || initial==='motor') show(true);
 }

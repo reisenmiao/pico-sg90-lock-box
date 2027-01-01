@@ -2,6 +2,7 @@
 from tracks import *
 from epaper import active,mask_z,holes,ears,face_z,taper
 from itertools import combinations
+from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
  assert src.testzip() is None
  doc=ET.fromstring(src.read('Document.xml'))
@@ -10,6 +11,7 @@ with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
  assembly={q.get('name'):read(src.read(q.get('name')+'.Shape.brp')) for q in objs}
  assert not omit.intersection(assembly)
  checks={n for n in assembly if n.startswith(('BoardStud','TopNut','Display','TestNut','SliderGuide','BatteryMountPad'))}|{lid,'MotorSaddle','MotorCradle','LockGuideTrack'}
+ checks.update(('MotorBody','MotorTailPCB','ElectronicsMotorPH','PHMotorHarness'))
  b={n:bounds(q) for n,q in assembly.items()}
  def overlap(a,c):
   return all(a[k]<c[k+3]-1e-5 and c[k]<a[k+3]-1e-5 for k in range(3))
@@ -63,7 +65,7 @@ with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
   stock=box(motor_x-3,y-3,14,motor_x+3,y+3,24.8)
   support=cut(stock,cyl((motor_x,y,13),Z,1.401,13))
   assert vol(cut(support,assembly['MotorCradle']))<.001,'Missing cradle stock around stud'
- # The board, right display strip and guide studs share the right track.
+ # The board, right feet of both crossbars and guide studs share the right track.
  for n in ('TopNut2','TopNut4','DisplayTrackNut3','DisplayTrackNut4','TopNut7','TopNut8'):
   assert abs((b[n][0]+b[n][3])/2-34.5)<.001,n
  for j,y in enumerate(drive_rows,1):
@@ -93,26 +95,47 @@ with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
  updates=json.loads(web.split('=',1)[1].strip().rstrip(';'))['updates']
  module={n for n,p in updates.items() if p.get('purchasedModule')=='Waveshare12956'}
  assert module=={n for n in assembly if n.startswith('Display') and not n.startswith(('DisplayScrew','DisplayTrack','DisplayStrip'))}
+ assert strip_names==('DisplayStripLower','DisplayStripUpper')
+ for source in (assembly,updates):
+  assert {n for n in source if n.startswith('DisplayStrip')}==set(strip_names)
+ # Each horizontal strip must connect both tracks in one printable solid.
+ components={n for n in module if n.startswith(('DisplayDriver','DisplaySPI','DisplayFlex'))}
+ for rail in strip_names:
+  x,y,z,u,v,w=b[rail]
+  assert b[rail]==updates[rail]['bounds'],rail
+  assert BRepCheck_Analyzer(assembly[rail]).IsValid() and len(list(each(assembly[rail])))==1,rail
+  assert x<strip_axes[0] and u>strip_axes[1] and u-x>2*(v-y),(rail,b[rail])
+  assert abs(z-19.8)<.001 and abs(w-24.8)<.001
+  gap,nearest=min((BRepExtrema_DistShapeShape(assembly[rail],assembly[n]).Value(),n) for n in components)
+  print(rail,'XY (mm)',round(u-x,2),round(v-y,2),'nearest component',nearest,round(gap,3),'mm')
+  assert gap>=.3-1e-5,(rail,nearest,gap)
  keepout=box(-3,-7,18.6,23,63,23)
+ # The end bridges may enter the old empty reserve near the connectors.
+ # Keep the middle open through the last capacitor and check the actual
+ # end components separately above, including the flex and seated plug.
+ driver_end=max(b[n][4] for n in components if n.startswith('DisplayDriver'))
+ center=box(-3,0,18.6,23,driver_end,23)
  zone=bounds(keepout)
  rear_volume=0
  for n,s in assembly.items():
   if not overlap(b[n],zone):continue
   if n in module:
    rear_volume+=sum(vol(common(keepout,q)) for q in each(s) if overlap(bounds(q),zone))
+  elif n in strip_names:test('open display center',n,center,s)
   else:test('driver clearance',n,keepout,s)
  assert 0<rear_volume<.1*vol(keepout),'Rear components missing or oversized'
  print('Display rear components:',round(rear_volume,2),'mm³ inside the driver clearance')
  strip_volume=sum(vol(assembly[n]) for n in strip_names)
  print('PETG display strips:',round(strip_volume,2),'mm³')
  assert strip_volume<6968.48/2, 'Strips should use less than half the previous tray volume'
+ # Fasteners remain numbered by column. Each strip supports a single row.
+ assert len(holes)==len(ears)==4
  for i,(x,y) in enumerate(holes,1):
-  rail=strip_names[(i-1)//2]
+  rail=strip_names[(i-1)%2]
   n=f'DisplayScrew{i}'
   assert b[n]==[round(x-1.9,3),round(y-1.9,3),18.64,round(x+1.9,3),round(y+1.9,3),25.74],b[n]
   assert vol(cut(cyl((x,y,18.65),Z,.799,5.98),assembly[n]))<.001
   test('M2 pilot',rail,cyl((x,y,17),Z,.799,7),assembly[rail])
-  assert abs(b[rail][2]-19.8)<.001 and abs(b[rail][5]-24.8)<.001
   thread=cut(cyl((x,y,19.8),Z,1.4,3.2),cyl((x,y,19.79),Z,.801,3.3))
   assert vol(cut(thread,assembly[rail]))<.001,'Incomplete M2 tapping depth'
   land=cut(cyl((x,y,22.55),Z,2.2,.45),cyl((x,y,22.5),Z,.801,.6))
@@ -121,7 +144,7 @@ with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
   for m in ('DisplayGlass','DisplayEndSeal','DisplayFlex'):
    test('M2 driver',m,cyl((x,y,24.64),Z,2,10),assembly[m])
  for i,(x,y) in enumerate(ears,1):
-  rail=strip_names[(i-1)//2]
+  rail=strip_names[(i-1)%2]
   n=f'DisplayTrackScrew{i}'
   nutname=f'DisplayTrackNut{i}'
   assert b[n][2]==21 and b[n][5]==29

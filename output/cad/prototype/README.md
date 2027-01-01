@@ -23,13 +23,13 @@ Print one of each STL at 100% in millimeters. Test physical fit before committin
 
 ## Display and drive
 
-- [ ] 1 × [Left display strip](test-lid/DisplayStripLeft.stl)
-- [ ] 1 × [Right display strip](test-lid/DisplayStripRight.stl)
+- [ ] 1 × [Lower display strip](test-lid/DisplayStripLower.stl)
+- [ ] 1 × [Upper display strip](test-lid/DisplayStripUpper.stl)
 - [ ] 1 × [Motor cradle](test-lid/MotorCradle.stl)
 - [ ] 1 × [Lower slider guide](test-lid/SliderGuide1.stl)
 - [ ] 1 × [Upper slider guide](test-lid/SliderGuide2.stl)
 
-## Display mounting pads
+## Horizontal display strips
 
 Reuse the tracked lid. Fit the display with four M2 × 6 mm screws and the pads with four M2.5 × 8 mm countersunk screws and sliding nuts. See the [installation guide](test-lid/README.md).
 

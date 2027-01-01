@@ -12,3 +12,9 @@ output/cad/pico-lockbox-pcb/Pico-Drawer-PCB-* -text
 # Preserve the exact APEX downloads, including the text-based STEP files.
 output/APEX-03-Balance/* binary
 output/APEX-03-Balance/README.md text eol=lf diff merge
+
+# Preserve the same board and assembly files in the individual and ZIP downloads.
+output/cad/prototype/motor-ph/* -text
+output/cad/prototype/motor-tail/* -text
+output/cad/prototype/motor-ph/*.step binary
+output/cad/prototype/motor-tail/*.step binary

@@ -1,0 +1,80 @@
+SLIDELOCK 15  /  FIT0302 MOTOR TERMINAL BOARD  /  R1
+Tracked lid, existing motor cradle and a detachable 2-pin JST-PH cable
+Dimensions in mm. Prototype drawings for a physical fit trial.
+
+START HERE
+The small blue board solders onto the rear of a bare DFRobot FIT0302.
+The green adapter mounts on the existing perfboard at the controller end.
+Use a single straight-through PHR-2 cable between them. The 100 nF
+suppression capacitor C4 goes on the blue board only. Both motor wires
+are switched by the DRV8835. Do not connect either wire to a battery,
+ground, a display connector or a microcontroller pin.
+
+BOARD ORDER
+Use SlideLock-Motor-Tail-Gerbers.zip for this board. Order a 2-layer
+8.4 × 24.5 × 0.8 FR-4 board with plated holes, 1 oz copper, and mask on
+both faces. Use the separate NPTH file for the unplated Ø5.5 boss hole.
+Four plated holes comprise two Ø1.40 motor holes and two Ø0.75 JST holes.
+C4 has front-side lands for a hand-soldered 1206 ceramic. The CAM package
+does not include a stencil. KiCad includes paste-layer pads.
+The controller kit has a separate board order with 1.0 mm thickness.
+
+DRY FIT
+1. Compare your motor with the drawing. The shaft axis and the 0.65 shim
+   stay in the original cradle position. The motor can is 15 long and
+   the gear head 9 long. The rear bearing boss is Ø5. The 8 mm terminal
+   centers straddle it. This board is for the bare motor, not the FIT0467
+   with a factory connector.
+2. Check both tabs against the finished Ø1.40 holes. The model assumes
+   flat tabs 1.0 × 0.36 with 2.0 projection. Measure the actual tab
+   diagonal and projection. Verify a flat seat with the rear boss centered.
+   Do not force the tabs, let a board touch the battery, or place a solder
+   joint against the cell.
+3. The gray can vents, gear outlines, rear cap, terminal sections, plug
+   cavities and cable bends are approximate. The STEP parts show fitted
+   positions. Use the KiCad and CAM data for fabrication.
+
+ASSEMBLY
+1. Disconnect USB and remove the battery. Solder C4 first. Fit J2 on the
+   component face with the socket opening pointing over the short edge.
+   Inspect both sides, trim the two header pins to about 0.4 beyond the
+   rear face and cover the joints with insulating film after inspection.
+2. With the motor out of the case, slide J1 over both tabs. The socket
+   body sits on the same side of the board as the motor can. Leave the
+   modeled 0.6 gap from motor cap to front of board. Support the board
+   level while soldering both tabs from the rear. Avoid heating the
+   plastic motor cap. Insulate the joints. The terminal board is held by
+   these solder joints. Support it whenever inserting or pulling the plug.
+3. Seat the motor and shim, then fit the studded saddle. Align the lock,
+   cam and motor at their nominal positions with the harness unplugged.
+   Fit the controller adapter using its separate placement drawing.
+4. Crimp two flexible 26 AWG leads with 0.9–1.3 outer diameter. Use one
+   PHR-2 housing and two SPH-002T-P0.5S contacts at each end. The modeled
+   paths between plug faces are 29.1 and 32.9 long. Add crimp depth and
+   service slack. Measure and trim on the assembly before the second crimp.
+   Use the housing pin numbers to make a 1-to-1 and 2-to-2 harness.
+5. Keep the display cable clear until both motor plugs are seated. Insert
+   the motor end first, then the controller end. Mark both ends MOTOR.
+   Route the display cable above the motor wires and check for pressure.
+   For service, disconnect power, move the display cable away, unplug
+   the controller end and free the other plug while supporting the PCB.
+   Disconnect the motor lead before sliding the mounts.
+
+BENCH CHECKS
+With the cable removed, verify continuity pin-to-pin and isolation across
+the pair. Test bare boards before fitting the motor. Its winding creates a
+low resistance between outputs. Never plug the motor cable into a battery
+socket. Verify cam travel by hand with power disconnected. Confirm direction
+and both end stops with an unloaded drive before closing the case.
+
+The CAD check found 2.55 mm between the nearest bare terminal and the cell,
+2.75 mm from the board assembly to the cell, and about 0.55 mm between the
+seated motor and display leads. Check solder height, lead flexibility,
+strain relief and actual battery clearance on the physical assembly.
+No physical or powered tests have been performed.
+
+REFERENCES
+https://www.dfrobot.com/product-874.html
+https://www.dfrobot.com.cn/images/upload/File/20140611123155tqir2b.jpg
+https://www.jst-mfg.com/product/pdf/eng/ePH.pdf
+https://www.pololu.com/product/2135

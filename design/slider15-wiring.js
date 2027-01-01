@@ -32,11 +32,45 @@ function mountSlider15Wiring(){
   if (!document.querySelector('#processMode') || CONFIG.layoutRevision !== 'InvertedPerf29') return;
   const monochrome=CONFIG.displayModule==='Waveshare12956';
   const nets=slider15Nets(monochrome);
+  const ph=CONFIG.prototypeModel && CONFIG.tracks;
+  if(ph)for(const i of [1,2]){
+    const net=nets.find(row=>row[1]==='M'+i);
+    net[2].splice(1,0,'Controller J1.'+(i===1?'1/2':'3/4'),'Controller J2.'+i,'Motor J2.'+i,'Motor J1.'+i);
+    net[3]=i===1?'Use a straight-through lead. Match pin numbers at both ends, even when plug orientations differ.':
+      'C4 is a single 100 nF 1206 ceramic across the outputs at the motor. Neither pin is ground.';
+  }
   const display=monochrome?'Waveshare 12956 2.9″ black-and-white display':'2.9″ three-colour display';
   const make=(tag,t)=>{const el=document.createElement(tag);if(t!==undefined)el.textContent=t;return el;};
   const panel=make('section');panel.className='controls wire-plan';panel.id='slider15Wiring';panel.hidden=true;
   document.getElementById('craftPanel').after(panel);
   panel.append(make('h2','System wiring'),make('p','SlideLock 15 E-Paper uses a Pico, a '+display+' and a FIT0302 motor. Pin numbers refer to physical Pico pins. GP labels are the GPIO numbers used in firmware.'));
+  if(ph){
+    const root='../output/cad/prototype/motor-ph/';
+    const tail='../output/cad/prototype/motor-tail/';
+    function link(title,url){
+      const a=make('a',title);a.href=url;
+      if(url.startsWith('https:')){a.target='_blank';a.rel='noopener';}
+      return a;
+    }
+    const addOn=make('figure'),drawing=make('img'),caption=make('figcaption');
+    drawing.src=tail+'SlideLock-Motor-Drive.png?v=drive1';
+    drawing.alt='FIT0302 motor with the side-entry tail board, removable leads and controller adapter.';
+    const larger=link('',drawing.src);
+    larger.style.width='min(100%, 400px)';
+    larger.append(drawing);
+    const files=make('p'),supplies=make('p');
+    files.append(link('Inspect motor and lead','?version=prototype&focus=motor-fit#model'),' · ',
+      link('Motor PCB kit',tail+'SlideLock-Motor-Tail-R1.zip?v=drive1'),' · ',
+      link('Controller PCB kit',root+'SlideLock-Motor-PH-R1.zip?v=drive1'),' · ',
+      link('Installation',tail+'Assembly.txt'),' · ',link('Parts',tail+'BOM.csv'),' · ',
+      link('Controller placement',root+'SlideLock-Motor-PH-Placement.svg'));
+    supplies.append('Use one ',link('S2B-PH-K-S header','https://www.jst-mfg.com/product/pdf/eng/ePH.pdf'),
+      ' on each board. Crimp a 26 AWG pair with PHR-2 plugs, pin 1 to 1 and 2 to 2. Mark both ends MOTOR. Free the display cable before pulling the motor plug. Disconnect the lead before sliding the mounts.');
+    caption.append(make('h3','FIT0302 · removable JST-PH motor lead'),
+      make('p','Align the 5.5 mm opening over the rear boss and check the 8 mm tab spacing. Fit C4 and the header before soldering the board to the tabs. Insulate the joints facing the battery. On the controller, connect the two columns to DRV8835 AOUT1 and AOUT2.'),
+      supplies,files);
+    addOn.append(larger,caption);panel.append(addOn,make('h3','Perfboard wiring'));
+  }
   const figure=make('figure'),layout=make('img');layout.src='assets/slider15-wiring-layout.svg';layout.alt='Inside view of the lid showing the battery, display, motor and Hall sensor harness routes';figure.append(layout);
   const figureText=make('figcaption');
   const panelSide=monochrome?'lid':'window';
@@ -44,6 +78,7 @@ function mountSlider15Wiring(){
   const keepClear=monochrome?'studs, slots and bolt':'window clips, screws and bolt';
   figureText.append(make('h3','Inverted perfboard wiring'),make('p','Face the components toward the '+panelSide+' and the solder joints toward the phone. Run the battery leads around the outside of the Pico. Route the motor pair flat on the solder side directly back to the driver. '+route+' Route the Hall sensor wires from the display side toward the lock.'),
     make('p','Dots mark wire branches or tie points. Solder outside the housing. Lay both motor wires flat under the board, trim their leads and insulate the joints. Leave enough slack to unplug the display and battery. Keep wires away from the '+keepClear+'.'));
+  if(ph)figureText.prepend(make('p','This routing diagram shows the original direct leads. For the JST version, terminate the two driver wires at the four-post adapter and route the Hall wires around the right side of the header.'));
   figure.append(figureText);panel.append(figure);
   const filter=make('select');filter.setAttribute('aria-label','Wiring groups');
   for(const name of ['All','Power','E-paper display','Motor','Feedback'])filter.append(new Option(name,name));
@@ -85,6 +120,7 @@ function mountSlider15Wiring(){
     monochrome?['Waveshare 12956 manual',window.sliderCartPart(CONFIG.displayModule).manualUrl]:['Waveshare 2.9″ B','https://www.waveshare.com/wiki/2.9inch_e-Paper_Module_(B)_Manual'],
     ['DRV8835 wiring','https://www.pololu.com/product/2135'],
     ['FIT0302 specifications','https://www.dfrobot.com/product-874.html'],
+    ...(ph?[['FIT0302 drawing','https://www.dfrobot.com.cn/images/upload/File/20140611123155tqir2b.jpg']]:[]),
     ['Hall sensor pinout','https://www.ti.com/lit/ds/symlink/drv5033.pdf'],
     ['EEMB battery test report','https://jm.pl/gfx-base/s_1/orgs/18/IEC62133-report-LP803448-PCM-NTC-LD.pdf']
   ]){const a=make('a',title);a.href=url;a.target='_blank';a.rel='noopener';refs.append(a,'　');}

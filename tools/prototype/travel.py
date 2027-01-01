@@ -3,6 +3,8 @@ from tracks import *
 import re
 with zipfile.ZipFile(folder/'SlideLock15-test-lid.FCStd') as src:
  shapes={n.split('.')[0]:read(src.read(n)) for n in src.namelist() if n.endswith('.Shape.brp')}
+# The removable lead is disconnected before sliding either assembly.
+shapes.pop('PHMotorHarness')
 b={n:bounds(q) for n,q in shapes.items()}
 for group,pattern,positions in [
  ('display strips',r'^Display',[-.2,.2]),
