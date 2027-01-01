@@ -40,7 +40,7 @@ function mountPrototypePrint(toolbar, anchor) {
   function download(file, text, cls) {
     const a = make('a', text, cls);
     a.download = file.split('/').pop();
-    a.href = root + file;
+    a.href = root + file + '?v=access2';
     return a;
   }
   const launch = make('button', 'Print List');
@@ -56,12 +56,12 @@ function mountPrototypePrint(toolbar, anchor) {
   const shell = make('div', '', 'catalog-shell');
   const header = make('div', '', 'catalog-header');
   const intro = make('div');
-  intro.append(make('h2','Print List'), make('p','SlideLock 15 · Print at 100% in mm. For an existing case, print only the three phone grip parts in TPU 95A.'));
+  intro.append(make('h2','Print List'), make('p','SlideLock 15 · Use the vented base for audio and side access. The TPU grips alone fit the original base but its solid wall blocks the audio ports.'));
   const kits = make('div', '', 'catalog-settings');
   const total = Object.values(window.prototypePrintParts).reduce((n,g)=>n+Object.keys(g).length,0);
   const fullKit = download('Prototype-STLs.zip',total+' build parts · ZIP','catalog-kit-download');
-  fullKit.href += '?v=grip1';
-  kits.append(download('Phone-grip-TPU.zip','TPU grip · ZIP','catalog-kit-download'), fullKit,
+  kits.append(download('Phone-access-kit.zip','Base + TPU · ZIP','catalog-kit-download'),
+    download('Phone-grip-TPU.zip','TPU only · ZIP','catalog-kit-download'), fullKit,
     download('hinge-test.zip','Hinge tests + pins · ZIP','catalog-kit-download'));
   header.append(intro, kits);
   const bar = make('div', '', 'catalog-browsebar');
@@ -79,7 +79,8 @@ function mountPrototypePrint(toolbar, anchor) {
   fitting.append(make('summary','Fitting the bare iPhone 17 Pro · TPU 95A'),
     make('p','Seat the long grip at the camera end with its tabs in the side openings. Seat the short grip in the USB-C opening. Lay the pad flat with its rounder corners toward USB-C.'),
     make('p','Slide the USB-C end under the two lips first. Gently peel back the camera lips and lower the phone. Check that all four lips hold the edges and that the side buttons release. Stop if the lid needs force.'),
-    make('p','Estimated for all three pieces with a 0.4 mm nozzle and no supports on a Prusa CORE One · 25 min · 4.39 g. Test the fit over a padded surface before use.'));
+    make('p','Print at 100% with a 0.4 mm nozzle. The three TPU parts take about 24 min and 4.13 g on a Prusa CORE One with three perimeters and no supports. Test the fit over a padded surface.'),
+    download('SlideLock15-vented-base.stl','Download the rigid vented base · STL'));
   shell.append(header, bar, grid, fitting, hardware);
   list.append(shell);
 
@@ -94,10 +95,10 @@ function mountPrototypePrint(toolbar, anchor) {
     }
   };
   const hints = {
-    'Camera-grip':'TPU 95A · 0.20 mm layers · 1.62 g. Print with the screen lips down. The longer arm goes on the power button side.',
-    'USB-grip':'TPU 95A · 0.20 mm layers · 1.14 g. Print lips down with a 3 mm outer brim. Trim the brim before fitting. Leaves 12.4 × 7 mm for the plug.',
-    'Back-pad':'TPU 95A · 1.63 g. Print flat in two 0.25 mm layers including the first. Keep the camera opening clear.',
-    'SlideLock15-base':'Fit the hinge leaves before installing electronics. Drive the screws from inside.',
+    'Camera-grip':'TPU 95A · 0.20 mm layers · 1.60 g. Print lips down. Fit the longer arm on the power button side. The center gap clears the earpiece.',
+    'USB-grip':'TPU 95A · 0.20 mm layers · 0.91 g. Print lips down with a 3 mm outer brim. Trim the brim and align the audio notches. USB-C opening 13 × 7 mm.',
+    'Back-pad':'TPU 95A · 1.62 g. Print flat in two 0.25 mm layers including the first. Keep the camera opening clear.',
+    'SlideLock15-vented-base':'Rigid PETG · 0.20 mm layers · supports on. Clear the audio vents and tab seats. Reuse the hinges, latch receiver and lid.',
     'SlideLock15-test-lid':'Pair with the recessed display tray. Keep the five nut tracks clear.',
     LowerHingeBracket:'Long base leaf. Keep the bore upright and check the five-knuckle joint.',
     UpperHingeBracket:'Short base leaf. Match with the short lid leaf.',
@@ -160,7 +161,7 @@ function mountPrototypePrint(toolbar, anchor) {
         make('h3',title), size, make('p',hints[name]), actions);
       const eye = group === 'Phone grip' ? [.25,-1,1.3] :
         group === 'Hinges' || name.endsWith('-pin') ? [.6,-1,.3] : [1,-.38,1.3];
-      const media = previews.printFile(id, title, () => readPrototypeSTL(root+file,id,title,colors[group],size),
+      const media = previews.printFile(id, title, () => readPrototypeSTL(root+file+'?v=access2',id,title,colors[group],size),
         eye, () => [link()]);
       card.append(media, body);
       grid.append(card);

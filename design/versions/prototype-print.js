@@ -1,6 +1,6 @@
 window.prototypePrintParts = {
   "Case": {
-    "Base": "test-lid/SlideLock15-base",
+    "Vented base": "SlideLock15-vented-base",
     "E-paper lid": "test-lid/SlideLock15-test-lid"
   },
   "Phone grip": {

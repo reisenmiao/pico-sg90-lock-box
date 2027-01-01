@@ -5,7 +5,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path('output/cad/prototype')
 groups = {
-    'Case': {'Base': 'test-lid/SlideLock15-base', 'E-paper lid': 'test-lid/SlideLock15-test-lid'},
+    'Case': {'Vented base': 'SlideLock15-vented-base', 'E-paper lid': 'test-lid/SlideLock15-test-lid'},
     'Phone grip': {
         'Camera-end grip': 'phone-grip/Camera-grip',
         'USB-C end grip': 'phone-grip/USB-grip',
@@ -24,11 +24,16 @@ groups = {
     },
 }
 lines = ['# Prototype · SlideLock 15 E-Paper', '', 'Print one of each STL at 100% in millimeters. Test physical fit before committing to the full case.']
-with ZipFile(root/'Phone-grip-TPU.zip', 'w', ZIP_DEFLATED) as kit:
+with ZipFile(root/'Phone-grip-TPU.zip', 'w', ZIP_DEFLATED) as kit, \
+        ZipFile(root/'Phone-access-kit.zip', 'w', ZIP_DEFLATED) as upgrade:
     for path in groups['Phone grip'].values():
         file = root/(path+'.stl')
         kit.write(file, file.name)
+        upgrade.write(file, 'TPU-95A/'+file.name)
     kit.write(root/'phone-grip/README.md', 'README.md')
+    upgrade.write(root/'phone-grip/README.md', 'README.md')
+    base = root/(groups['Case']['Vented base']+'.stl')
+    upgrade.write(base, 'Rigid-PETG/'+base.name)
 with ZipFile(root/'Prototype-STLs.zip', 'w', ZIP_DEFLATED) as kit:
     for group, parts in groups.items():
         lines.extend(['', '## '+group, ''])
@@ -37,7 +42,8 @@ with ZipFile(root/'Prototype-STLs.zip', 'w', ZIP_DEFLATED) as kit:
             kit.write(root/filename,filename)
             lines.append(f'- [ ] 1 × [{label}]({filename})')
     lines.extend(['', '## Bare iPhone 17 Pro', '',
-        'Use TPU 95A for all three phone grip files. The original base and lid stay unchanged.',
+        'Use TPU 95A for both grips and the back pad. Use rigid PETG with supports for the vented base.',
+        'The new lower shell opens the button recesses and both banks of sound ports. Reuse the lid, hinges and latch.',
         'Print the grips lip down as supplied. Add a 3 mm outer brim to the USB-C grip.',
         'Print the 0.50 mm pad flat in two 0.25 mm layers. See the [fit guide](phone-grip/README.md).',
         '', '## Hinge hardware and tests', '',

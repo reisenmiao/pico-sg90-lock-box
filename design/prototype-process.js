@@ -200,7 +200,7 @@
     steps.push({
       title:'Fit the phone grips',kit:'Bare iPhone 17 Pro · TPU 95A · two end grips and a 0.50 mm pad',
       action:'Flex the long grip into the side openings and the short grip into the USB-C opening. Lay the pad flat with its rounder corners toward USB-C. Seat the phone under the USB-C lips first, then peel the camera lips back gently to slip the phone in.',
-      check:'Check all four lips and the side buttons over a padded surface. Close the lid gently with the bolt retracted. Stop if anything binds.',
+      check:'Check the lips stay on the frame and both audio notches line up with the vents. Test button access from above, then close gently with the bolt retracted.',
       filter:/^(RearShellFit|LockKeeper|TPU)/,camera:[-.12,.87],landscape:true,
       pose(v,p,t){
         if(p.name==='TPUBackPad')return move(v,0,0,24*away(t,.56,.98));

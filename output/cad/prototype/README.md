@@ -4,7 +4,7 @@ Print one of each STL at 100% in millimeters. Test physical fit before committin
 
 ## Case
 
-- [ ] 1 × [Base](test-lid/SlideLock15-base.stl)
+- [ ] 1 × [Vented base](SlideLock15-vented-base.stl)
 - [ ] 1 × [E-paper lid](test-lid/SlideLock15-test-lid.stl)
 
 ## Phone grip
@@ -30,7 +30,8 @@ Print one of each STL at 100% in millimeters. Test physical fit before committin
 
 ## Bare iPhone 17 Pro
 
-Use TPU 95A for all three phone grip files. The original base and lid stay unchanged.
+Use TPU 95A for both grips and the back pad. Use rigid PETG with supports for the vented base.
+The new lower shell opens the button recesses and both banks of sound ports. Reuse the lid, hinges and latch.
 Print the grips lip down as supplied. Add a 3 mm outer brim to the USB-C grip.
 Print the 0.50 mm pad flat in two 0.25 mm layers. See the [fit guide](phone-grip/README.md).
 

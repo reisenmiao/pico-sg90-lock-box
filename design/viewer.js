@@ -614,7 +614,8 @@ if(productView && CFG.directMounts){
  const overview=CFG.tracks?`Waveshare 2.9″ · 5 open nut tracks · ${CFG.trackPitch} mm spacing`:'27 M2.5 screws · tapped mounts';
  const hingeInfo=CFG.prototypeModel?'Ø3 mm single-head pin · Ø3.30 mm bore · M2.5 × 5 mm screws':'Ø3 mm barrels · 3 mm lid screws · 4 mm base screws';
  const gripViews=CFG.prototypeModel && CFG.tracks ? [
-  ['Phone + grip',/^(RearShellFit|PhoneReference|TPU|LockKeeper)/,'Bare iPhone 17 Pro · Four TPU retaining lips',-.10,1.14,'1'],
+  ['Phone + grip',/^(RearShellFit|PhoneReference|TPU|LockKeeper)/,'Blue marks the active display · 1.74 mm to the grips',-.06,1.34,'1'],
+  ['USB-C + audio',/^(RearShellFit|PhoneReference|TPU|LockKeeper)/,'13 × 7 mm USB-C opening · 10 audio ports',0,0,'ports'],
   ['TPU grip only',/^TPU/,'TPU 95A · Two end grips and a 0.50 mm pad',-.16,.92,'only']
  ]:[];
  const groups=[
@@ -643,11 +644,12 @@ if(productView && CFG.directMounts){
    const url=new URL(location.href);
    if(grip){
     const canvas=productView.canvas;
-    if(canvas.clientWidth ? canvas.clientWidth>canvas.clientHeight : innerWidth>innerHeight)productView.yaw-=Math.PI/2;
+    if(grip!=='ports' && (canvas.clientWidth ? canvas.clientWidth>canvas.clientHeight : innerWidth>innerHeight))productView.yaw-=Math.PI/2;
     url.searchParams.set('grip',grip);
     const link=document.createElement('a');
-    link.href='../output/cad/prototype/Phone-grip-TPU.zip';
-    link.download='Phone-grip-TPU.zip';link.textContent='TPU kit · ZIP';
+    link.download=grip==='only'?'Phone-grip-TPU.zip':'Phone-access-kit.zip';
+    link.href='../output/cad/prototype/'+link.download+'?v=access2';
+    link.textContent=grip==='only'?'TPU kit · ZIP':'Base + TPU · ZIP';
     info.append(' · ',link);
    }else url.searchParams.delete('grip');
    history.replaceState(null,'',url);

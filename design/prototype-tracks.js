@@ -6,7 +6,7 @@ function installTestLid(data,model){
  config.tracks=true;
  config.trackPitch=model.trackPitch;
  config.displayModule='Waveshare12956';
- config.nativePath='../output/cad/prototype/phone-grip/SlideLock15-TPU.FCStd';
+ config.nativePath='../output/cad/prototype/phone-grip/SlideLock15-TPU.FCStd?v=access2';
  config.description='iPhone 17 Pro · TPU grips · Waveshare 12956 · 5 open tracks · 12 installed M2.5 nuts';
  data.missing=data.missing.map(row=>row[0]==='Physical dimensions'?
   [row[0],'Verify the display corner holes, screw heads, glass clearance, active area alignment, ribbon fold and SPI plug against your module.']:row);
@@ -24,7 +24,48 @@ function installTestLid(data,model){
    prompt:mesh.role,interfaces:mesh.role,design:mesh.role,checks:'Verify fit on a physical prototype.'});
   if(p.track)p.trackY=p.y;
  }
+ const phone=data.parts.find(p=>p.name==='PhoneReference_iPhone17Pro');
+ if(phone)markPrototypePhone(phone);
  config.partCount=data.parts.length;
+}
+
+// Approximate visual markers on the existing phone only. Apple iPhone 17 Pro
+// drawing, sheets 1 and 3. CAD, fit bounds and the inspector tree stay unchanged.
+function markPrototypePhone(phone){
+ const {vertices,faces,colors}=phone;
+ const first=faces.length;
+ // Local axes wind outwards (+Z, −Y, +X). Separate ink layers to avoid z-fighting.
+ const front=(x,y,d)=>[x,y,11.05+d];
+ const bottom=(x,z,d)=>[x,-75.005-d,6.675+z];
+ const right=(y,z,d)=>[35.95+d,y,6.675+z];
+ function mark(plane,x,y,w,h,r,color,d=.04){
+  const center=vertices.push(plane(x,y,d))-1;
+  const steps=r>4?14:6;
+  for(let q=0;q<4;q++){
+   const cx=x+(q===0||q===3?1:-1)*(w/2-r),cy=y+(q<2?1:-1)*(h/2-r);
+   for(let i=0;i<=steps;i++){
+    if(i===steps&&(q%2?h:w)<=2*r)continue; // Shared tangent on pills and circles.
+    const a=(q+i/steps)*Math.PI/2;
+    vertices.push(plane(cx+r*Math.cos(a),cy+r*Math.sin(a),d));
+   }
+  }
+  for(let i=center+1;i<vertices.length;i++){
+   faces.push([center,i,i+1===vertices.length?center+1:i+1]);
+   colors.push(color);
+  }
+ }
+ const ink=[.025,.045,.075],silver=[.87,.91,.94];
+ mark(front,0,0,66.57,144.73,9.8,[.68,.84,.99]);
+ mark(front,0,67.015,20.76,6.07,3.035,ink,.08);
+ mark(front,0,-70.2,21,.85,.425,[.25,.36,.48],.08);
+ mark(front,0,73.63,28.85,.45,.225,[.28,.33,.38]);
+ for(const x of [15.40,17.65,19.91,22.16,24.42,47.43,49.69,51.94,54.20,56.45])
+  mark(bottom,x-35.925,0,1.06,1.06,.53,ink);
+ mark(bottom,0,0,9.6,3.74,1.87,silver);
+ mark(bottom,0,0,9,3.14,1.57,ink,.08);
+ mark(right,-23.395,0,17.9,3.83,1.915,silver);
+ mark(right,-23.395,0,17.1,3.03,1.515,ink,.08);
+ phone.emissiveFaceRange=[first,faces.length];
 }
 
 // Draw a one-bit portrait frame at the module's actual pixel resolution.
@@ -127,7 +168,7 @@ function mountTrackControls(toolbar,focusPicker,view,summary){
  <div class="mount-sliders"><label>Display tray <input aria-label="Display tray offset in millimeters" type="range" min="-0.2" max="0.2" step="0.05" value="0"><output>0 mm</output></label>
  <label>Board <input aria-label="Board offset in millimeters" type="range" min="-0.5" max="0.5" step="0.1" value="0"><output>0 mm</output></label>
  <label>Motor + lock <input aria-label="Drive offset in millimeters" type="range" min="-3" max="3" step="0.25" value="0"><output>0 mm</output></label></div>
- <div>A and B move loose nuts. Reset offsets before closing. Keep tools clear of the battery and motor. <a download href="${root}SlideLock15-test-lid.stl">Lid STL</a> · <a download href="${root}DisplayTray.stl">Tray STL</a> · <a download href="${root}MotorCradle.stl">Motor cradle STL</a> · <a download href="${root}M25-track-sample.stl">Track sample</a> · <a download href="${root}../hinge-test.zip">Hinge test kit</a> · <a download href="${root}SlideLock15-base.stl">Base STL</a></div>`;
+ <div>A and B move loose nuts. Reset offsets before closing. Keep tools clear of the battery and motor. <a download href="${root}SlideLock15-test-lid.stl">Lid STL</a> · <a download href="${root}DisplayTray.stl">Tray STL</a> · <a download href="${root}MotorCradle.stl">Motor cradle STL</a> · <a download href="${root}M25-track-sample.stl">Track sample</a> · <a download href="${root}../hinge-test.zip">Hinge test kit</a> · <a download href="${root}../SlideLock15-vented-base.stl">Base STL</a></div>`;
  toolbar.append(panel);
  const track=panel.querySelector('select');
  const sliders=[...panel.querySelectorAll(':scope > label input')];
